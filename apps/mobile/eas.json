@@ -1,0 +1,9 @@
+{
+  "cli": { "version": ">= 16.0.0", "appVersionSource": "remote" },
+  "build": {
+    "development": { "developmentClient": true, "distribution": "internal", "env": { "EXPO_PUBLIC_API_URL": "http://localhost:8000" } },
+    "staging": { "distribution": "internal", "channel": "staging", "android": { "buildType": "apk" }, "env": { "EXPO_PUBLIC_API_URL": "https://harvest-rescue-api-staging.onrender.com" } },
+    "production": { "channel": "production", "autoIncrement": true, "env": { "EXPO_PUBLIC_API_URL": "https://harvest-rescue-api.onrender.com" } }
+  },
+  "submit": { "production": {} }
+}

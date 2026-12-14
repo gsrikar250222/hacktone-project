@@ -1,0 +1,136 @@
+import { router, useLocalSearchParams } from 'expo-router'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { View } from 'react-native'
+import type { CaseDetail } from '@harvest/shared'
+import { PlanHero, PlanLines } from '../../components/PlanView'
+import { Button, Card, ErrorView, GradeBar, Loading, Radar, Screen, Txt, s } from '../../components/ui'
+import { ApiError, api, inr } from '../../lib/api'
+import { useI18n } from '../../lib/i18n'
+import { cache, cachedGet } from '../../lib/offline'
+import { colors } from '../../lib/theme'
+
+/** One rescue case: searching → plan (or no plan) → accepted → deliveries & payments. */
+export default function CaseScreen() {
+  const { id, plan: makePlan } = useLocalSearchParams<{ id: string; plan?: string }>()
+  const { t } = useI18n()
+  const [d, setD] = useState<CaseDetail | null>(null)
+  const [err, setErr] = useState('')
+  const [searching, setSearching] = useState(makePlan === '1')
+  const [busy, setBusy] = useState(false)
+  const planned = useRef(false)
+
+  const load = useCallback(async () => {
+    try { const { data } = await cachedGet<CaseDetail>(`/api/v1/cases/${id}`); setD(data); setErr('') }
+    catch (e) { setErr(e instanceof Error ? e.message : String(e)) }
+  }, [id])
+
+  useEffect(() => {
+    (async () => {
+      if (makePlan === '1' && !planned.current) {
+        planned.current = true
+        const started = Date.now()
+        try { await api(`/api/v1/cases/${id}/plan`, { method: 'POST' }) } catch (e) { if (!(e instanceof ApiError && e.status === 409)) setErr(e instanceof Error ? e.message : String(e)) }
+        await new Promise((r) => setTimeout(r, Math.max(0, 1800 - (Date.now() - started)))) // let the radar breathe
+        setSearching(false)
+      }
+      await load()
+    })()
+  }, [id, makePlan, load])
+
+  const accept = async (version: number) => {
+    setBusy(true)
+    try { await api(`/api/v1/cases/${id}/plans/${version}/accept`, { method: 'POST' }); await cache.set(`/api/v1/cases/${id}`, null); await load() }
+    catch (e) { setErr(e instanceof Error ? e.message : String(e)); await load() }
+    finally { setBusy(false) }
+  }
+  const replan = async () => {
+    setSearching(true)
+    try { await api(`/api/v1/cases/${id}/plan`, { method: 'POST' }) } catch (e) { setErr(e instanceof Error ? e.message : String(e)) }
+    setSearching(false); await load()
+  }
+
+  if (searching) return (
+    <Screen scroll={false} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+      <Radar /><Txt variant="h2" style={{ textAlign: 'center' }}>{t.searching}</Txt>
+    </Screen>
+  )
+  if (err && !d) return <Screen><ErrorView message={err} onRetry={load} /></Screen>
+  if (!d) return <Loading />
+
+  const c = d.case
+  const plan = c.activePlan
+  const accepted = d.plans.find((p) => p.status === 'accepted' && p.id === c.activePlanId) ?? null
+  const proposed = plan && plan.status === 'proposed' ? plan : null
+  const prevAccepted = proposed ? d.plans.find((p) => p.status === 'accepted') : null
+  const activeShips = d.shipments.filter((x) => x.status !== 'cancelled')
+  const hoursLeft = c.spoilageDeadline ? Math.max(0, Math.round((new Date(c.spoilageDeadline).getTime() - Date.now()) / 36e5)) : null
+
+  return (
+    <Screen>
+      <View style={[s.row, { justifyContent: 'space-between' }]}>
+        <Button variant="ghost" title={`← ${t.back}`} onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} style={{ minHeight: 48 }} />
+        <Txt variant="label">{t.caseNo} {c.caseNo}</Txt>
+      </View>
+      <Card>
+        <Txt variant="h2">{c.crop} · {c.qtyKg.toLocaleString('en-IN')} {t.kg}</Txt>
+        <Txt variant="small">{t.reasons[c.reason]} · {t.status[c.status]}{hoursLeft != null ? ` · ⏱ ${hoursLeft} ${t.hoursLeft}` : ''}</Txt>
+        {c.aiGrade && <GradeBar A={c.aiGrade.A} B={c.aiGrade.B} C={c.aiGrade.C} />}
+      </Card>
+
+      {prevAccepted && proposed && (
+        <Card style={{ borderColor: colors.tomato500, borderWidth: 2 }}>
+          <Txt variant="h2" style={{ color: colors.tomato600 }}>⚠️ {t.buyerCancelled}</Txt>
+          <Txt>{t.newPlan}: {inr(prevAccepted.net)} → {inr(proposed.net)}</Txt>
+          {diff(prevAccepted, proposed).map((line) => <Txt key={line} variant="small">{line}</Txt>)}
+        </Card>
+      )}
+
+      {c.status === 'draft' && <Card><Txt variant="bold">{t.noPrices}</Txt><Button variant="ghost" title={t.retry} onPress={replan} /></Card>}
+
+      {plan && !plan.feasible && (
+        <Card>
+          <Txt variant="h2">{t.noPlan}</Txt>
+          <Txt>{t.noPlanSub}</Txt>
+          {c.baselineSource && 'market' in c.baselineSource && (
+            <Txt variant="bold">⚖️ {String(c.baselineSource.market)}: ~{inr(c.baselinePricePerKg)}{t.perKg} = {inr(plan.baseline)}</Txt>
+          )}
+          {plan.rejected.map((r) => <Txt key={r.buyerId} variant="small">✕ {r.buyerName}: {r.reason}</Txt>)}
+          <Button variant="ghost" title={t.retry} onPress={replan} />
+        </Card>
+      )}
+
+      {plan && plan.feasible && (
+        <>
+          <PlanHero plan={plan} />
+          {proposed && <Button title={`✓ ${t.accept}`} variant="secondary" onPress={() => accept(proposed.version)} busy={busy} />}
+          <PlanLines plan={plan} caseData={c} />
+        </>
+      )}
+
+      {accepted && activeShips.length > 0 && (
+        <Card>
+          <Txt variant="h2">🚚 {t.deliveries}</Txt>
+          {activeShips.map((x) => {
+            const pay = d.payments.find((p) => p.shipmentId === x.id)
+            return (
+              <View key={x.id} style={{ paddingVertical: 8, borderTopWidth: 1, borderColor: colors.stone100, gap: 2 }}>
+                <View style={[s.row, { justifyContent: 'space-between' }]}>
+                  <Txt variant="bold" style={{ flex: 1 }}>{x.buyerName}</Txt><Txt variant="small">{x.status.replace(/_/g, ' ')}</Txt>
+                </View>
+                <Txt variant="small">{x.kg} {t.kg}{x.eta ? ` · ${t.eta} ${new Date(x.eta).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}{pay ? ` · ₹ ${pay.status}` : ''}</Txt>
+              </View>
+            )
+          })}
+        </Card>
+      )}
+      {!!err && <Txt style={{ color: colors.tomato700 }}>{err}</Txt>}
+    </Screen>
+  )
+}
+
+function diff(a: CaseDetail['plans'][number], b: CaseDetail['plans'][number]) {
+  const kg = (p: typeof a) => Object.fromEntries(p.lines.map((l) => [l.buyerName, l.kg]))
+  const ka = kg(a), kb = kg(b)
+  const names = [...new Set([...Object.keys(ka), ...Object.keys(kb)])]
+  return names.filter((n) => ka[n] !== kb[n]).map((n) => `${n}: ${ka[n] ?? 0} → ${kb[n] ?? 0} kg`)
+}
