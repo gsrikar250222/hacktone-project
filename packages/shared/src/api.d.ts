@@ -50,6 +50,7 @@ export interface paths {
         /**
          * Engine Preview
          * @description Stateless DARE run on caller-supplied data (used by /demo and the landing sliders). Nothing is stored.
+         *     Unauthenticated, so it is rate-limited per IP and capped at 25 buyers.
          */
         post: operations["engine_preview_api_v1_engine_preview_post"];
         delete?: never;

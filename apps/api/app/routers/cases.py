@@ -121,6 +121,10 @@ async def case_detail(case_id: PydanticObjectId, user: User = Depends(current_us
 async def correct_grade(case_id: PydanticObjectId, body: GradeIn, request: Request, user: User = Depends(current_user)):
     """The farmer (or FPO staff) can correct the AI grade; the correction is recorded."""
     case = await load_case_for(user, case_id)
+    if case.status not in ("draft", "searching", "plan_ready", "no_feasible_plan"):
+        # After acceptance buyers have agreed to grade-specific kg; a change now goes through FPO weighing at
+        # pickup (or a dispute), never a silent edit.
+        raise HTTPException(409, f"Grade cannot be changed once the case is {case.status}")
     before = case.aiGrade.model_dump() if case.aiGrade else None
     case.aiGrade = AiGrade(**body.model_dump(), model=(case.aiGrade.model if case.aiGrade else "manual"),
                            confidence=case.aiGrade.confidence if case.aiGrade else 1.0, correctedByFarmer=True)

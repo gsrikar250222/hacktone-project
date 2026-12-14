@@ -49,5 +49,6 @@ async def on_shipment(case: RescueCase, ship: Shipment) -> None:
 
 
 async def on_offer(offer: BuyerOffer, buyer: Buyer) -> None:
-    await emit(["buyers", "admin"], "offer.created", {"offerId": str(offer.id), "buyerId": str(buyer.id),
+    # Only the offering buyer and admins: other buyers must not see a competitor's capacity.
+    await emit([f"buyer:{buyer.id}", "admin"], "offer.created", {"offerId": str(offer.id), "buyerId": str(buyer.id),
                                                       "crop": offer.crop, "capacityKg": offer.capacityKg})

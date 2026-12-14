@@ -452,3 +452,44 @@ async def test_other_fpo_and_other_buyers_cannot_touch_our_loads(db, api):
         # only a super admin may run the job runner by hand
         await staff_login(api, admin, "+919844401004", PydanticObjectId(case["fpoId"]))
         assert (await admin.post("/api/v1/admin/jobs/run")).status_code == 403
+
+
+# ── Risks the earlier audit missed ────────────────────────────────────────
+async def test_grade_cannot_be_edited_after_buyers_agreed_to_it(db, api):
+    async with api.client() as farmer:
+        case, _ = await _accepted(api, farmer, "+919844401101")
+        r = await farmer.patch(f"/api/v1/cases/{case['id']}/grade", json={"A": 90, "B": 10, "C": 0})
+        assert r.status_code == 409
+
+
+async def test_new_offer_event_reaches_only_the_offering_buyer(db, api):
+    from app.models import BuyerOffer as BO
+    from app.services.events import on_offer
+    sent = []
+    import app.services.events as ev_mod
+    orig = ev_mod.emit
+
+    async def capture(rooms, event, data):
+        sent.append((rooms, event))
+    ev_mod.emit = capture
+    try:
+        offer = await BO.find_one({})
+        buyer = await Buyer.get(offer.buyerId)
+        await on_offer(offer, buyer)
+    finally:
+        ev_mod.emit = orig
+    assert sent == [([f"buyer:{buyer.id}", "admin"], "offer.created")]
+
+
+async def test_public_preview_is_capped_and_rate_limited(db, api):
+    here = {"lat": 13.55, "lng": 78.50}
+    lot = {"crop": "Tomato", "qtyKg": 200, "gradeSplit": {"A": 100, "B": 0, "C": 0}, "location": here, "hoursLeft": 24}
+    buyer = {"id": "b", "name": "x", "type": "retail", "location": here, "capacityKg": 100, "prices": {"A": 10},
+             "receiveHours": 1}
+    from app.routers import public
+    public._PREVIEW_HITS.clear()
+    async with api.client() as c:
+        r = await c.post("/api/v1/engine/preview", json={"lot": lot, "buyers": [buyer] * 26})
+        assert r.status_code == 422
+        codes = [(await c.post("/api/v1/engine/preview", json={"lot": lot, "buyers": [buyer]})).status_code for _ in range(61)]
+        assert codes.count(429) >= 1 and codes[0] != 429

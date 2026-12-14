@@ -49,7 +49,7 @@
      "engine"
     ],
     "summary": "Engine Preview",
-    "description": "Stateless DARE run on caller-supplied data (used by /demo and the landing sliders). Nothing is stored.",
+    "description": "Stateless DARE run on caller-supplied data (used by /demo and the landing sliders). Nothing is stored.\nUnauthenticated, so it is rate-limited per IP and capped at 25 buyers.",
     "operationId": "engine_preview_api_v1_engine_preview_post",
     "requestBody": {
      "content": {
@@ -7475,7 +7475,7 @@
        "$ref": "#/components/schemas/EngineBuyer"
       },
       "type": "array",
-      "maxItems": 200,
+      "maxItems": 25,
       "title": "Buyers"
      },
      "baselinePrice": {

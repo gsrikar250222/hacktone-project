@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from ..config import get_settings
 from ..deps import FPO_ROLES, client_ip, current_buyer, require_roles
+from ..integrations.storage import sign_key
 from ..models import (
     Buyer,
     BuyerOffer,
@@ -183,7 +184,7 @@ async def surplus(near: str | None = Query(None, pattern=r"^-?\d+(\.\d+)?,-?\d+(
         out.append(SurplusLot(
             caseId=str(r["_id"]), caseNo=r["caseNo"], crop=r["crop"], qtyKg=r["qtyKg"],
             grade={k: g[k] for k in ("A", "B", "C")} if g else None, gradeModel=g.get("model") if g else None,
-            photos=r.get("photos", []), hoursLeft=round(hours, 1) if hours is not None else None,
+            photos=[u for u in (sign_key(k) for k in r.get("photos", [])) if u], hoursLeft=round(hours, 1) if hours is not None else None,
             distanceKm=round(r["dist"] / 1000, 1), village=farmer.village if farmer else None,
             district=farmer.district if farmer else None, status=r["status"],
             lat=r["location"]["coordinates"][1], lng=r["location"]["coordinates"][0]))
