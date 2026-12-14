@@ -1,35 +1,21 @@
 {
   "name": "harvest-rescue-ai",
   "private": true,
-  "version": "0.0.0",
-  "type": "module",
+  "version": "0.1.0",
+  "description": "Harvest Rescue AI monorepo: web (apps/web), API (apps/api), mobile (apps/mobile), shared types (packages/shared)",
+  "workspaces": [
+    "apps/web",
+    "packages/*"
+  ],
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "lint": "oxlint",
-    "preview": "vite preview",
-    "build:single": "vite build --mode single",
-    "videos": "node scripts/generate-videos.mjs"
+    "dev": "npm run dev -w @harvest/web",
+    "build": "npm run build -w @harvest/web -- --outDir ../../dist --emptyOutDir",
+    "build:single": "npm run build:single -w @harvest/web",
+    "lint": "npm run lint -w @harvest/web",
+    "preview": "npm run preview -w @harvest/web",
+    "videos": "npm run videos -w @harvest/web"
   },
-  "dependencies": {
-    "canvas-confetti": "^1.9.4",
-    "framer-motion": "^15.0.2",
-    "lucide-react": "^1.91.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.7",
-    "recharts": "^3.11.3"
-  },
-  "devDependencies": {
-    "@runwayml/sdk": "^4.32.0",
-    "@types/react": "^19.3.0",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.0",
-    "autoprefixer": "^10.7.1",
-    "oxlint": "^1.94.0",
-    "postcss": "^8.5.35",
-    "tailwindcss": "^3.4.19",
-    "vite": "^8.4.0",
-    "vite-plugin-singlefile": "^2.3.4"
+  "engines": {
+    "node": ">=20"
   }
 }

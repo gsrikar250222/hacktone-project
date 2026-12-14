@@ -1,0 +1,9 @@
+{
+  "name": "@harvest/shared",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "TypeScript types generated from the FastAPI OpenAPI schema (see README).",
+  "main": "src/index.ts",
+  "types": "src/index.ts"
+}
