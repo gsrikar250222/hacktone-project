@@ -1,0 +1,37 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  body { @apply bg-[#f6f8f4] font-sans text-soil-900 antialiased; }
+  h1, h2, h3 { @apply font-display; }
+  :lang(te), .te { @apply font-telugu; }
+}
+
+@layer utilities {
+  .text-gradient {
+    background: linear-gradient(100deg, #ff6a4a 0%, #ffc23a 45%, #7fd198 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .grid-bg {
+    background-image:
+      linear-gradient(to right, rgba(255,255,255,.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,.06) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { scrollbar-width: none; }
+  .card { @apply rounded-3xl border border-stone-200/80 bg-white shadow-sm; }
+}
+
+@keyframes sway { 0%,100% { transform: rotate(-4deg) } 50% { transform: rotate(5deg) } }
+@keyframes shimmer { 0% { background-position: -200% 0 } 100% { background-position: 200% 0 } }
+.text-shimmer {
+  background: linear-gradient(110deg, #ff6a4a 20%, #fff3c4 40%, #ffc23a 50%, #7fd198 70%, #ff6a4a 90%);
+  background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: shimmer 5s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
