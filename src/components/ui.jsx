@@ -75,15 +75,22 @@ export function Money({ value, className = '' }) {
  * Generate a video/image in Higgsfield, drop the file in /public/media and pass `src`.
  * Until then it renders an animated illustrated placeholder.
  */
-export function MediaSlot({ src, type = 'video', prompt, className = '', children }) {
-  if (src) {
-    return type === 'video'
-      ? <video src={src} autoPlay muted loop playsInline className={`object-cover ${className}`} />
-      : <img src={src} alt={prompt} className={`object-cover ${className}`} />
+export function MediaSlot({ src, type = 'video', prompt, className = '', overlay = '', children }) {
+  // Shows the Runway / Higgsfield video when the file exists in public/media,
+  // otherwise falls back to the animated illustration passed as children.
+  const [failed, setFailed] = useState(false)
+  const [ready, setReady] = useState(false)
+  if (!src || failed) {
+    return <div className={`overflow-hidden ${className}`} data-video-prompt={prompt}>{children}</div>
   }
   return (
-    <div className={`overflow-hidden ${className}`} data-higgsfield-prompt={prompt}>
-      {children}
+    <div className={`overflow-hidden ${className}`}>
+      {!ready && children}
+      {type === 'video'
+        ? <video src={src} autoPlay muted loop playsInline preload="auto" onError={() => setFailed(true)} onCanPlay={() => setReady(true)}
+            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${ready ? 'opacity-100' : 'opacity-0'}`} />
+        : <img src={src} alt={prompt} onError={() => setFailed(true)} onLoad={() => setReady(true)} className="absolute inset-0 h-full w-full object-cover" />}
+      {ready && overlay && <div className={`absolute inset-0 ${overlay}`} />}
     </div>
   )
 }

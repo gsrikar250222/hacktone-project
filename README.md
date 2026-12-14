@@ -36,10 +36,19 @@ src/pages/*         Landing, FarmerApp, BuyerApp, Dashboard, Demo
 React 19 · Vite · Tailwind CSS · Framer Motion (animations) · Recharts (charts) ·
 lucide-react (icons) · canvas-confetti · react-router.
 
-## Higgsfield AI media
-`<MediaSlot>` in `src/components/ui.jsx` is the drop-in point for Higgsfield visuals.
-Each slot has a `prompt` attribute with the scene to generate. Put the file in `public/media/`
-and pass `src="/media/hero.mp4"` (the hero already has its prompt written).
+## Realistic videos with Runway
+The hero and the "On the ground" section play real-camera-style clips from `public/media/`.
+Until a clip exists, the animated illustration is shown, so the site always works.
+
+1. Create a project and add credits at https://dev.runwayml.com
+2. Create an API key there, copy `.env.example` to `.env` and paste the key (`.env` is git-ignored — never commit it)
+3. `npm run videos` (all 5 clips) or `npm run videos -- hero` (one clip)
+4. `git add public/media && git commit -m "Add videos" && git push` → Render redeploys automatically
+
+Clips: `hero.mp4` (aerial tomato fields at sunrise), `harvest.mp4` (hands picking tomatoes), `mandi.mp4` (loading crates at market),
+`sorting.mp4` (processing conveyor), `produce.mp4` (slow-motion vegetables). Prompts live in `scripts/generate-videos.mjs`.
+Default model is `veo3.1` at 1920×1080, 8 s; change with `RUNWAY_MODEL`, `RUNWAY_RATIO`, `RUNWAY_DURATION` in `.env`.
+Each clip costs Runway credits; existing files are skipped.
 
 ## What is simulated (swap for real in the backend)
 - Telugu speech → Web Speech API (`te-IN`) or Bhashini / Whisper

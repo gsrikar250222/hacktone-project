@@ -18,6 +18,7 @@ export default function Landing() {
       <Marquee />
       <Problem />
       <CropShowcase />
+      <OnTheGround />
       <PriceCrash />
       <Journey />
       <HowItWorks />
@@ -50,6 +51,8 @@ function Hero() {
           Until then the hand-built animated farm scene plays (vector, sharp at 4K). */}
       <motion.div style={{ y: bgY }} className="absolute inset-0">
         <MediaSlot
+          src="/media/hero.mp4"
+          overlay="bg-gradient-to-r from-soil-900/90 via-soil-900/50 to-soil-900/10"
           className="absolute inset-0"
           prompt="4K cinematic aerial dawn over tomato fields in Madanapalle, Andhra Pradesh; farmers loading red tomato crates into a small truck; golden hour light; slow drone push-in"
         >
@@ -598,5 +601,45 @@ function TruckIcon() {
       <path d="M86 22 h22 l14 14 v10 h-36z" fill="#2a9853" /><rect x="92" y="26" width="14" height="9" rx="2" fill="#bfe9ff" />
       <circle cx="22" cy="48" r="8" fill="#1c1917" /><circle cx="104" cy="48" r="8" fill="#1c1917" />
     </g>
+  )
+}
+
+/* ───────────────────────── ON THE GROUND (Runway videos) ───────────────────────── */
+function OnTheGround() {
+  const clips = [
+    { src: '/media/harvest.mp4', title: 'Picked at dawn', body: 'Months of work, ready in one morning.', C: Tomato, tone: 'from-tomato-600 to-tomato-800', span: 'lg:col-span-2 lg:row-span-2' },
+    { src: '/media/mandi.mp4', title: 'At the mandi', body: 'When prices crash, crates wait.', C: Onion, tone: 'from-fuchsia-700 to-violet-900' },
+    { src: '/media/sorting.mp4', title: 'Graded & sorted', body: 'Every grade has a buyer.', C: Carrot, tone: 'from-amber-600 to-orange-800' },
+    { src: '/media/produce.mp4', title: 'Food, not waste', body: 'Rescued produce reaches plates.', C: Mango, tone: 'from-leaf-600 to-leaf-900', span: 'lg:col-span-2' },
+  ]
+  return (
+    <section className="bg-soil-900 py-24 text-white">
+      <div className="mx-auto max-w-7xl px-6">
+        <Reveal className="max-w-2xl">
+          <div className="text-sm font-semibold uppercase tracking-widest text-leaf-300">On the ground</div>
+          <h2 className="mt-3 text-4xl font-extrabold tracking-tight sm:text-5xl">Real fields. Real food. Real stakes.</h2>
+        </Reveal>
+        <div className="mt-12 grid auto-rows-[220px] gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {clips.map((c, i) => (
+            <Reveal key={c.src} delay={i * 0.08} className={c.span ?? ''}>
+              <motion.div whileHover={{ scale: 1.02 }} className="group relative h-full overflow-hidden rounded-3xl">
+                <MediaSlot src={c.src} className="absolute inset-0" overlay="bg-gradient-to-t from-black/70 via-black/10 to-transparent">
+                  <div className={`absolute inset-0 bg-gradient-to-br ${c.tone}`}>
+                    <motion.div animate={{ y: [0, -12, 0], rotate: [0, 8, 0] }} transition={{ duration: 5 + i, repeat: Infinity }} className="absolute right-6 top-6 opacity-90 drop-shadow-2xl">
+                      <c.C size={i === 0 ? 180 : 110} />
+                    </motion.div>
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
+                  </div>
+                </MediaSlot>
+                <div className="absolute bottom-0 left-0 p-6">
+                  <div className="font-display text-2xl font-extrabold">{c.title}</div>
+                  <div className="mt-1 text-sm text-stone-200">{c.body}</div>
+                </div>
+              </motion.div>
+            </Reveal>
+          ))}
+        </div>
+      </div>
+    </section>
   )
 }
