@@ -34,7 +34,7 @@ class ConsoleSms:
     """Development only: writes the message to the log. Refused in production by Settings.check_production."""
 
     async def send(self, phone: str, text: str, *, otp: str | None = None) -> None:
-        log.warning("DEV SMS to %s****: %s", phone[:-4], text)
+        log.warning("DEV SMS to ******%s: %s", phone[-2:], text)
 
 
 class MemorySms:

@@ -4,6 +4,7 @@ from __future__ import annotations
 import contextvars
 import json
 import logging
+import re
 import sys
 import time
 import uuid
@@ -13,6 +14,23 @@ from fastapi import FastAPI, Request
 request_id: contextvars.ContextVar[str | None] = contextvars.ContextVar("request_id", default=None)
 access_log = logging.getLogger("harvest.access")
 REDACT = ("phone", "code", "token", "otp")
+# Indian mobile numbers with or without +91/91/0, spaces or dashes; keeps the last 2 digits for support lookups.
+_PHONE = re.compile(r"(?<![\w])(?:\+?91[\s-]?|0)?[6-9](?:[\s-]?\d){7}[\s-]?(\d[\s-]?\d)(?!\w)")
+
+
+def mask_phones(text: str) -> str:
+    return _PHONE.sub(lambda m: "******" + re.sub(r"\D", "", m.group(1)), text)
+
+
+class PhoneMaskFilter(logging.Filter):
+    """Masks phone numbers in every log line, including exception text from third-party clients."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        msg = record.getMessage()
+        masked = mask_phones(msg)
+        if masked != msg:
+            record.msg, record.args = masked, None
+        return True
 
 
 class JsonFormatter(logging.Formatter):
@@ -25,7 +43,7 @@ class JsonFormatter(logging.Formatter):
             if hasattr(record, k):
                 out[k] = getattr(record, k)
         if record.exc_info:
-            out["exc"] = self.formatException(record.exc_info)
+            out["exc"] = mask_phones(self.formatException(record.exc_info))
         return json.dumps(out, ensure_ascii=False)
 
 
@@ -40,6 +58,7 @@ def setup_logging(json_logs: bool, level: str = "INFO") -> None:
     handler = logging.StreamHandler(sys.stdout)
     handler.setFormatter(JsonFormatter() if json_logs else logging.Formatter(
         "%(asctime)s %(levelname)s %(name)s: %(message)s"))
+    handler.addFilter(PhoneMaskFilter())
     root = logging.getLogger()
     root.addHandler(handler)
     root.setLevel(level)

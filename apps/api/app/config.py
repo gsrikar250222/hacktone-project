@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     otp_max_attempts: int = 5
     otp_requests_per_hour: int = 5
     otp_requests_per_ip_per_hour: int = 30
+    writes_per_user_per_minute: int = 120  # POST/PUT/PATCH/DELETE per signed-in user, across instances
     otp_dev_echo: bool = False  # development only: return the code in the response (never in production)
     sms_provider: str = "console"  # console | msg91 | twilio
     super_admin_phones: list[str] = []  # E.164 numbers promoted to super_admin on first login

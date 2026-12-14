@@ -118,7 +118,7 @@ function HeroCard() {
         className="rounded-[2rem] border border-white/10 bg-white p-5 text-soil-900 shadow-2xl">
         <div className="flex items-center justify-between">
           <div>
-            <div className="text-xs font-medium text-stone-500">Rescue plan · HR-1041</div>
+            <div className="text-xs font-medium text-stone-500">Rescue plan · HR-1041 · <span className="font-semibold text-sun-500">example (demo data)</span></div>
             <div className="font-display text-lg font-bold">1,000 kg tomatoes</div>
           </div>
           <span className="rounded-full bg-tomato-100 px-2.5 py-1 text-xs font-semibold text-tomato-700">⏱ 36h left</span>
@@ -555,7 +555,7 @@ function Journey() {
     { C: Leaf, t: 'AI check', d: 'A 50% · B 30% · C 20%', at: 0.25 },
     { C: Carrot, t: 'Plan', d: '3 buyers · +₹4,656', at: 0.5 },
     { C: Onion, t: 'Trucks', d: 'Pickup 6:30 AM', at: 0.75 },
-    { C: Mango, t: 'Paid', d: '₹7,656 to farmer', at: 1 },
+    { C: Mango, t: 'Paid', d: '₹7,656 to farmer (example)', at: 1 },
   ]
   return (
     <section ref={ref} className="relative overflow-hidden bg-gradient-to-b from-sky-100 via-[#eaf6e6] to-leaf-100 py-28">
