@@ -1,6 +1,7 @@
 """Harvest Rescue AI API. OpenAPI docs at /docs."""
 from __future__ import annotations
 
+import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -10,7 +11,7 @@ from . import db as dbmod
 from . import realtime
 from .config import get_settings
 from .errors import plan_error_handler
-from .routers import auth, cases, fpo, me, public
+from .routers import auth, buyer, cases, fpo, me, notifications, public
 from .services.plans import PlanError
 
 SECURITY_HEADERS = {
@@ -27,7 +28,9 @@ SECURITY_HEADERS = {
 async def lifespan(_: FastAPI):
     get_settings().check_production()
     await dbmod.connect()
+    relay = asyncio.create_task(realtime.relay_forever())
     yield
+    relay.cancel()
     await dbmod.disconnect()
 
 
@@ -47,7 +50,8 @@ def create_app(*, with_lifespan: bool = True) -> FastAPI:
         return response
 
     app.add_exception_handler(PlanError, plan_error_handler)
-    for r in (public.router, auth.router, me.router, cases.router, fpo.router, realtime.router):
+    for r in (public.router, auth.router, me.router, cases.router, buyer.router, notifications.router, fpo.router,
+              realtime.router):
         app.include_router(r)
     return app
 

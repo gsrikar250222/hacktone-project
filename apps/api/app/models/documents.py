@@ -445,6 +445,19 @@ class RateLimit(Document):
         indexes = [IndexModel([("expiresAt", ASCENDING)], expireAfterSeconds=0, name="ttl_expiresAt")]
 
 
+# ── realtime_events (cross-instance WebSocket relay via change streams) ───
+class RealtimeEvent(Document):
+    origin: str  # API instance id that published it
+    rooms: list[str]
+    event: str
+    data: dict[str, Any]
+    at: datetime = Field(default_factory=utcnow)
+
+    class Settings:
+        name = "realtime_events"
+        indexes = [IndexModel([("at", ASCENDING)], expireAfterSeconds=24 * 3600, name="ttl_1d")]
+
+
 # ── counters (atomic case numbers HR-xxxx) ────────────────────────────────
 class Counter(Document):
     id: str  # type: ignore[assignment]
@@ -456,5 +469,5 @@ class Counter(Document):
 
 ALL_DOCUMENTS: list[type[Document]] = [
     User, Farmer, Buyer, BuyerOffer, Fpo, RescueCase, RescuePlan, Shipment, Payment, Transporter,
-    MandiPrice, Notification, AuditLog, OtpSession, AuthSession, RateLimit, Counter,
+    MandiPrice, Notification, AuditLog, OtpSession, AuthSession, RateLimit, RealtimeEvent, Counter,
 ]

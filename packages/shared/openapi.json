@@ -945,6 +945,796 @@
     }
    }
   },
+  "/api/v1/offers": {
+   "get": {
+    "tags": [
+     "buyer"
+    ],
+    "summary": "My Offers",
+    "operationId": "my_offers_api_v1_offers_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/OfferOut"
+         },
+         "type": "array",
+         "title": "Response My Offers Api V1 Offers Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "buyer"
+    ],
+    "summary": "Create Offer",
+    "operationId": "create_offer_api_v1_offers_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OfferIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OfferOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/offers/{offer_id}": {
+   "patch": {
+    "tags": [
+     "buyer"
+    ],
+    "summary": "Update Offer",
+    "operationId": "update_offer_api_v1_offers__offer_id__patch",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "offer_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OfferPatch"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OfferOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "buyer"
+    ],
+    "summary": "Close Offer",
+    "operationId": "close_offer_api_v1_offers__offer_id__delete",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "offer_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/surplus": {
+   "get": {
+    "tags": [
+     "buyer"
+    ],
+    "summary": "Surplus",
+    "description": "Stuck lots near the buyer. Farmer identity and phone are never shown, only village and district.",
+    "operationId": "surplus_api_v1_surplus_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "near",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^-?\\d+(\\.\\d+)?,-?\\d+(\\.\\d+)?$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Near"
+      }
+     },
+     {
+      "name": "radiusKm",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "number",
+       "maximum": 1000,
+       "exclusiveMinimum": 0,
+       "default": 300,
+       "title": "Radiuskm"
+      }
+     },
+     {
+      "name": "crop",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Crop"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/SurplusLot"
+         },
+         "title": "Response Surplus Api V1 Surplus Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/surplus/{case_id}/offer": {
+   "post": {
+    "tags": [
+     "buyer"
+    ],
+    "summary": "Offer For Lot",
+    "description": "Make an offer on a specific stuck lot. It becomes a normal offer, and DARE re-plans that lot.",
+    "operationId": "offer_for_lot_api_v1_surplus__case_id__offer_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LotOfferIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LotOfferOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/loads": {
+   "get": {
+    "tags": [
+     "buyer"
+    ],
+    "summary": "Loads",
+    "operationId": "loads_api_v1_loads_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/LoadOut"
+         },
+         "title": "Response Loads Api V1 Loads Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/loads/{shipment_id}/confirm": {
+   "post": {
+    "tags": [
+     "buyer"
+    ],
+    "summary": "Confirm Load",
+    "operationId": "confirm_load_api_v1_loads__shipment_id__confirm_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "shipment_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LoadOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/loads/{shipment_id}/cancel": {
+   "post": {
+    "tags": [
+     "buyer"
+    ],
+    "summary": "Cancel Load",
+    "description": "Buyer cancels \u2192 capacity released \u2192 DARE re-plans \u2192 farmer gets the new version in realtime.",
+    "operationId": "cancel_load_api_v1_loads__shipment_id__cancel_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "shipment_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CancelIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CancelOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/shipments/{shipment_id}/deliver": {
+   "post": {
+    "tags": [
+     "buyer"
+    ],
+    "summary": "Deliver",
+    "description": "Buyer receives the load and checks quality; partial rejection pays only for kg accepted.",
+    "operationId": "deliver_api_v1_shipments__shipment_id__deliver_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "shipment_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DeliverIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LoadOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/payments": {
+   "get": {
+    "tags": [
+     "buyer"
+    ],
+    "summary": "Payments",
+    "operationId": "payments_api_v1_payments_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/PaymentRow"
+         },
+         "type": "array",
+         "title": "Response Payments Api V1 Payments Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/payments/{payment_id}/paid": {
+   "post": {
+    "tags": [
+     "buyer"
+    ],
+    "summary": "Mark Paid",
+    "operationId": "mark_paid_api_v1_payments__payment_id__paid_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "payment_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PaymentMark"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaymentRow"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/shipments/{shipment_id}/status": {
+   "post": {
+    "tags": [
+     "buyer",
+     "fpo"
+    ],
+    "summary": "Shipment Status",
+    "operationId": "shipment_status_api_v1_shipments__shipment_id__status_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "shipment_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ShipmentStatusIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ShipmentOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/notifications": {
+   "get": {
+    "tags": [
+     "notifications"
+    ],
+    "summary": "List Notifications",
+    "operationId": "list_notifications_api_v1_notifications_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "unread",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Unread"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/NotificationOut"
+         },
+         "title": "Response List Notifications Api V1 Notifications Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/notifications/{notification_id}/read": {
+   "post": {
+    "tags": [
+     "notifications"
+    ],
+    "summary": "Read One",
+    "operationId": "read_one_api_v1_notifications__notification_id__read_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "notification_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NotificationOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/notifications/read-all": {
+   "post": {
+    "tags": [
+     "notifications"
+    ],
+    "summary": "Read All",
+    "operationId": "read_all_api_v1_notifications_read_all_post",
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
   "/api/v1/fpo/overview": {
    "get": {
     "tags": [
@@ -2056,6 +2846,48 @@
     ],
     "title": "BuyerRow"
    },
+   "CancelIn": {
+    "properties": {
+     "reason": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 3,
+      "title": "Reason"
+     }
+    },
+    "type": "object",
+    "required": [
+     "reason"
+    ],
+    "title": "CancelIn"
+   },
+   "CancelOut": {
+    "properties": {
+     "load": {
+      "$ref": "#/components/schemas/LoadOut"
+     },
+     "newPlanVersion": {
+      "type": "integer",
+      "title": "Newplanversion"
+     },
+     "newPlanNet": {
+      "type": "number",
+      "title": "Newplannet"
+     },
+     "feasible": {
+      "type": "boolean",
+      "title": "Feasible"
+     }
+    },
+    "type": "object",
+    "required": [
+     "load",
+     "newPlanVersion",
+     "newPlanNet",
+     "feasible"
+    ],
+    "title": "CancelOut"
+   },
    "CaseCreate": {
     "properties": {
      "crop": {
@@ -2549,6 +3381,45 @@
      "baseline"
     ],
     "title": "DayPoint"
+   },
+   "DeliverIn": {
+    "properties": {
+     "receivedKg": {
+      "type": "number",
+      "minimum": 0.0,
+      "title": "Receivedkg"
+     },
+     "gradeOk": {
+      "type": "boolean",
+      "title": "Gradeok",
+      "default": true
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "photos": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 10,
+      "title": "Photos"
+     }
+    },
+    "type": "object",
+    "required": [
+     "receivedKg"
+    ],
+    "title": "DeliverIn"
    },
    "DeliveryProof": {
     "properties": {
@@ -3185,6 +4056,242 @@
     ],
     "title": "LiveBuyer"
    },
+   "LoadOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Createdat"
+     },
+     "updatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updatedat"
+     },
+     "isDemo": {
+      "type": "boolean",
+      "title": "Isdemo",
+      "default": false
+     },
+     "planId": {
+      "type": "string",
+      "title": "Planid"
+     },
+     "caseId": {
+      "type": "string",
+      "title": "Caseid"
+     },
+     "buyerId": {
+      "type": "string",
+      "title": "Buyerid"
+     },
+     "offerId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Offerid"
+     },
+     "transporterId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Transporterid"
+     },
+     "vehicleNo": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vehicleno"
+     },
+     "kg": {
+      "type": "number",
+      "title": "Kg"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/PlanItem"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "pickupAt": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pickupat"
+     },
+     "eta": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Eta"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "buyerConfirmed": {
+      "type": "boolean",
+      "title": "Buyerconfirmed"
+     },
+     "cancelReason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cancelreason"
+     },
+     "deliveryProof": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DeliveryProof"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "tracking": {
+      "items": {
+       "$ref": "#/components/schemas/TrackPoint"
+      },
+      "type": "array",
+      "title": "Tracking"
+     },
+     "buyerName": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Buyername"
+     },
+     "caseNo": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Caseno"
+     },
+     "crop": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Crop"
+     },
+     "aiGrade": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Aigrade"
+     },
+     "photos": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Photos",
+      "default": []
+     },
+     "village": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Village"
+     },
+     "spoilageDeadline": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Spoilagedeadline"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "createdAt",
+     "updatedAt",
+     "planId",
+     "caseId",
+     "buyerId",
+     "offerId",
+     "transporterId",
+     "vehicleNo",
+     "kg",
+     "items",
+     "pickupAt",
+     "eta",
+     "status",
+     "buyerConfirmed",
+     "cancelReason",
+     "deliveryProof",
+     "tracking"
+    ],
+    "title": "LoadOut"
+   },
    "Lot": {
     "properties": {
      "crop": {
@@ -3219,6 +4326,49 @@
      "hoursLeft"
     ],
     "title": "Lot"
+   },
+   "LotOfferIn": {
+    "properties": {
+     "pricesPerKg": {
+      "$ref": "#/components/schemas/GradePrices"
+     },
+     "capacityKg": {
+      "type": "number",
+      "maximum": 500000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Capacitykg"
+     },
+     "validHours": {
+      "type": "number",
+      "maximum": 72.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Validhours",
+      "default": 12
+     }
+    },
+    "type": "object",
+    "required": [
+     "pricesPerKg",
+     "capacityKg"
+    ],
+    "title": "LotOfferIn"
+   },
+   "LotOfferOut": {
+    "properties": {
+     "offer": {
+      "$ref": "#/components/schemas/OfferOut"
+     },
+     "planUpdated": {
+      "type": "boolean",
+      "title": "Planupdated"
+     }
+    },
+    "type": "object",
+    "required": [
+     "offer",
+     "planUpdated"
+    ],
+    "title": "LotOfferOut"
    },
    "MeOut": {
     "properties": {
@@ -3303,6 +4453,90 @@
     "type": "object",
     "title": "MePatch"
    },
+   "NotificationOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "type": {
+      "type": "string",
+      "title": "Type"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "body": {
+      "type": "string",
+      "title": "Body"
+     },
+     "data": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Data"
+     },
+     "readAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Readat"
+     },
+     "createdAt": {
+      "type": "string",
+      "title": "Createdat"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "type",
+     "title",
+     "body",
+     "data",
+     "readAt",
+     "createdAt"
+    ],
+    "title": "NotificationOut"
+   },
+   "OfferIn": {
+    "properties": {
+     "crop": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 2,
+      "title": "Crop"
+     },
+     "pricesPerKg": {
+      "$ref": "#/components/schemas/GradePrices"
+     },
+     "capacityKg": {
+      "type": "number",
+      "maximum": 500000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Capacitykg"
+     },
+     "validHours": {
+      "type": "number",
+      "maximum": 336.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Validhours",
+      "default": 24
+     }
+    },
+    "type": "object",
+    "required": [
+     "crop",
+     "pricesPerKg",
+     "capacityKg"
+    ],
+    "title": "OfferIn"
+   },
    "OfferOut": {
     "properties": {
      "id": {
@@ -3373,6 +4607,64 @@
      "status"
     ],
     "title": "OfferOut"
+   },
+   "OfferPatch": {
+    "properties": {
+     "pricesPerKg": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/GradePrices"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "capacityKg": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 500000.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Capacitykg"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "open",
+         "paused",
+         "closed"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     },
+     "validHours": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 336.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Validhours"
+     }
+    },
+    "type": "object",
+    "title": "OfferPatch"
    },
    "OtpRequest": {
     "properties": {
@@ -3511,6 +4803,32 @@
     ],
     "title": "Overview"
    },
+   "PaymentMark": {
+    "properties": {
+     "method": {
+      "type": "string",
+      "enum": [
+       "upi",
+       "bank_transfer",
+       "cash",
+       "other"
+      ],
+      "title": "Method"
+     },
+     "reference": {
+      "type": "string",
+      "maxLength": 80,
+      "minLength": 3,
+      "title": "Reference"
+     }
+    },
+    "type": "object",
+    "required": [
+     "method",
+     "reference"
+    ],
+    "title": "PaymentMark"
+   },
    "PaymentOut": {
     "properties": {
      "id": {
@@ -3562,6 +4880,87 @@
      "paidAt"
     ],
     "title": "PaymentOut"
+   },
+   "PaymentRow": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "shipmentId": {
+      "type": "string",
+      "title": "Shipmentid"
+     },
+     "caseNo": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Caseno"
+     },
+     "amount": {
+      "type": "number",
+      "title": "Amount"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "method": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Method"
+     },
+     "reference": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reference"
+     },
+     "paidAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Paidat"
+     },
+     "createdAt": {
+      "type": "string",
+      "title": "Createdat"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "shipmentId",
+     "caseNo",
+     "amount",
+     "status",
+     "method",
+     "reference",
+     "paidAt",
+     "createdAt"
+    ],
+    "title": "PaymentRow"
    },
    "PlanItem": {
     "properties": {
@@ -4100,6 +5499,187 @@
      "tracking"
     ],
     "title": "ShipmentOut"
+   },
+   "ShipmentStatusIn": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "const": "picked_up",
+      "title": "Status"
+     },
+     "vehicleNo": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 20
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vehicleno"
+     },
+     "driverPhone": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^\\+[1-9]\\d{6,14}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Driverphone"
+     },
+     "lat": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 90.0,
+        "minimum": -90.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lat"
+     },
+     "lng": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 180.0,
+        "minimum": -180.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lng"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status"
+    ],
+    "title": "ShipmentStatusIn"
+   },
+   "SurplusLot": {
+    "properties": {
+     "caseId": {
+      "type": "string",
+      "title": "Caseid"
+     },
+     "caseNo": {
+      "type": "string",
+      "title": "Caseno"
+     },
+     "crop": {
+      "type": "string",
+      "title": "Crop"
+     },
+     "qtyKg": {
+      "type": "number",
+      "title": "Qtykg"
+     },
+     "grade": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Grade"
+     },
+     "gradeModel": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Grademodel"
+     },
+     "photos": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Photos"
+     },
+     "hoursLeft": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hoursleft"
+     },
+     "distanceKm": {
+      "type": "number",
+      "title": "Distancekm"
+     },
+     "village": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Village"
+     },
+     "district": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "District"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "lat": {
+      "type": "number",
+      "title": "Lat"
+     },
+     "lng": {
+      "type": "number",
+      "title": "Lng"
+     }
+    },
+    "type": "object",
+    "required": [
+     "caseId",
+     "caseNo",
+     "crop",
+     "qtyKg",
+     "grade",
+     "gradeModel",
+     "photos",
+     "hoursLeft",
+     "distanceKm",
+     "village",
+     "district",
+     "status",
+     "lat",
+     "lng"
+    ],
+    "title": "SurplusLot"
    },
    "TokenOut": {
     "properties": {

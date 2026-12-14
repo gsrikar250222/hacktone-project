@@ -134,8 +134,10 @@ async def accept(case_id: PydanticObjectId, version: int, request: Request, fu=D
     plan, ships = await plan_svc.accept_plan(case, version)
     await audit(user.id, "plan.accepted", "rescue_plans", plan.id,
                 after={"version": version, "shipments": [str(s.id) for s in ships]}, ip=client_ip(request))
-    from ..realtime import publish_accept
-    await publish_accept(case, plan, ships)
+    from ..realtime import publish_plan
+    from ..services.events import on_accept
+    await publish_plan(case, plan)
+    await on_accept(case, ships)
     names = {ln.buyerId: ln.buyerName for ln in plan.lines}
     return AcceptOut(plan=PlanOut.of(plan),
                      shipments=[ShipmentOut.of(s, buyerName=names.get(s.buyerId), caseNo=case.caseNo) for s in ships])

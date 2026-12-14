@@ -136,6 +136,7 @@ source = { virtual = "." }
 dependencies = [
     { name = "beanie" },
     { name = "fastapi" },
+    { name = "httpx" },
     { name = "ortools" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
@@ -156,6 +157,7 @@ dev = [
 requires-dist = [
     { name = "beanie", specifier = ">=2.0" },
     { name = "fastapi", specifier = ">=0.115" },
+    { name = "httpx", specifier = ">=0.27" },
     { name = "ortools", specifier = ">=9.12" },
     { name = "pydantic", specifier = ">=2.9" },
     { name = "pydantic-settings", specifier = ">=2.6" },

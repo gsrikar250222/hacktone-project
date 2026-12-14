@@ -8,6 +8,7 @@ import { ApiError, api, inr } from '../../lib/api'
 import { useI18n } from '../../lib/i18n'
 import { cache, cachedGet } from '../../lib/offline'
 import { colors } from '../../lib/theme'
+import { useRealtime } from '../../lib/realtime'
 
 /** One rescue case: searching → plan (or no plan) → accepted → deliveries & payments. */
 export default function CaseScreen() {
@@ -18,6 +19,7 @@ export default function CaseScreen() {
   const [searching, setSearching] = useState(makePlan === '1')
   const [busy, setBusy] = useState(false)
   const planned = useRef(false)
+  const [live, setLive] = useState('')
 
   const load = useCallback(async () => {
     try { const { data } = await cachedGet<CaseDetail>(`/api/v1/cases/${id}`); setD(data); setErr('') }
@@ -36,6 +38,13 @@ export default function CaseScreen() {
       await load()
     })()
   }, [id, makePlan, load])
+
+  // Realtime: a buyer cancels or a better offer arrives → reload and say so (target: < 5 s end to end).
+  useRealtime((e) => {
+    if (e.data?.caseId !== id) return
+    if (e.event === 'buyer.cancelled') setLive(`${t.buyerCancelled} ${String(e.data.buyerName ?? '')} · ${t.replanning}`)
+    if (e.event === 'plan.updated' || e.event === 'shipment.updated') { if (e.event === 'plan.updated') setLive((x) => x || t.planChanged); load() }
+  }, id)
 
   const accept = async (version: number) => {
     setBusy(true)
@@ -77,6 +86,7 @@ export default function CaseScreen() {
         {c.aiGrade && <GradeBar A={c.aiGrade.A} B={c.aiGrade.B} C={c.aiGrade.C} />}
       </Card>
 
+      {!!live && <Card style={{ backgroundColor: colors.tomato100, borderColor: colors.tomato500 }}><Txt variant="bold">🔔 {live}</Txt></Card>}
       {prevAccepted && proposed && (
         <Card style={{ borderColor: colors.tomato500, borderWidth: 2 }}>
           <Txt variant="h2" style={{ color: colors.tomato600 }}>⚠️ {t.buyerCancelled}</Txt>

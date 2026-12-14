@@ -115,6 +115,12 @@ async def gather_candidates(case: RescueCase, now=None):
 
 
 async def build_plan(case: RescueCase, trigger: Trigger = "initial", solver: str = "greedy") -> RescuePlan:
+    plan = await compute_plan(case, trigger, solver)
+    return await save_plan(case, plan)
+
+
+async def compute_plan(case: RescueCase, trigger: Trigger = "initial", solver: str = "greedy") -> RescuePlan:
+    """Run DARE on the current database state without saving (version is filled in by save_plan)."""
     settings = await cost_settings_for(case)
     if case.baselinePricePerKg is None:
         raise PlanError("baseline_missing", "No mandi price stored for the baseline market", 409)
@@ -129,30 +135,34 @@ async def build_plan(case: RescueCase, trigger: Trigger = "initial", solver: str
     result = engine.solve(lot, candidates, case.baselinePricePerKg, costs, solver=solver, trucks=trucks)
 
     distances = {c["offerId"]: engine.distance_km(lot["location"], c["location"], costs) for c in candidates}
-    computed_at = utcnow()
-    for attempt in range(3):  # optimistic locking: unique (caseId, version) index
+    return RescuePlan(
+        caseId=case.id, version=1, trigger=trigger, solver=result.get("solver", "greedy"),
+        inputsSnapshot={
+            "computedAt": utcnow().isoformat(), "lot": lot, "costSettings": settings.model_dump(),
+            "baselinePricePerKg": case.baselinePricePerKg, "baselineSource": case.baselineSource,
+            "offers": offers_snapshot, "distancesKm": distances,
+            "distanceMethod": f"haversine x{settings.roadFactor}",
+        },
+        lines=[PlanLine(
+            buyerId=PydanticObjectId(ln["buyer"]["buyerId"]), offerId=PydanticObjectId(ln["buyer"]["offerId"]),
+            buyerName=ln["buyer"]["name"], buyerType=ln["buyer"]["type"], km=ln["km"], travelH=ln["travelH"],
+            items=[PlanItem(**i) for i in ln["items"]], kg=ln["kg"], gross=ln["gross"], costs=ln["costs"],
+            net=ln["net"], trucks=ln.get("trucks"), truckCost=ln.get("truckCost"),
+        ) for ln in result["lines"]],
+        rejected=[RejectedBuyer(buyerId=PydanticObjectId(r["buyer"]["buyerId"]), buyerName=r["buyer"]["name"],
+                                reason=r["reason"]) for r in result["rejected"]],
+        unallocatedKg=result["unallocated"], gross=result["gross"], costs=result["costs"], net=result["net"],
+        baseline=result["baseline"], extra=result["extra"], upliftPct=result["upliftPct"],
+        feasible=result["feasible"], isDemo=case.isDemo,
+    )
+
+
+async def save_plan(case: RescueCase, plan: RescuePlan) -> RescuePlan:
+    """Insert as the next version (optimistic locking on the unique (caseId, version) index)."""
+    for attempt in range(3):
         last = await RescuePlan.find(RescuePlan.caseId == case.id).sort(-RescuePlan.version).first_or_none()
-        version = (last.version if last else 0) + 1
-        plan = RescuePlan(
-            caseId=case.id, version=version, trigger=trigger, solver=result.get("solver", "greedy"),
-            inputsSnapshot={
-                "computedAt": computed_at.isoformat(), "lot": lot, "costSettings": settings.model_dump(),
-                "baselinePricePerKg": case.baselinePricePerKg, "baselineSource": case.baselineSource,
-                "offers": offers_snapshot, "distancesKm": distances,
-                "distanceMethod": f"haversine x{settings.roadFactor}",
-            },
-            lines=[PlanLine(
-                buyerId=PydanticObjectId(ln["buyer"]["buyerId"]), offerId=PydanticObjectId(ln["buyer"]["offerId"]),
-                buyerName=ln["buyer"]["name"], buyerType=ln["buyer"]["type"], km=ln["km"], travelH=ln["travelH"],
-                items=[PlanItem(**i) for i in ln["items"]], kg=ln["kg"], gross=ln["gross"], costs=ln["costs"],
-                net=ln["net"], trucks=ln.get("trucks"), truckCost=ln.get("truckCost"),
-            ) for ln in result["lines"]],
-            rejected=[RejectedBuyer(buyerId=PydanticObjectId(r["buyer"]["buyerId"]), buyerName=r["buyer"]["name"],
-                                    reason=r["reason"]) for r in result["rejected"]],
-            unallocatedKg=result["unallocated"], gross=result["gross"], costs=result["costs"], net=result["net"],
-            baseline=result["baseline"], extra=result["extra"], upliftPct=result["upliftPct"],
-            feasible=result["feasible"], isDemo=case.isDemo,
-        )
+        plan.version = (last.version if last else 0) + 1
+        plan.id = None
         try:
             await plan.insert()
             break
