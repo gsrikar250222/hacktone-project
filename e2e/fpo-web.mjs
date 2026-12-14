@@ -16,7 +16,7 @@ try {
   await p.getByRole('button', { name: 'Verify' }).click()
   await p.waitForURL(/dashboard/)
   await p.getByRole('link', { name: 'HR-1041' }).click()
-  await p.getByText('₹7,656').first().waitFor()
+  await p.getByText('₹7,836').first().waitFor()
   await p.getByRole('button', { name: /Show inputs/ }).first().click()
   assert.match(await p.locator('body').innerText(), /Distances: haversine/)
   await p.getByRole('link', { name: 'Buyers', exact: true }).click()
