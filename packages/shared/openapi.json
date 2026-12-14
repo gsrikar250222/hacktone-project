@@ -1424,7 +1424,7 @@
      "buyer"
     ],
     "summary": "Deliver",
-    "description": "Buyer receives the load and checks quality; partial rejection pays only for kg accepted.",
+    "description": "Buyer receives the load and checks quality; partial rejection pays only for kg accepted.\n\nOne transaction: shipment status (conditional), the payment due (unique per shipment) and the case\nstatus. Two concurrent deliver calls cannot create two payments.",
     "operationId": "deliver_api_v1_shipments__shipment_id__deliver_post",
     "security": [
      {
@@ -1971,6 +1971,7 @@
      "fpo"
     ],
     "summary": "Buyers",
+    "description": "Buyers this FPO works with (with their open offers), or `scope=unlinked`: businesses that registered\nbut this FPO has not reviewed yet (no offers or prices shown). Never another FPO's decisions.",
     "operationId": "buyers_api_v1_fpo_buyers_get",
     "security": [
      {
@@ -2009,6 +2010,36 @@
        ],
        "title": "Type"
       }
+     },
+     {
+      "name": "scope",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "linked",
+        "unlinked"
+       ],
+       "type": "string",
+       "default": "linked",
+       "title": "Scope"
+      }
+     },
+     {
+      "name": "fpoId",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/PydanticObjectId"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Fpoid"
+      }
      }
     ],
     "responses": {
@@ -2045,6 +2076,7 @@
      "fpo"
     ],
     "summary": "Buyer Action",
+    "description": "Verify / suspend a buyer FOR THIS FPO ONLY. Verification needs written evidence (field visit, GSTIN or\nFSSAI check, trial order). A super admin acting without fpoId changes the platform-wide record.",
     "operationId": "buyer_action_api_v1_fpo_buyers__buyer_id__post",
     "security": [
      {
@@ -2058,6 +2090,22 @@
       "required": true,
       "schema": {
        "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     },
+     {
+      "name": "fpoId",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/PydanticObjectId"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Fpoid"
       }
      }
     ],
@@ -2077,7 +2125,64 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/BuyerOut"
+         "$ref": "#/components/schemas/BuyerRow"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/fpo/farmers/{farmer_id}/membership": {
+   "post": {
+    "tags": [
+     "fpo"
+    ],
+    "summary": "Farmer Membership",
+    "description": "Approve or reject a farmer who asked to join this FPO.",
+    "operationId": "farmer_membership_api_v1_fpo_farmers__farmer_id__membership_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "farmer_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MembershipAction"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FarmerOut"
         }
        }
       }
@@ -2791,6 +2896,31 @@
        }
       ],
       "title": "Note"
+     },
+     "evidence": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Evidence"
+     },
+     "creditTermsDays": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 90.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Credittermsdays"
      }
     },
     "type": "object",
@@ -3180,6 +3310,17 @@
       "type": "array",
       "title": "Documents"
      },
+     "linkStatus": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Linkstatus"
+     },
      "openOffers": {
       "items": {
        "$ref": "#/components/schemas/OfferOut"
@@ -3381,6 +3522,20 @@
       "type": "array",
       "maxItems": 4,
       "title": "Phototokens"
+     },
+     "clientDraftId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 64,
+        "minLength": 8,
+        "pattern": "^[A-Za-z0-9_-]+$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Clientdraftid"
      }
     },
     "type": "object",
@@ -3596,7 +3751,8 @@
        "in_transit",
        "rescued",
        "no_feasible_plan",
-       "cancelled"
+       "cancelled",
+       "expired"
       ],
       "title": "Status"
      },
@@ -3745,6 +3901,11 @@
       "title": "Baselinedeductionperkg",
       "description": "Mandi commission + unloading",
       "default": 1.0
+     },
+     "requireTriage": {
+      "type": "boolean",
+      "title": "Requiretriage",
+      "default": true
      }
     },
     "type": "object",
@@ -4124,6 +4285,11 @@
      "kycStatus": {
       "type": "string",
       "title": "Kycstatus"
+     },
+     "membershipStatus": {
+      "type": "string",
+      "title": "Membershipstatus",
+      "default": "pending"
      },
      "name": {
       "anyOf": [
@@ -4893,6 +5059,35 @@
     },
     "type": "object",
     "title": "MePatch"
+   },
+   "MembershipAction": {
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "approve",
+       "reject"
+      ],
+      "title": "Action"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "action"
+    ],
+    "title": "MembershipAction"
    },
    "NotificationOut": {
     "properties": {

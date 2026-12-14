@@ -20,7 +20,9 @@ from ..models import (
     Buyer,
     BuyerOffer,
     CostSettings,
+    Farmer,
     Fpo,
+    OrgBuyerLink,
     PlanItem,
     PlanLine,
     RejectedBuyer,
@@ -29,8 +31,12 @@ from ..models import (
     Shipment,
     utcnow,
 )
+from . import quantities
+from .tx import TxAbort, run_in_transaction
 
-Trigger = Literal["initial", "buyer_cancelled", "new_offer", "manual"]
+Trigger = Literal["initial", "buyer_cancelled", "new_offer", "manual", "allocation_lapsed", "quantity_changed"]
+# Shipments that still hold buyer capacity. Only "assigned" ones may be released by a re-plan; anything
+# picked up or delivered is frozen (services/quantities.py).
 ACTIVE_SHIPMENT = ["assigned", "picked_up"]
 
 
@@ -80,13 +86,16 @@ async def gather_candidates(case: RescueCase, now=None):
         BuyerOffer.crop == case.crop, BuyerOffer.status == "open", BuyerOffer.validUntil > now,
         BuyerOffer.validFrom <= now,
     ).to_list()
+    # Tenant isolation: only buyers this lot's FPO has verified. Another FPO's verification counts for nothing.
+    verified_ids = await verified_buyer_ids(case.fpoId)
+    offers = [o for o in offers if o.buyerId in verified_ids]
     buyer_ids = list({o.buyerId for o in offers})
     buyers = {b.id: b for b in await Buyer.find({"_id": {"$in": buyer_ids}}).to_list()}
 
     held: dict[PydanticObjectId, float] = {}
     cancelled: set[PydanticObjectId] = set()
     async for s in Shipment.find(Shipment.caseId == case.id):
-        if s.status in ACTIVE_SHIPMENT and s.offerId:
+        if s.status in quantities.OPEN_SHIPMENT and s.offerId:
             held[s.offerId] = held.get(s.offerId, 0) + s.kg
         if s.status == "cancelled" and s.cancelReason and s.cancelReason.startswith("buyer:"):
             cancelled.add(s.buyerId)
@@ -94,7 +103,7 @@ async def gather_candidates(case: RescueCase, now=None):
     candidates, snapshot = [], []
     for o in offers:
         b = buyers.get(o.buyerId)
-        if b is None or not b.verified or b.status != "active":
+        if b is None or b.status != "active":
             continue
         cap = o.remainingKg + held.get(o.id, 0)
         if cap <= 0 and b.id not in cancelled:
@@ -112,6 +121,26 @@ async def gather_candidates(case: RescueCase, now=None):
             "buyerLocation": b.location.latlng(), "receiveHours": b.receiveHours,
         })
     return candidates, snapshot
+
+
+async def verified_buyer_ids(fpo_id: PydanticObjectId | None) -> set[PydanticObjectId]:
+    if fpo_id is None:
+        return set()
+    return {lk.buyerId for lk in await OrgBuyerLink.find(OrgBuyerLink.fpoId == fpo_id,
+                                                          OrgBuyerLink.status == "verified").to_list()}
+
+
+async def check_can_plan(case: RescueCase) -> None:
+    """Gates that must pass before any plan is computed for a lot."""
+    if case.fpoId is None:
+        raise PlanError("fpo_required", "Join an FPO first: plans only use buyers an FPO has verified", 409)
+    if case.status in ("cancelled", "expired", "rescued"):
+        raise PlanError("case_closed", f"Case is {case.status}", 409)
+    fpo = await Fpo.get(case.fpoId)
+    if fpo and fpo.settings.requireTriage:
+        farmer = await Farmer.get(case.farmerId)
+        if farmer is None or farmer.fpoId != case.fpoId or farmer.membershipStatus != "approved":
+            raise PlanError("membership_pending", "The FPO has not approved this farmer's membership yet", 409)
 
 
 async def road_distances(origin: dict, candidates: list[dict], costs) -> tuple[dict, dict]:
@@ -142,10 +171,16 @@ async def build_plan(case: RescueCase, trigger: Trigger = "initial", solver: str
 
 async def compute_plan(case: RescueCase, trigger: Trigger = "initial", solver: str = "greedy") -> RescuePlan:
     """Run DARE on the current database state without saving (version is filled in by save_plan)."""
+    await check_can_plan(case)
     settings = await cost_settings_for(case)
     if case.baselinePricePerKg is None:
         raise PlanError("baseline_missing", "No mandi price stored for the baseline market", 409)
-    lot = {"crop": case.crop, "qtyKg": case.qtyKg, "gradeSplit": _grade_split(case),
+    split = _grade_split(case)
+    qty = await quantities.residual(case)
+    if qty["residualKg"] <= 0:
+        raise PlanError("nothing_to_plan", "Every kg of this lot is already picked up or delivered", 409)
+    # Plan only the residual: kg on a truck or delivered are fixed facts, never re-planned.
+    lot = {"crop": case.crop, "qtyKg": qty["residualKg"], "gradeSplit": split, "supply": qty["residual"],
            "location": case.location.latlng(), "hoursLeft": _hours_left(case)}
     candidates, offers_snapshot = await gather_candidates(case)
     costs = engine.CostParams(handlingPerKg=settings.handlingPerKg, transportBase=settings.transportBase,
@@ -161,7 +196,7 @@ async def compute_plan(case: RescueCase, trigger: Trigger = "initial", solver: s
         inputsSnapshot={
             "computedAt": utcnow().isoformat(), "lot": lot, "costSettings": settings.model_dump(),
             "baselinePricePerKg": case.baselinePricePerKg, "baselineSource": case.baselineSource,
-            "offers": offers_snapshot, "distancesKm": distances,
+            "offers": offers_snapshot, "distancesKm": distances, "quantities": qty,
             "distanceMethod": _method_label(methods, settings.roadFactor), "distanceMethods": methods,
         },
         lines=[PlanLine(
@@ -194,76 +229,130 @@ async def save_plan(case: RescueCase, plan: RescuePlan) -> RescuePlan:
     await RescuePlan.find(RescuePlan.caseId == case.id, RescuePlan.version < plan.version,
                           RescuePlan.status == "proposed").update({"$set": {"status": "superseded",
                                                                             "updatedAt": utcnow()}})
-    case.activePlanId = plan.id
-    if case.status not in ("in_transit", "rescued"):
-        case.status = "plan_ready" if plan.feasible else "no_feasible_plan"
-    await case.save()
+    # Conditional update: never move a closed case back to an open state.
+    new_status = "plan_ready" if plan.feasible else "no_feasible_plan"
+    await RescueCase.get_pymongo_collection().update_one(
+        {"_id": case.id}, {"$set": {"activePlanId": plan.id, "updatedAt": utcnow()}})
+    await RescueCase.get_pymongo_collection().update_one(
+        {"_id": case.id, "status": {"$nin": ["in_transit", "rescued", "cancelled", "expired"]}},
+        {"$set": {"status": new_status}})
+    fresh = await RescueCase.get(case.id)
+    case.activePlanId, case.status = fresh.activePlanId, fresh.status
     return plan
 
 
 async def accept_plan(case: RescueCase, version: int) -> tuple[RescuePlan, list[Shipment]]:
-    """Idempotent: accepting an already-accepted plan returns the same shipments."""
-    plan = await RescuePlan.find_one(RescuePlan.caseId == case.id, RescuePlan.version == version)
-    if plan is None:
-        raise PlanError("not_found", "Plan version not found", 404)
-    if plan.status == "accepted":
-        return plan, await Shipment.find(Shipment.planId == plan.id).to_list()
-    if plan.status == "superseded" or case.activePlanId != plan.id:
-        raise PlanError("stale_plan", "A newer plan exists; review the latest version", 409)
-    if not plan.feasible:
-        raise PlanError("not_feasible", "No feasible recovery plan to accept", 409)
+    """Accept a plan version in ONE transaction: flip the plan, release the case's open (not yet picked up)
+    loads from older plans, reserve capacity for every line and create the shipments. Either all of it
+    happens or none of it does. Idempotent: accepting an accepted plan returns the same shipments."""
 
-    # Atomically flip proposed → accepted (protects against double taps / two devices).
-    res = await RescuePlan.get_pymongo_collection().update_one(
-        {"_id": plan.id, "status": "proposed"},
-        {"$set": {"status": "accepted", "acceptedAt": utcnow(), "updatedAt": utcnow()}})
-    if res.modified_count == 0:
-        plan = await RescuePlan.get(plan.id)
-        if plan and plan.status == "accepted":
-            return plan, await Shipment.find(Shipment.planId == plan.id).to_list()
-        raise PlanError("stale_plan", "Plan changed while accepting", 409)
+    async def tx(session):
+        plan = await RescuePlan.find_one(RescuePlan.caseId == case.id, RescuePlan.version == version, session=session)
+        if plan is None:
+            raise TxAbort(PlanError("not_found", "Plan version not found", 404))
+        if plan.status == "accepted":
+            return plan, await Shipment.find(Shipment.planId == plan.id, session=session).to_list()
+        current = await RescueCase.get(case.id, session=session)
+        if plan.status == "superseded" or current.activePlanId != plan.id:
+            raise TxAbort(PlanError("stale_plan", "A newer plan exists; review the latest version", 409))
+        if current.status in ("cancelled", "expired", "rescued"):
+            raise TxAbort(PlanError("case_closed", f"Case is {current.status}", 409))
+        if not plan.feasible:
+            raise TxAbort(PlanError("not_feasible", "No feasible recovery plan to accept", 409))
+        now = utcnow()
+        res = await RescuePlan.get_pymongo_collection().update_one(
+            {"_id": plan.id, "status": "proposed"},
+            {"$set": {"status": "accepted", "acceptedAt": now, "updatedAt": now}}, session=session)
+        if res.modified_count == 0:
+            raise TxAbort(PlanError("stale_plan", "Plan changed while accepting", 409))
 
-    # Release loads held under older plans, then reserve capacity for this plan.
-    old = await Shipment.find(Shipment.caseId == case.id, {"status": {"$in": ACTIVE_SHIPMENT}}).to_list()
-    for s in old:
-        await _release(s, "superseded_by_new_plan")
+        # Open loads from older plans: carry over identical ones (keeps the buyer's confirmation), release the rest.
+        old = await Shipment.find({"caseId": case.id, "status": {"$in": list(quantities.OPEN_SHIPMENT)}},
+                                  session=session).to_list()
+        carried: dict[int, Shipment] = {}
+        for s in old:
+            idx = next((i for i, ln in enumerate(plan.lines) if i not in carried and ln.offerId == s.offerId
+                        and _same_items(ln.items, s.items)), None)
+            if idx is not None:
+                await Shipment.get_pymongo_collection().update_one(
+                    {"_id": s.id, "status": "assigned"}, {"$set": {"planId": plan.id, "updatedAt": now}}, session=session)
+                s.planId = plan.id
+                carried[idx] = s
+            else:
+                await _release(s, "superseded_by_new_plan", session)
 
-    shipments, now = [], utcnow()
-    for ln in plan.lines:
-        ok = await BuyerOffer.get_pymongo_collection().update_one(
-            {"_id": ln.offerId, "status": "open", "remainingKg": {"$gte": ln.kg}},
-            {"$inc": {"remainingKg": -ln.kg}, "$set": {"updatedAt": now}})
-        if ok.modified_count == 0:
-            for s in shipments:
-                await _release(s, "capacity_conflict")
-            await RescuePlan.get_pymongo_collection().update_one(
-                {"_id": plan.id}, {"$set": {"status": "superseded", "updatedAt": utcnow()}})
-            raise PlanError("capacity_changed", f"{ln.buyerName} no longer has {ln.kg:g} kg free; re-plan", 409)
-        s = Shipment(planId=plan.id, caseId=case.id, buyerId=ln.buyerId, offerId=ln.offerId, kg=ln.kg,
-                     items=ln.items, pickupAt=now + timedelta(hours=1),
-                     eta=now + timedelta(hours=1 + math.ceil(ln.travelH)), isDemo=case.isDemo)
-        await s.insert()
-        shipments.append(s)
-    case.status = "accepted"
-    await case.save()
-    plan.status, plan.acceptedAt = "accepted", plan.acceptedAt or now
+        shipments: list[Shipment] = []
+        for i, ln in enumerate(plan.lines):
+            if i in carried:
+                shipments.append(carried[i])
+                continue
+            ok = await BuyerOffer.get_pymongo_collection().update_one(
+                {"_id": ln.offerId, "status": "open", "validUntil": {"$gt": now}, "remainingKg": {"$gte": ln.kg}},
+                {"$inc": {"remainingKg": -ln.kg}, "$set": {"updatedAt": now}}, session=session)
+            if ok.modified_count == 0:
+                raise TxAbort(PlanError("capacity_changed",
+                                        f"{ln.buyerName} no longer has {ln.kg:g} kg free; re-plan", 409))
+            s = Shipment(planId=plan.id, caseId=case.id, buyerId=ln.buyerId, offerId=ln.offerId, kg=ln.kg,
+                         items=ln.items, pickupAt=now + timedelta(hours=1),
+                         eta=now + timedelta(hours=1 + math.ceil(ln.travelH)), isDemo=case.isDemo)
+            await s.insert(session=session)
+            shipments.append(s)
+        await RescueCase.get_pymongo_collection().update_one(
+            {"_id": case.id, "status": {"$nin": ["in_transit", "rescued", "cancelled", "expired"]}},
+            {"$set": {"status": "accepted", "updatedAt": now}}, session=session)
+        plan.status, plan.acceptedAt = "accepted", now
+        return plan, shipments
+
+    plan, shipments = await run_in_transaction(tx)
+    fresh = await RescueCase.get(case.id)
+    case.status = fresh.status
     return plan, shipments
 
 
-async def _release(s: Shipment, reason: str) -> None:
+def _same_items(a: list[PlanItem], b: list[PlanItem]) -> bool:
+    key = lambda items: sorted((i.grade, round(i.kg, 3), round(i.price, 4)) for i in items)  # noqa: E731
+    return key(a) == key(b)
+
+
+async def _release(s: Shipment, reason: str, session=None) -> bool:
+    """assigned → cancelled and give the capacity back, exactly once (conditional on the current status)."""
+    res = await Shipment.get_pymongo_collection().update_one(
+        {"_id": s.id, "status": "assigned"},
+        {"$set": {"status": "cancelled", "cancelReason": reason, "updatedAt": utcnow()}}, session=session)
+    if res.modified_count == 0:
+        return False
     s.status, s.cancelReason = "cancelled", reason
-    await s.save()
     if s.offerId:
         await BuyerOffer.get_pymongo_collection().update_one(
-            {"_id": s.offerId}, {"$inc": {"remainingKg": s.kg}, "$set": {"updatedAt": utcnow()}})
+            {"_id": s.offerId}, {"$inc": {"remainingKg": s.kg}, "$set": {"updatedAt": utcnow()}}, session=session)
+    return True
 
 
-async def buyer_cancel(shipment: Shipment, reason: str, solver: str = "greedy") -> RescuePlan:
-    """Buyer cancels a load → release capacity, mark buyer as cancelled for this case, re-plan."""
-    if shipment.status not in ACTIVE_SHIPMENT:
-        raise PlanError("not_active", "Shipment is not active", 409)
-    await _release(shipment, f"buyer:{reason}"[:200])
+async def buyer_cancel(shipment: Shipment, reason: str, solver: str = "greedy") -> tuple[RescuePlan, bool]:
+    """Buyer cancels a load that is not yet picked up → release capacity once → re-plan only the residual.
+
+    Safe under retries and concurrency: the release is conditional on status "assigned", so a second
+    cancel (double tap, retry, two devices) releases nothing and gets the current plan back."""
+
+    async def tx(session):
+        cur = await Shipment.get(shipment.id, session=session)
+        if cur is None:
+            raise TxAbort(PlanError("not_found", "Load not found", 404))
+        if cur.status == "cancelled" and (cur.cancelReason or "").startswith("buyer:"):
+            return False  # already cancelled by the buyer: idempotent
+        if cur.status != "assigned":
+            raise TxAbort(PlanError("not_cancellable",
+                                    f"Load is {cur.status}; once picked up it can only be rejected at delivery or disputed",
+                                    409))
+        await _release(cur, f"buyer:{reason}"[:200], session)
+        await RescueCase.get_pymongo_collection().update_one(
+            {"_id": cur.caseId, "status": {"$in": ["accepted", "plan_ready"]}},
+            {"$set": {"status": "searching", "updatedAt": utcnow()}}, session=session)
+        return True
+
+    changed = await run_in_transaction(tx)
+    shipment.status = "cancelled"
     case = await RescueCase.get(shipment.caseId)
-    case.status = "searching"
-    await case.save()
-    return await build_plan(case, trigger="buyer_cancelled", solver=solver)
+    if not changed and case.activePlanId:
+        return await RescuePlan.get(case.activePlanId), False
+    return await build_plan(case, trigger="buyer_cancelled", solver=solver), True

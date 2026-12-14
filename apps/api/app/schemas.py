@@ -50,6 +50,7 @@ class FarmerOut(Out):
     upiId: str | None
     bankVerified: bool
     kycStatus: str
+    membershipStatus: str = "pending"
     name: str | None = None
     phone: str | None = None
 

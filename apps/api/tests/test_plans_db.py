@@ -46,7 +46,7 @@ async def test_buyer_cancel_creates_new_version_and_keeps_old(db):
     namma_line = next(ln for ln in plan1.lines if ln.buyerName == "Namma HoReCa Supply")
     namma_ship = next(s for s in ships if s.buyerId == namma_line.buyerId)
 
-    v2 = await svc.buyer_cancel(namma_ship, "truck unavailable")
+    v2, _ = await svc.buyer_cancel(namma_ship, "truck unavailable")
     assert (v2.version, v2.trigger, v2.net) == (2, "buyer_cancelled", 7440)
     assert any(r.buyerName == "Namma HoReCa Supply" and r.reason == "Cancelled by buyer" for r in v2.rejected)
     old = await RescuePlan.get(plan1.id)

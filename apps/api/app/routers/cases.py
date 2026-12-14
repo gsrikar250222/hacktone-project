@@ -6,6 +6,7 @@ from typing import Literal
 from beanie import PydanticObjectId
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field, model_validator
+from pymongo.errors import DuplicateKeyError
 
 from ..config import get_settings
 from ..deps import client_ip, current_farmer, current_user, require_roles
@@ -44,6 +45,8 @@ class CaseCreate(BaseModel):
     grade: GradeIn | None = None
     voiceToken: str | None = Field(default=None, max_length=4000)
     photoTokens: list[str] = Field(default_factory=list, max_length=4)
+    # Generated on the phone when the report is drafted; a retried or re-queued report returns the same case.
+    clientDraftId: str | None = Field(default=None, min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
 
 
 class PaymentOut(BaseModel):
@@ -70,12 +73,20 @@ class AcceptOut(BaseModel):
 @router.post("/cases", response_model=CaseOut, status_code=201)
 async def post_case(body: CaseCreate, request: Request, fu=Depends(current_farmer)):
     user, farmer = fu
+    if body.clientDraftId:
+        existing = await RescueCase.find_one(RescueCase.farmerId == farmer.id, RescueCase.clientDraftId == body.clientDraftId)
+        if existing:
+            return await case_out(existing)
     from .uploads import verify_tokens
     voice, photos = verify_tokens(user, body.voiceToken, body.photoTokens)
-    case = await create_case(farmer, voice=voice, photos=photos, crop=body.crop, qty_kg=body.qtyKg, reason=body.reason, lat=body.lat,
-                             lng=body.lng, ripeness=body.ripeness, shade=body.shade, temp_c=body.tempC,
-                             hours_left=body.hoursLeft, transcript=body.transcript,
-                             grade=body.grade.model_dump() if body.grade else None)
+    try:
+        case = await create_case(farmer, voice=voice, photos=photos, crop=body.crop, qty_kg=body.qtyKg, reason=body.reason,
+                                 lat=body.lat, lng=body.lng, ripeness=body.ripeness, shade=body.shade, temp_c=body.tempC,
+                                 hours_left=body.hoursLeft, transcript=body.transcript,
+                                 grade=body.grade.model_dump() if body.grade else None, client_draft_id=body.clientDraftId)
+    except DuplicateKeyError:  # the same draft arrived twice at the same moment
+        return await case_out(await RescueCase.find_one(RescueCase.farmerId == farmer.id,
+                                                        RescueCase.clientDraftId == body.clientDraftId))
     await audit(user.id, "case.created", "rescue_cases", case.id, after=case, ip=client_ip(request))
     return await case_out(case)
 

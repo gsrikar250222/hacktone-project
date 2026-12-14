@@ -134,7 +134,7 @@ def summarise(lot: dict, supply: dict, lines_by_buyer: dict, rejected: list, lef
 
 def build_rescue_plan(lot: dict, buyers: list[dict], baseline_price: float = 3,
                       costs: CostParams = COSTS, km_of=None) -> dict:
-    supply = grade_quantities(lot["qtyKg"], lot["gradeSplit"])
+    supply = dict(lot["supply"]) if lot.get("supply") else grade_quantities(lot["qtyKg"], lot["gradeSplit"])
     pairs, capacity, rejected, _ = score_pairs(lot, buyers, baseline_price, costs, km_of)
 
     left = dict(supply)

@@ -23,12 +23,14 @@ export class ApiError extends Error {
   constructor(public status: number, message: string, public body?: unknown) { super(message) }
 }
 
-type Opts = { method?: string; body?: unknown; auth?: boolean; form?: FormData; retried?: boolean }
+type Opts = { method?: string; body?: unknown; auth?: boolean; form?: FormData; retried?: boolean; idempotencyKey?: string }
 
 async function send(path: string, o: Opts): Promise<Response> {
   const headers: Record<string, string> = { 'X-Client': 'mobile' }
   if (o.body !== undefined) headers['Content-Type'] = 'application/json'
   if (o.auth !== false && accessToken) headers.Authorization = `Bearer ${accessToken}`
+  // Same key on every retry of the same action: the server replays the first response instead of acting twice.
+  if (o.idempotencyKey) headers['Idempotency-Key'] = o.idempotencyKey
   try {
     return await fetch(API_URL + path, { method: o.method ?? 'GET', headers, body: o.form ?? (o.body !== undefined ? JSON.stringify(o.body) : undefined) })
   } catch {
@@ -93,6 +95,9 @@ export const auth = {
   token: () => accessToken,
   hasStoredSession: async () => Boolean(await store.get(RT_KEY)),
 }
+
+/** A random id for one user action (a report, an accept, a cancel). Reuse it when retrying that action. */
+export const newActionId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
 
 export const inr = (n: number | null | undefined) => '₹' + Math.round(n ?? 0).toLocaleString('en-IN')
 export const toE164 = (s: string) => {

@@ -16,13 +16,14 @@ from .prices import baseline_for
 async def create_case(farmer: Farmer, *, crop: str, qty_kg: float, reason: str, lat: float | None, lng: float | None,
                       ripeness: str, shade: bool, temp_c: float, hours_left: float | None, transcript: str | None,
                       grade: dict | None, is_demo: bool = False, voice: dict | None = None,
-                      photos: list[dict] | None = None) -> RescueCase:
+                      photos: list[dict] | None = None, client_draft_id: str | None = None) -> RescueCase:
     """`voice` / `photos` are verified upload-token claims (see routers/uploads.py)."""
     location = GeoPoint.of(lat, lng) if lat is not None and lng is not None else farmer.location
     hours = hours_left if hours_left is not None else engine.spoilage_hours(ripeness, shade, temp_c)
     case = RescueCase(caseNo=await next_case_no(), farmerId=farmer.id, fpoId=farmer.fpoId, crop=crop, qtyKg=qty_kg,
                       reason=reason, location=location, ripeness=ripeness, transcript=transcript,
-                      spoilageDeadline=utcnow() + timedelta(hours=hours), status="searching", isDemo=is_demo)
+                      spoilageDeadline=utcnow() + timedelta(hours=hours), status="searching", isDemo=is_demo,
+                      clientDraftId=client_draft_id)
     case.aiGrade = merge_grade(grade, next((p["x"]["grade"] for p in photos or [] if p["x"].get("grade")), None))
     case.photos = [p["key"] for p in photos or []]
     if voice:

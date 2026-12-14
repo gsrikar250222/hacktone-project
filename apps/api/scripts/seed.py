@@ -21,6 +21,7 @@ from app.models import (
     AiGrade,
     Buyer,
     BuyerOffer,
+    CostSettings,
     Counter,
     Farmer,
     Fpo,
@@ -28,6 +29,7 @@ from app.models import (
     GradePrices,
     MandiMeta,
     MandiPrice,
+    OrgBuyerLink,
     RescueCase,
     User,
     utcnow,
@@ -62,8 +64,11 @@ async def seed() -> dict:
     now = utcnow()
     places = DEMO["places"]
 
+    # Demo FPO runs in self-serve mode (no triage gate) so the public demo flow works end to end.
+    # Real FPOs default to staff-assisted mode (CostSettings.requireTriage = True).
     fpo = await Fpo(name="Madanapalle Tomato Growers FPO (demo)", district="Annamayya",
-                    location=GeoPoint.of(**places["Madanapalle"]), memberCount=0, isDemo=True).insert()
+                    location=GeoPoint.of(**places["Madanapalle"]), memberCount=0, isDemo=True,
+                    settings=CostSettings(requireTriage=False)).insert()
 
     # Mandi prices: 7 days per market; demo values are ₹/kg → stored as Rs/Quintal like AGMARKNET.
     today = now.replace(hour=6, minute=0, second=0, microsecond=0)
@@ -87,6 +92,8 @@ async def seed() -> dict:
                             acceptedGrades=sorted(prices), receiveHours=b["receiveHours"], rating=b["rating"],
                             verified=True, isDemo=True).insert()
         buyer_ids[b["id"]] = buyer.id
+        await OrgBuyerLink(fpoId=fpo.id, buyerId=buyer.id, status="verified", decidedAt=now,
+                           evidence="DEMO DATA: seeded buyer, not a real business", isDemo=True).insert()
         await BuyerOffer(buyerId=buyer.id, crop="Tomato", pricesPerKg=GradePrices(**prices),
                          capacityKg=b["capacityKg"], remainingKg=b["capacityKg"], validFrom=now - timedelta(hours=1),
                          validUntil=now + timedelta(days=30), isDemo=True).insert()
@@ -102,7 +109,8 @@ async def seed() -> dict:
         user = await User(phone=f"+9100000{i:05d}", name=c["farmer"], role="farmer", language="te",
                           fpoId=fpo.id, isDemo=True).insert()
         farmer = await Farmer(userId=user.id, fpoId=fpo.id, village=c["village"], district=district, state=state,
-                              location=GeoPoint.of(**loc), crops=[c["crop"]], isDemo=True).insert()
+                              location=GeoPoint.of(**loc), crops=[c["crop"]], membershipStatus="approved",
+                              isDemo=True).insert()
         baseline, source = await baseline_for(c["crop"], settings)
         live = c["status"] == "Live"
         case = await RescueCase(

@@ -58,7 +58,7 @@ def build_rescue_plan_milp(lot: dict, buyers: list[dict], baseline_price: float 
     except ImportError:  # pragma: no cover
         return greedy
 
-    supply = grade_quantities(lot["qtyKg"], lot["gradeSplit"])
+    supply = dict(lot["supply"]) if lot.get("supply") else grade_quantities(lot["qtyKg"], lot["gradeSplit"])
     pairs, capacity, rejected, meta = score_pairs(lot, buyers, baseline_price, costs, km_of)
     if not pairs:
         return greedy

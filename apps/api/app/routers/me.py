@@ -104,6 +104,11 @@ async def onboard_farmer(body: FarmerOnboarding, request: Request, user: User = 
                 location=GeoPoint.of(body.location.lat, body.location.lng), landAcres=body.landAcres, crops=body.crops,
                 upiId=mask_upi(body.upiId))
     before = farmer.model_dump(mode="json") if farmer else None
+    # Joining (or switching to) an FPO is a request the FPO must approve.
+    if body.fpoId is None:
+        data["membershipStatus"] = "pending"
+    elif farmer is None or farmer.fpoId != body.fpoId:
+        data["membershipStatus"] = "pending"
     if farmer:
         for k, v in data.items():
             setattr(farmer, k, v)

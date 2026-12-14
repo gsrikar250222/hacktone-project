@@ -466,6 +466,9 @@ export interface paths {
         /**
          * Deliver
          * @description Buyer receives the load and checks quality; partial rejection pays only for kg accepted.
+         *
+         *     One transaction: shipment status (conditional), the payment due (unique per shipment) and the case
+         *     status. Two concurrent deliver calls cannot create two payments.
          */
         post: operations["deliver_api_v1_shipments__shipment_id__deliver_post"];
         delete?: never;
@@ -634,7 +637,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Buyers */
+        /**
+         * Buyers
+         * @description Buyers this FPO works with (with their open offers), or `scope=unlinked`: businesses that registered
+         *     but this FPO has not reviewed yet (no offers or prices shown). Never another FPO's decisions.
+         */
         get: operations["buyers_api_v1_fpo_buyers_get"];
         put?: never;
         post?: never;
@@ -653,8 +660,32 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Buyer Action */
+        /**
+         * Buyer Action
+         * @description Verify / suspend a buyer FOR THIS FPO ONLY. Verification needs written evidence (field visit, GSTIN or
+         *     FSSAI check, trial order). A super admin acting without fpoId changes the platform-wide record.
+         */
         post: operations["buyer_action_api_v1_fpo_buyers__buyer_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fpo/farmers/{farmer_id}/membership": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Farmer Membership
+         * @description Approve or reject a farmer who asked to join this FPO.
+         */
+        post: operations["farmer_membership_api_v1_fpo_farmers__farmer_id__membership_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -915,6 +946,10 @@ export interface components {
             action: "verify" | "unverify" | "suspend" | "reinstate";
             /** Note */
             note?: string | null;
+            /** Evidence */
+            evidence?: string | null;
+            /** Credittermsdays */
+            creditTermsDays?: number | null;
         };
         /** BuyerDocument */
         BuyerDocument: {
@@ -1058,6 +1093,8 @@ export interface components {
             status: string;
             /** Documents */
             documents: components["schemas"]["BuyerDocument"][];
+            /** Linkstatus */
+            linkStatus?: string | null;
             /**
              * Openoffers
              * @default []
@@ -1119,6 +1156,8 @@ export interface components {
             voiceToken?: string | null;
             /** Phototokens */
             photoTokens?: string[];
+            /** Clientdraftid */
+            clientDraftId?: string | null;
         };
         /** CaseDetail */
         CaseDetail: {
@@ -1190,7 +1229,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "draft" | "searching" | "plan_ready" | "accepted" | "in_transit" | "rescued" | "no_feasible_plan" | "cancelled";
+            status: "draft" | "searching" | "plan_ready" | "accepted" | "in_transit" | "rescued" | "no_feasible_plan" | "cancelled" | "expired";
             /** Activeplanid */
             activePlanId: string | null;
             /** Farmername */
@@ -1257,6 +1296,11 @@ export interface components {
              * @default 1
              */
             baselineDeductionPerKg: number;
+            /**
+             * Requiretriage
+             * @default true
+             */
+            requireTriage: boolean;
         };
         /** DayPoint */
         DayPoint: {
@@ -1386,6 +1430,11 @@ export interface components {
             bankVerified: boolean;
             /** Kycstatus */
             kycStatus: string;
+            /**
+             * Membershipstatus
+             * @default pending
+             */
+            membershipStatus: string;
             /** Name */
             name?: string | null;
             /** Phone */
@@ -1621,6 +1670,16 @@ export interface components {
             language?: ("en" | "te") | null;
             /** Devicetoken */
             deviceToken?: string | null;
+        };
+        /** MembershipAction */
+        MembershipAction: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "approve" | "reject";
+            /** Note */
+            note?: string | null;
         };
         /** NotificationOut */
         NotificationOut: {
@@ -3329,6 +3388,8 @@ export interface operations {
             query?: {
                 verified?: boolean | null;
                 type?: string | null;
+                scope?: "linked" | "unlinked";
+                fpoId?: components["schemas"]["PydanticObjectId"] | null;
             };
             header?: never;
             path?: never;
@@ -3358,7 +3419,9 @@ export interface operations {
     };
     buyer_action_api_v1_fpo_buyers__buyer_id__post: {
         parameters: {
-            query?: never;
+            query?: {
+                fpoId?: components["schemas"]["PydanticObjectId"] | null;
+            };
             header?: never;
             path: {
                 buyer_id: components["schemas"]["PydanticObjectId"];
@@ -3377,7 +3440,42 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BuyerOut"];
+                    "application/json": components["schemas"]["BuyerRow"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    farmer_membership_api_v1_fpo_farmers__farmer_id__membership_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                farmer_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MembershipAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FarmerOut"];
                 };
             };
             /** @description Validation Error */

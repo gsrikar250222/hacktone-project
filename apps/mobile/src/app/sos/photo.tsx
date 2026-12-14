@@ -6,7 +6,7 @@ import { Pressable, View } from 'react-native'
 import NetInfo from '@react-native-community/netinfo'
 import { Steps } from '../../components/Steps'
 import { Button, Card, Chip, GradeBar, Screen, Txt, s } from '../../components/ui'
-import { ApiError, api, upload } from '../../lib/api'
+import { ApiError, api, newActionId, upload } from '../../lib/api'
 import { useI18n } from '../../lib/i18n'
 import { sosQueue } from '../../lib/offline'
 import { spoilageHours, useSos, type Grade, type SosDraft } from '../../lib/sos'
@@ -54,11 +54,12 @@ export default function Photo() {
       crop: draft.crop, qtyKg: Number(draft.qtyKg), reason: draft.reason, lat: draft.lat, lng: draft.lng,
       ripeness: draft.ripeness, shade: draft.shade, transcript: draft.transcript || null, grade: draft.grade,
       voiceToken: draft.voiceToken, photoTokens: draft.photoToken ? [draft.photoToken] : [],
+      clientDraftId: newActionId(),
     }
     const queue = async () => { await sosQueue.add(body); reset(); setMsg(t.queued); setTimeout(() => router.replace('/home'), 1500) }
     try {
       if ((await NetInfo.fetch()).isConnected === false) return await queue()
-      const c = await api<{ id: string }>('/api/v1/cases', { method: 'POST', body })
+      const c = await api<{ id: string }>('/api/v1/cases', { method: 'POST', body, idempotencyKey: `case-${body.clientDraftId}` })
       reset()
       router.replace(`/case/${c.id}?plan=1`)
     } catch (e) {

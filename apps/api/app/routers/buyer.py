@@ -16,6 +16,7 @@ from ..models import (
     Farmer,
     GeoPoint,
     GradePrices,
+    OrgBuyerLink,
     Payment,
     RescueCase,
     RescuePlan,
@@ -56,17 +57,25 @@ class OfferPatch(BaseModel):
 
 async def _replan_for_offer(offer: BuyerOffer, buyer: Buyer) -> int:
     """A new/raised offer may rescue open cases nearby: publish a new version only if it pays the farmer more."""
-    if not buyer.verified or buyer.status != "active" or offer.status != "open":
+    if buyer.status != "active" or offer.status != "open":
+        return 0
+    # Only lots of FPOs that verified this buyer can use the offer (tenant isolation).
+    fpo_ids = [lk.fpoId for lk in await OrgBuyerLink.find(OrgBuyerLink.buyerId == buyer.id,
+                                                           OrgBuyerLink.status == "verified").to_list()]
+    if not fpo_ids:
         return 0
     near = {"$geoWithin": {"$centerSphere": [buyer.location.coordinates, 400 / 6378.1]}}
     cases = await RescueCase.find({"crop": offer.crop, "status": {"$in": OPEN_CASE}, "location": near,
-                                   "spoilageDeadline": {"$gt": utcnow()}}).to_list()
+                                   "fpoId": {"$in": fpo_ids}, "spoilageDeadline": {"$gt": utcnow()}}).to_list()
     improved = 0
     for case in cases:
         if case.aiGrade is None or case.baselinePricePerKg is None:
             continue
         current = await RescuePlan.get(case.activePlanId) if case.activePlanId else None
-        cand = await plan_svc.compute_plan(case, "new_offer", get_settings().default_solver)
+        try:
+            cand = await plan_svc.compute_plan(case, "new_offer", get_settings().default_solver)
+        except plan_svc.PlanError:
+            continue  # gates (triage, membership, stale price) apply to automatic re-plans too
         if cand.feasible and (current is None or not current.feasible or cand.net > current.net):
             plan = await plan_svc.save_plan(case, cand)
             await on_plan(case, plan, current)
@@ -199,8 +208,10 @@ async def offer_for_lot(case_id: PydanticObjectId, body: LotOfferIn, request: Re
     case = await RescueCase.get(case_id)
     if case is None or case.status not in OPEN_CASE:
         raise HTTPException(404, "Lot not available")
-    if not buyer.verified:
-        raise HTTPException(403, "Your business must be verified by the FPO before making offers")
+    link = await OrgBuyerLink.find_one(OrgBuyerLink.fpoId == case.fpoId, OrgBuyerLink.buyerId == buyer.id,
+                                       OrgBuyerLink.status == "verified") if case.fpoId else None
+    if link is None:
+        raise HTTPException(403, "Your business must be verified by this lot's FPO before making offers")
     now = utcnow()
     offer = await BuyerOffer(buyerId=buyer.id, crop=case.crop, pricesPerKg=body.pricesPerKg, capacityKg=body.capacityKg,
                              remainingKg=body.capacityKg, validFrom=now, validUntil=now + timedelta(hours=body.validHours)).insert()
@@ -278,7 +289,10 @@ async def cancel_load(shipment_id: PydanticObjectId, body: CancelIn, request: Re
     s = await _my_shipment(shipment_id, buyer)
     case = await RescueCase.get(s.caseId)
     previous = await RescuePlan.get(case.activePlanId) if case.activePlanId else None
-    plan = await plan_svc.buyer_cancel(s, body.reason, solver=get_settings().default_solver)
+    plan, changed = await plan_svc.buyer_cancel(s, body.reason, solver=get_settings().default_solver)
+    if not changed:  # a retry of a cancel that already happened: same answer, no second release or re-plan
+        return CancelOut(load=await _load_out(await Shipment.get(s.id), buyer.businessName), newPlanVersion=plan.version,
+                         newPlanNet=plan.net, feasible=plan.feasible)
     await audit(user.id, "load.cancelled_by_buyer", "shipments", s.id, after={"reason": body.reason,
                                                                              "newPlanVersion": plan.version}, ip=client_ip(request))
     case = await RescueCase.get(s.caseId)
@@ -297,27 +311,43 @@ class DeliverIn(BaseModel):
 
 @router.post("/shipments/{shipment_id}/deliver", response_model=LoadOut)
 async def deliver(shipment_id: PydanticObjectId, body: DeliverIn, request: Request, bu=Depends(current_buyer)):
-    """Buyer receives the load and checks quality; partial rejection pays only for kg accepted."""
+    """Buyer receives the load and checks quality; partial rejection pays only for kg accepted.
+
+    One transaction: shipment status (conditional), the payment due (unique per shipment) and the case
+    status. Two concurrent deliver calls cannot create two payments."""
     user, buyer = bu
     s = await _my_shipment(shipment_id, buyer)
-    if s.status not in ("assigned", "picked_up"):
-        raise HTTPException(409, f"Load is {s.status}")
     if body.receivedKg > s.kg:
         raise HTTPException(422, f"Received more than the {s.kg:g} kg shipped")
     from ..models import DeliveryProof
-    s.deliveryProof = DeliveryProof(photos=body.photos, receivedKg=body.receivedKg, gradeOk=body.gradeOk, note=body.note)
-    s.status = "delivered" if body.receivedKg > 0 else "rejected_at_delivery"
-    await s.save()
+    from ..services.tx import TxAbort, run_in_transaction
+
+    async def tx(session):
+        cur = await Shipment.get(s.id, session=session)
+        proof = DeliveryProof(photos=body.photos, receivedKg=body.receivedKg, gradeOk=body.gradeOk, note=body.note)
+        new_status = "delivered" if body.receivedKg > 0 else "rejected_at_delivery"
+        res = await Shipment.get_pymongo_collection().update_one(
+            {"_id": s.id, "status": {"$in": ["assigned", "picked_up"]}},
+            {"$set": {"status": new_status, "deliveryProof": proof.model_dump(), "updatedAt": utcnow()}},
+            session=session)
+        if res.modified_count == 0:
+            raise TxAbort(HTTPException(409, f"Load is {cur.status}"))
+        case = await RescueCase.get(s.caseId, session=session)
+        gross = sum(i.gross for i in s.items)
+        amount = round(gross * (body.receivedKg / s.kg), 2) if s.kg else 0
+        if amount > 0:
+            await Payment(shipmentId=s.id, farmerId=case.farmerId, buyerId=buyer.id, amount=amount,
+                          isDemo=s.isDemo).insert(session=session)
+        others = await Shipment.find(Shipment.planId == s.planId, {"status": {"$in": ["assigned", "picked_up"]}},
+                                     session=session).count()
+        if others == 0:
+            await RescueCase.get_pymongo_collection().update_one(
+                {"_id": case.id}, {"$set": {"status": "rescued", "updatedAt": utcnow()}}, session=session)
+        return amount
+
+    amount = await run_in_transaction(tx)
+    s = await Shipment.get(s.id)
     case = await RescueCase.get(s.caseId)
-    farmer = await Farmer.get(case.farmerId)
-    gross = sum(i.gross for i in s.items)
-    amount = round(gross * (body.receivedKg / s.kg), 2) if s.kg else 0
-    if amount > 0:
-        await Payment(shipmentId=s.id, farmerId=farmer.id, buyerId=buyer.id, amount=amount, isDemo=s.isDemo).insert()
-    others = await Shipment.find(Shipment.planId == s.planId, {"status": {"$in": ["assigned", "picked_up"]}}).count()
-    if others == 0:
-        case.status = "rescued"
-        await case.save()
     await audit(user.id, "shipment.delivered", "shipments", s.id, after={"receivedKg": body.receivedKg, "gradeOk": body.gradeOk,
                                                                          "paymentDue": amount}, ip=client_ip(request))
     await on_shipment(case, s)

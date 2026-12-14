@@ -2,10 +2,11 @@
 import time
 
 import pytest
+from beanie import PydanticObjectId
 
 from app import realtime
 from app.integrations.push import MemoryPush, set_push
-from app.models import Buyer, Notification, User
+from app.models import Buyer, Notification, OrgBuyerLink, User
 
 from .conftest import needs_mongo
 from .helpers import Api
@@ -73,8 +74,11 @@ async def test_cancel_replans_and_reaches_farmer_within_5s(db, api, events):
         assert detail["plans"][1]["status"] == "accepted" and detail["plans"][0]["status"] == "proposed"
         notes = (await farmer.get("/api/v1/notifications")).json()
         assert notes[0]["type"] == "plan.buyer_cancelled"
-        # Namma cannot touch the load any more; farmer accepts v2
-        assert (await namma.post(f"/api/v1/loads/{loads[0]['id']}/cancel", json={"reason": "again"})).status_code == 409
+        # A retried cancel is idempotent: same answer, no second capacity release, no new plan version
+        again = await namma.post(f"/api/v1/loads/{loads[0]['id']}/cancel", json={"reason": "again"})
+        assert again.status_code == 200 and again.json()["newPlanVersion"] == 2
+        # Namma cannot deliver the cancelled load; farmer accepts v2
+        assert (await namma.post(f"/api/v1/shipments/{loads[0]['id']}/deliver", json={"receivedKg": 1})).status_code == 409
         v2 = (await farmer.post(f"/api/v1/cases/{case['id']}/plans/2/accept")).json()
         assert sum(s["kg"] for s in v2["shipments"]) == 1000
         assert b.id is not None
@@ -115,8 +119,11 @@ async def test_offers_surplus_and_new_offer_replan(db, api, events):
         r = await buyer_c.post(f"/api/v1/surplus/{case['id']}/offer", json={"pricesPerKg": {"A": 14}, "capacityKg": 800})
         assert r.status_code == 403  # must be verified first
         b = await Buyer.find_one(Buyer.businessName == "Tirupati Fresh Hotels")
-        b.verified = True
+        b.verified = True  # a platform-wide flag alone is not enough: the lot's FPO must verify the buyer
         await b.save()
+        r = await buyer_c.post(f"/api/v1/surplus/{case['id']}/offer", json={"pricesPerKg": {"A": 14}, "capacityKg": 800})
+        assert r.status_code == 403
+        await OrgBuyerLink(fpoId=PydanticObjectId(fpo["id"]), buyerId=b.id, status="verified", evidence="test").insert()
         r = await buyer_c.post(f"/api/v1/surplus/{case['id']}/offer", json={"pricesPerKg": {"A": 14}, "capacityKg": 800})
         assert r.status_code == 201 and r.json()["planUpdated"] is True
         detail = (await farmer.get(f"/api/v1/cases/{case['id']}")).json()
