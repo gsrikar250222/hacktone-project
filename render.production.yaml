@@ -44,6 +44,7 @@ services:
     plan: starter
     region: singapore
     healthCheckPath: /healthz
+    preDeployCommand: python -m scripts.setup_db   # idempotent: validators + indexes
     autoDeploy: true
     envVars:
       - fromGroup: harvest-api
