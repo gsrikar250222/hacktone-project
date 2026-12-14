@@ -148,6 +148,10 @@ class CostSettings(BaseModel):
     # Staff-assisted mode: farmer membership approval + FPO triage before any plan. On by default; the demo
     # FPO created by scripts/seed.py turns it off so the self-serve demo flow keeps working.
     requireTriage: bool = True
+    # Platform commission in basis points of the farmer's uplift over the mandi (never on gross). 0 until the
+    # payment and legal structure is decided (see docs/pilot-review.md, "Needs professional verification").
+    commissionBpOnUplift: int = Field(default=0, ge=0, le=2000)
+    defaultPaymentTermsDays: int = Field(default=2, ge=0, le=90)
 
 
 class Fpo(TimestampedDocument):
@@ -305,6 +309,8 @@ class Shipment(TimestampedDocument):
     pickupAt: datetime | None = None
     eta: datetime | None = None
     status: Literal["assigned", "picked_up", "delivered", "rejected_at_delivery", "cancelled"] = "assigned"
+    # Booked trip cost from a transport quote (integer paise). When set it replaces the per-kg estimate.
+    transportCostPaise: int | None = Field(default=None, ge=0)
     buyerConfirmed: bool = False
     cancelReason: str | None = None
     deliveryProof: DeliveryProof | None = None
@@ -319,16 +325,31 @@ class Shipment(TimestampedDocument):
         ]
 
 
-# ── 9. payments ───────────────────────────────────────────────────────────
+# ── 9. payments (amount due per shipment; money of record lives in ledger_journals) ──
 class Payment(TimestampedDocument):
+    """What a buyer owes a farmer for one delivered load. DARE never holds or moves the money: the buyer
+    pays the farmer directly (UPI / bank), the buyer can only *claim* it paid, and the payment counts as
+    paid only when the farmer (or FPO staff on the farmer's behalf, with evidence) confirms receipt."""
+
     shipmentId: PydanticObjectId
     farmerId: PydanticObjectId
     buyerId: PydanticObjectId
-    amount: float = Field(ge=0)
-    status: Literal["pending", "paid", "disputed"] = "pending"
+    fpoId: PydanticObjectId | None = None
+    caseId: PydanticObjectId | None = None
+    amount: float = Field(ge=0)  # rupees, display only (= amountPaise / 100)
+    amountPaise: int = Field(default=0, ge=0)  # owed by the buyer for accepted produce (ledger: buyer_receivable)
+    receivedPaise: int = Field(default=0, ge=0)  # confirmed received by the farmer (ledger: payment_received)
+    status: Literal["pending", "claimed", "paid", "disputed"] = "pending"
     method: Literal["upi", "bank_transfer", "cash", "other"] | None = None
     reference: str | None = None
-    paidAt: datetime | None = None
+    dueAt: datetime | None = None
+    claimedAt: datetime | None = None
+    paidAt: datetime | None = None  # when receipt was confirmed
+    confirmedBy: PydanticObjectId | None = None
+    confirmedByRole: Literal["farmer", "fpo_admin", "super_admin"] | None = None
+    confirmEvidence: str | None = Field(default=None, max_length=500)
+    settlementJournalId: PydanticObjectId | None = None
+    receiptJournalId: PydanticObjectId | None = None
 
     class Settings(TimestampedDocument.Settings):
         name = "payments"
@@ -336,6 +357,54 @@ class Payment(TimestampedDocument):
             IndexModel([("shipmentId", ASCENDING)], unique=True, name="shipment_unique"),
             IndexModel([("farmerId", ASCENDING), ("status", ASCENDING)], name="farmer_status"),
             IndexModel([("buyerId", ASCENDING), ("status", ASCENDING)], name="buyer_status"),
+            IndexModel([("fpoId", ASCENDING), ("status", ASCENDING), ("dueAt", ASCENDING)], name="fpo_status_due"),
+            # One bank/UPI reference can settle one payment only (duplicate payment records).
+            IndexModel([("buyerId", ASCENDING), ("method", ASCENDING), ("reference", ASCENDING)], unique=True,
+                       name="buyer_reference_unique", partialFilterExpression={"reference": {"$type": "string"}}),
+        ]
+
+
+# ── ledger_journals (append-only double-entry, integer paise) ─────────────
+LedgerAccount = Literal["buyer_receivable", "farmer_payable", "transporter_payable", "platform_commission"]
+
+
+class LedgerLine(BaseModel):
+    account: LedgerAccount
+    party: str = Field(max_length=80)  # "buyer:<id>", "farmer:<id>", "transporter:<id|unassigned>", "platform"
+    debitPaise: int = Field(default=0, ge=0)
+    creditPaise: int = Field(default=0, ge=0)
+    memo: str | None = Field(default=None, max_length=200)
+
+
+class LedgerJournal(Document):
+    """One balanced journal per business event, stored as a single document so it is written atomically
+    (all lines or none). Never updated or deleted: corrections are reversal journals. `sourceKey` is unique,
+    so the same event can never be posted twice."""
+
+    sourceKey: str = Field(max_length=160)
+    kind: Literal["sale_settlement", "payment_received", "transport_paid", "reversal"]
+    fpoId: PydanticObjectId | None = None
+    caseId: PydanticObjectId | None = None
+    shipmentId: PydanticObjectId | None = None
+    paymentId: PydanticObjectId | None = None
+    reversalOf: PydanticObjectId | None = None
+    lines: list[LedgerLine] = Field(min_length=2)
+    totalPaise: int = Field(gt=0)
+    narrative: str = Field(max_length=300)
+    postedBy: PydanticObjectId | None = None
+    postedByRole: str | None = None
+    postedAt: datetime = Field(default_factory=utcnow)
+    isDemo: bool = False
+
+    class Settings:
+        name = "ledger_journals"
+        indexes = [
+            IndexModel([("sourceKey", ASCENDING)], unique=True, name="sourceKey_unique"),
+            IndexModel([("reversalOf", ASCENDING)], unique=True, name="reversal_unique",
+                       partialFilterExpression={"reversalOf": {"$type": "objectId"}}),
+            IndexModel([("fpoId", ASCENDING), ("postedAt", DESCENDING)], name="fpo_posted"),
+            IndexModel([("caseId", ASCENDING)], name="case"),
+            IndexModel([("lines.party", ASCENDING)], name="party"),
         ]
 
 
@@ -539,5 +608,5 @@ class Counter(Document):
 ALL_DOCUMENTS: list[type[Document]] = [
     User, Farmer, Buyer, BuyerOffer, Fpo, RescueCase, RescuePlan, Shipment, Payment, Transporter,
     MandiPrice, Notification, AuditLog, OtpSession, AuthSession, RateLimit, RealtimeEvent, Counter,
-    OrgBuyerLink, IdempotencyRecord,
+    OrgBuyerLink, IdempotencyRecord, LedgerJournal,
 ]

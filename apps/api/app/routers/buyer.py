@@ -333,11 +333,10 @@ async def deliver(shipment_id: PydanticObjectId, body: DeliverIn, request: Reque
         if res.modified_count == 0:
             raise TxAbort(HTTPException(409, f"Load is {cur.status}"))
         case = await RescueCase.get(s.caseId, session=session)
-        gross = sum(i.gross for i in s.items)
-        amount = round(gross * (body.receivedKg / s.kg), 2) if s.kg else 0
-        if amount > 0:
-            await Payment(shipmentId=s.id, farmerId=case.farmerId, buyerId=buyer.id, amount=amount,
-                          isDemo=s.isDemo).insert(session=session)
+        from ..services.settlement import settle_shipment, split_received
+        accepted = split_received(s.items, int(round(body.receivedKg)))
+        pay = await settle_shipment(s, accepted, actor=user.id, actor_role="buyer", session=session)
+        amount = pay.amount if pay else 0
         others = await Shipment.find(Shipment.planId == s.planId, {"status": {"$in": ["assigned", "picked_up"]}},
                                      session=session).count()
         if others == 0:
@@ -387,19 +386,32 @@ class PaymentMark(BaseModel):
 
 @router.post("/payments/{payment_id}/paid", response_model=PaymentRow)
 async def mark_paid(payment_id: PydanticObjectId, body: PaymentMark, request: Request, bu=Depends(current_buyer)):
+    """The buyer says it paid. This is only a claim: the payment counts as paid when the farmer (or FPO staff
+    with evidence) confirms the money arrived. One UPI/bank reference can settle one payment only."""
+    from pymongo.errors import DuplicateKeyError
     user, buyer = bu
     p = await Payment.find_one(Payment.id == payment_id, Payment.buyerId == buyer.id)
     if p is None:
         raise HTTPException(404, "Payment not found")
-    if p.status != "paid":
-        p.status, p.method, p.reference, p.paidAt = "paid", body.method, body.reference, utcnow()
-        await p.save()
-        await audit(user.id, "payment.paid", "payments", p.id, after={"method": body.method, "reference": body.reference},
-                    ip=client_ip(request))
-        from ..services.notify import notify
-        farmer = await Farmer.get(p.farmerId)
-        await notify(farmer.userId if farmer else None, "payment.paid", "Payment received",
-                     f"₹{p.amount:,.0f} via {body.method.upper()}", {"paymentId": str(p.id)})
+    if p.status == "pending":
+        try:
+            res = await Payment.get_pymongo_collection().update_one(
+                {"_id": p.id, "status": "pending"},
+                {"$set": {"status": "claimed", "method": body.method, "reference": body.reference.strip(),
+                          "claimedAt": utcnow(), "updatedAt": utcnow()}})
+        except DuplicateKeyError:
+            raise HTTPException(409, "This payment reference was already used for another payment") from None
+        if res.modified_count:
+            await audit(user.id, "payment.claimed_by_buyer", "payments", p.id,
+                        after={"method": body.method, "reference": body.reference}, ip=client_ip(request))
+            from ..services.notify import notify
+            farmer = await Farmer.get(p.farmerId)
+            await notify(farmer.userId if farmer else None, "payment.claimed", "Buyer says it paid",
+                         f"₹{p.amount:,.0f} via {body.method.upper()} (ref {body.reference}). Confirm when it reaches you.",
+                         {"paymentId": str(p.id)})
+        p = await Payment.get(p.id)
+    elif p.status == "claimed" and p.reference != body.reference.strip():
+        raise HTTPException(409, "A different payment reference was already recorded")
     s = await Shipment.get(p.shipmentId)
     c = await RescueCase.get(s.caseId) if s else None
     return PaymentRow(id=str(p.id), shipmentId=str(p.shipmentId), caseNo=c.caseNo if c else None, amount=p.amount,

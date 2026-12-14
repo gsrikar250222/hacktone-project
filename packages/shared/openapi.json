@@ -1511,6 +1511,7 @@
      "buyer"
     ],
     "summary": "Mark Paid",
+    "description": "The buyer says it paid. This is only a claim: the payment counts as paid when the farmer (or FPO staff\nwith evidence) confirms the money arrived. One UPI/bank reference can settle one payment only.",
     "operationId": "mark_paid_api_v1_payments__payment_id__paid_post",
     "security": [
      {
@@ -2644,6 +2645,396 @@
         "schema": {
          "$ref": "#/components/schemas/CaseOut"
         }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/payments/{payment_id}/confirm-received": {
+   "post": {
+    "tags": [
+     "finance"
+    ],
+    "summary": "Farmer Confirm",
+    "operationId": "farmer_confirm_api_v1_payments__payment_id__confirm_received_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "payment_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaymentStatusOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/payments/{payment_id}/not-received": {
+   "post": {
+    "tags": [
+     "finance"
+    ],
+    "summary": "Farmer Not Received",
+    "description": "The buyer claims it paid but nothing arrived: the payment is disputed and goes to the FPO.",
+    "operationId": "farmer_not_received_api_v1_payments__payment_id__not_received_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "payment_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NotReceivedIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaymentStatusOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/fpo/payments/{payment_id}/confirm-received": {
+   "post": {
+    "tags": [
+     "finance",
+     "fpo"
+    ],
+    "summary": "Fpo Confirm",
+    "description": "FPO admin confirms receipt on a farmer's behalf (farmer without a phone). Evidence is required.",
+    "operationId": "fpo_confirm_api_v1_fpo_payments__payment_id__confirm_received_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "payment_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EvidenceIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PaymentStatusOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/fpo/shipments/{shipment_id}/transport-paid": {
+   "post": {
+    "tags": [
+     "finance",
+     "fpo"
+    ],
+    "summary": "Transport Paid",
+    "operationId": "transport_paid_api_v1_fpo_shipments__shipment_id__transport_paid_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "shipment_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TransportPaidIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/fpo/ledger/journals/{journal_id}/reverse": {
+   "post": {
+    "tags": [
+     "finance",
+     "fpo"
+    ],
+    "summary": "Reverse Journal",
+    "description": "Correct a mistake by posting the exact opposite journal (never by editing). One reversal per journal.\nReversing a receipt puts the payment back to outstanding.",
+    "operationId": "reverse_journal_api_v1_fpo_ledger_journals__journal_id__reverse_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "journal_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReverseIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/fpo/ledger/journals": {
+   "get": {
+    "tags": [
+     "finance",
+     "fpo"
+    ],
+    "summary": "Journals",
+    "operationId": "journals_api_v1_fpo_ledger_journals_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "caseId",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/PydanticObjectId"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Caseid"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 500,
+       "minimum": 1,
+       "default": 100,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/fpo/ledger/reconciliation": {
+   "get": {
+    "tags": [
+     "finance",
+     "fpo"
+    ],
+    "summary": "Reconciliation",
+    "operationId": "reconciliation_api_v1_fpo_ledger_reconciliation_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "fpoId",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/PydanticObjectId"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Fpoid"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
        }
       }
      },
@@ -3906,6 +4297,20 @@
       "type": "boolean",
       "title": "Requiretriage",
       "default": true
+     },
+     "commissionBpOnUplift": {
+      "type": "integer",
+      "maximum": 2000.0,
+      "minimum": 0.0,
+      "title": "Commissionbponuplift",
+      "default": 0
+     },
+     "defaultPaymentTermsDays": {
+      "type": "integer",
+      "maximum": 90.0,
+      "minimum": 0.0,
+      "title": "Defaultpaymenttermsdays",
+      "default": 2
      }
     },
     "type": "object",
@@ -4092,6 +4497,22 @@
      "receiveHours"
     ],
     "title": "EngineBuyer"
+   },
+   "EvidenceIn": {
+    "properties": {
+     "evidence": {
+      "type": "string",
+      "maxLength": 500,
+      "minLength": 5,
+      "title": "Evidence",
+      "description": "e.g. bank statement line, UPI ref seen on farmer's phone"
+     }
+    },
+    "type": "object",
+    "required": [
+     "evidence"
+    ],
+    "title": "EvidenceIn"
    },
    "FarmerOnboarding": {
     "properties": {
@@ -5089,6 +5510,21 @@
     ],
     "title": "MembershipAction"
    },
+   "NotReceivedIn": {
+    "properties": {
+     "note": {
+      "type": "string",
+      "maxLength": 300,
+      "minLength": 3,
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "note"
+    ],
+    "title": "NotReceivedIn"
+   },
    "NotificationOut": {
     "properties": {
      "id": {
@@ -5479,6 +5915,27 @@
       "type": "number",
       "title": "Amount"
      },
+     "amountPaise": {
+      "type": "integer",
+      "title": "Amountpaise",
+      "default": 0
+     },
+     "receivedPaise": {
+      "type": "integer",
+      "title": "Receivedpaise",
+      "default": 0
+     },
+     "dueAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dueat"
+     },
      "status": {
       "type": "string",
       "title": "Status"
@@ -5597,6 +6054,99 @@
      "createdAt"
     ],
     "title": "PaymentRow"
+   },
+   "PaymentStatusOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "shipmentId": {
+      "type": "string",
+      "title": "Shipmentid"
+     },
+     "amountPaise": {
+      "type": "integer",
+      "title": "Amountpaise"
+     },
+     "receivedPaise": {
+      "type": "integer",
+      "title": "Receivedpaise"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "method": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Method"
+     },
+     "reference": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reference"
+     },
+     "dueAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dueat"
+     },
+     "paidAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Paidat"
+     },
+     "confirmedByRole": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confirmedbyrole"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "shipmentId",
+     "amountPaise",
+     "receivedPaise",
+     "status",
+     "method",
+     "reference",
+     "dueAt",
+     "paidAt",
+     "confirmedByRole"
+    ],
+    "title": "PaymentStatusOut"
    },
    "PhotoUploadOut": {
     "properties": {
@@ -5986,6 +6536,21 @@
      "reason"
     ],
     "title": "RejectedBuyer"
+   },
+   "ReverseIn": {
+    "properties": {
+     "reason": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 5,
+      "title": "Reason"
+     }
+    },
+    "type": "object",
+    "required": [
+     "reason"
+    ],
+    "title": "ReverseIn"
    },
    "ShipmentOut": {
     "properties": {
@@ -6425,6 +6990,36 @@
      "transcript"
     ],
     "title": "TranscriptIn"
+   },
+   "TransportPaidIn": {
+    "properties": {
+     "payer": {
+      "type": "string",
+      "enum": [
+       "buyer",
+       "farmer"
+      ],
+      "title": "Payer"
+     },
+     "amountPaise": {
+      "type": "integer",
+      "exclusiveMinimum": 0.0,
+      "title": "Amountpaise"
+     },
+     "reference": {
+      "type": "string",
+      "maxLength": 80,
+      "minLength": 3,
+      "title": "Reference"
+     }
+    },
+    "type": "object",
+    "required": [
+     "payer",
+     "amountPaise",
+     "reference"
+    ],
+    "title": "TransportPaidIn"
    },
    "UserOut": {
     "properties": {

@@ -94,11 +94,13 @@ async def test_delivery_partial_rejection_and_payment(db, api, events):
         assert r.json()["status"] == "delivered" and r.json()["deliveryProof"]["receivedKg"] == 150
         pays = (await fm.get("/api/v1/payments")).json()
         assert pays[0]["amount"] == 1800  # 150 kg × ₹12 (pays only for accepted kg)
-        paid = (await fm.post(f"/api/v1/payments/{pays[0]['id']}/paid", json={"method": "upi", "reference": "UPI123456"})).json()
-        assert paid["status"] == "paid"
+        claimed = (await fm.post(f"/api/v1/payments/{pays[0]['id']}/paid", json={"method": "upi", "reference": "UPI123456"})).json()
+        assert claimed["status"] == "claimed"  # the buyer's word alone is not "paid"
+        assert await Notification.find(Notification.type == "payment.claimed").count() == 1
         detail = (await farmer.get(f"/api/v1/cases/{case['id']}")).json()
-        assert detail["payments"][0]["status"] == "paid"
-        assert await Notification.find(Notification.type == "payment.paid").count() == 1
+        assert detail["payments"][0]["status"] == "claimed" and detail["payments"][0]["amountPaise"] == 180000
+        r = await farmer.post(f"/api/v1/payments/{pays[0]['id']}/confirm-received")
+        assert r.status_code == 200 and r.json()["status"] == "paid" and r.json()["receivedPaise"] == 180000
 
 
 async def test_offers_surplus_and_new_offer_replan(db, api, events):

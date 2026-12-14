@@ -53,6 +53,9 @@ class PaymentOut(BaseModel):
     id: str
     shipmentId: str
     amount: float
+    amountPaise: int = 0
+    receivedPaise: int = 0
+    dueAt: str | None = None
     status: str
     method: str | None
     paidAt: str | None
@@ -109,7 +112,8 @@ async def case_detail(case_id: PydanticObjectId, user: User = Depends(current_us
     return CaseDetail(
         case=await case_out(case), plans=[PlanOut.of(p) for p in plans],
         shipments=[ShipmentOut.of(s, buyerName=names.get(s.buyerId), caseNo=case.caseNo) for s in ships],
-        payments=[PaymentOut(id=str(p.id), shipmentId=str(p.shipmentId), amount=p.amount, status=p.status,
+        payments=[PaymentOut(id=str(p.id), shipmentId=str(p.shipmentId), amount=p.amount, amountPaise=p.amountPaise,
+                             receivedPaise=p.receivedPaise, dueAt=p.dueAt.isoformat() if p.dueAt else None, status=p.status,
                              method=p.method, paidAt=p.paidAt.isoformat() if p.paidAt else None) for p in pays])
 
 
