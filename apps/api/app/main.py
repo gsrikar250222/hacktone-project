@@ -1,0 +1,52 @@
+"""Harvest Rescue AI API. OpenAPI docs at /docs."""
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+
+from . import db as dbmod
+from .config import get_settings
+from .errors import plan_error_handler
+from .routers import public
+from .services.plans import PlanError
+
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "geolocation=(self), camera=(), microphone=()",
+    "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
+    "Cross-Origin-Opener-Policy": "same-origin",
+}
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    await dbmod.connect()
+    yield
+    await dbmod.disconnect()
+
+
+def create_app(*, with_lifespan: bool = True) -> FastAPI:
+    s = get_settings()
+    app = FastAPI(title="Harvest Rescue AI API", version="0.2.0", lifespan=lifespan if with_lifespan else None,
+                  docs_url="/docs", openapi_url="/openapi.json")
+    app.add_middleware(CORSMiddleware, allow_origins=s.cors_origins, allow_credentials=True,
+                       allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
+                       allow_headers=["Authorization", "Content-Type", "Idempotency-Key"])
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        response = await call_next(request)
+        for k, v in SECURITY_HEADERS.items():
+            response.headers.setdefault(k, v)
+        return response
+
+    app.add_exception_handler(PlanError, plan_error_handler)
+    app.include_router(public.router)
+    return app
+
+
+app = create_app()
