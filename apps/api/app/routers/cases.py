@@ -1,0 +1,141 @@
+"""Farmer: report a stuck lot, get a plan, accept it, follow it."""
+from __future__ import annotations
+
+from typing import Literal
+
+from beanie import PydanticObjectId
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from pydantic import BaseModel, Field, model_validator
+
+from ..config import get_settings
+from ..deps import client_ip, current_farmer, current_user, require_roles
+from ..models import AiGrade, Payment, RescueCase, RescuePlan, Shipment, User
+from ..schemas import CaseOut, PlanOut, ShipmentOut
+from ..services import plans as plan_svc
+from ..services.audit import audit
+from ..services.cases import case_out, create_case, load_case_for
+
+router = APIRouter(prefix="/api/v1", tags=["cases"])
+
+
+class GradeIn(BaseModel):
+    A: float = Field(ge=0, le=100)
+    B: float = Field(ge=0, le=100)
+    C: float = Field(ge=0, le=100)
+
+    @model_validator(mode="after")
+    def _sum(self):
+        if abs(self.A + self.B + self.C - 100) > 0.5:
+            raise ValueError("A + B + C must add up to 100")
+        return self
+
+
+class CaseCreate(BaseModel):
+    crop: str = Field(min_length=2, max_length=40)
+    qtyKg: float = Field(gt=0, le=200_000)
+    reason: Literal["buyer_cancelled", "price_crash", "unsold", "truck_breakdown", "other"]
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lng: float | None = Field(default=None, ge=-180, le=180)
+    ripeness: Literal["green", "turning", "ripe", "overripe"] = "ripe"
+    shade: bool = True
+    tempC: float = Field(default=32, ge=-10, le=55)
+    hoursLeft: float | None = Field(default=None, gt=0, le=24 * 30)
+    transcript: str | None = Field(default=None, max_length=4000)
+    grade: GradeIn | None = None
+
+
+class PaymentOut(BaseModel):
+    id: str
+    shipmentId: str
+    amount: float
+    status: str
+    method: str | None
+    paidAt: str | None
+
+
+class CaseDetail(BaseModel):
+    case: CaseOut
+    plans: list[PlanOut]
+    shipments: list[ShipmentOut]
+    payments: list[PaymentOut]
+
+
+class AcceptOut(BaseModel):
+    plan: PlanOut
+    shipments: list[ShipmentOut]
+
+
+@router.post("/cases", response_model=CaseOut, status_code=201)
+async def post_case(body: CaseCreate, request: Request, fu=Depends(current_farmer)):
+    user, farmer = fu
+    case = await create_case(farmer, crop=body.crop, qty_kg=body.qtyKg, reason=body.reason, lat=body.lat,
+                             lng=body.lng, ripeness=body.ripeness, shade=body.shade, temp_c=body.tempC,
+                             hours_left=body.hoursLeft, transcript=body.transcript,
+                             grade=body.grade.model_dump() if body.grade else None)
+    await audit(user.id, "case.created", "rescue_cases", case.id, after=case, ip=client_ip(request))
+    return await case_out(case)
+
+
+@router.get("/cases", response_model=list[CaseOut])
+async def my_cases(fu=Depends(current_farmer), limit: int = 50):
+    _, farmer = fu
+    rows = await RescueCase.find(RescueCase.farmerId == farmer.id).sort(-RescueCase.createdAt).limit(
+        min(limit, 200)).to_list()
+    return [await case_out(c) for c in rows]
+
+
+@router.get("/cases/{case_id}", response_model=CaseDetail)
+async def case_detail(case_id: PydanticObjectId, user: User = Depends(current_user)):
+    case = await load_case_for(user, case_id)
+    plans = await RescuePlan.find(RescuePlan.caseId == case.id).sort(-RescuePlan.version).to_list()
+    ships = await Shipment.find(Shipment.caseId == case.id).sort(+Shipment.createdAt).to_list()
+    pays = await Payment.find({"shipmentId": {"$in": [s.id for s in ships]}}).to_list()
+    names = {ln.buyerId: ln.buyerName for p in plans for ln in p.lines}
+    return CaseDetail(
+        case=await case_out(case), plans=[PlanOut.of(p) for p in plans],
+        shipments=[ShipmentOut.of(s, buyerName=names.get(s.buyerId), caseNo=case.caseNo) for s in ships],
+        payments=[PaymentOut(id=str(p.id), shipmentId=str(p.shipmentId), amount=p.amount, status=p.status,
+                             method=p.method, paidAt=p.paidAt.isoformat() if p.paidAt else None) for p in pays])
+
+
+@router.patch("/cases/{case_id}/grade", response_model=CaseOut)
+async def correct_grade(case_id: PydanticObjectId, body: GradeIn, request: Request, user: User = Depends(current_user)):
+    """The farmer (or FPO staff) can correct the AI grade; the correction is recorded."""
+    case = await load_case_for(user, case_id)
+    before = case.aiGrade.model_dump() if case.aiGrade else None
+    case.aiGrade = AiGrade(**body.model_dump(), model=(case.aiGrade.model if case.aiGrade else "manual"),
+                           confidence=case.aiGrade.confidence if case.aiGrade else 1.0, correctedByFarmer=True)
+    await case.save()
+    await audit(user.id, "case.grade_corrected", "rescue_cases", case.id, {"aiGrade": before},
+                {"aiGrade": case.aiGrade.model_dump()}, client_ip(request))
+    return await case_out(case)
+
+
+@router.post("/cases/{case_id}/plan", response_model=PlanOut, status_code=201)
+async def make_plan(case_id: PydanticObjectId, request: Request, solver: Literal["greedy", "ortools"] | None = None,
+                    user: User = Depends(require_roles("farmer", "fpo_admin", "fpo_staff", "super_admin"))):
+    case = await load_case_for(user, case_id)
+    if case.status in ("in_transit", "rescued", "cancelled"):
+        raise HTTPException(status.HTTP_409_CONFLICT, f"Case is {case.status}")
+    trigger = "initial" if case.activePlanId is None else "manual"
+    plan = await plan_svc.build_plan(case, trigger=trigger, solver=solver or get_settings().default_solver)
+    await audit(user.id, "plan.created", "rescue_plans", plan.id,
+                after={"caseId": str(case.id), "version": plan.version, "net": plan.net, "feasible": plan.feasible},
+                ip=client_ip(request))
+    from ..realtime import publish_plan
+    await publish_plan(case, plan)
+    return PlanOut.of(plan)
+
+
+@router.post("/cases/{case_id}/plans/{version}/accept", response_model=AcceptOut)
+async def accept(case_id: PydanticObjectId, version: int, request: Request, fu=Depends(current_farmer)):
+    user, _ = fu
+    case = await load_case_for(user, case_id)
+    plan, ships = await plan_svc.accept_plan(case, version)
+    await audit(user.id, "plan.accepted", "rescue_plans", plan.id,
+                after={"version": version, "shipments": [str(s.id) for s in ships]}, ip=client_ip(request))
+    from ..realtime import publish_accept
+    await publish_accept(case, plan, ships)
+    names = {ln.buyerId: ln.buyerName for ln in plan.lines}
+    return AcceptOut(plan=PlanOut.of(plan),
+                     shipments=[ShipmentOut.of(s, buyerName=names.get(s.buyerId), caseNo=case.caseNo) for s in ships])

@@ -1,0 +1,460 @@
+"""Beanie documents for the `harvest_rescue` database (one class per collection)."""
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Annotated, Any, Literal
+
+from beanie import Document, Granularity, PydanticObjectId, TimeSeriesConfig
+from pydantic import BaseModel, Field
+from pymongo import ASCENDING, DESCENDING, GEOSPHERE, IndexModel
+
+from .base import GeoPoint, TimestampedDocument, utcnow
+
+E164 = Annotated[str, Field(pattern=r"^\+[1-9]\d{6,14}$")]
+Grade = Literal["A", "B", "C"]
+Role = Literal["farmer", "buyer", "fpo_admin", "fpo_staff", "super_admin"]
+BuyerType = Literal["retail", "hotel", "processor", "storage", "mandi", "exporter"]
+CaseReason = Literal["buyer_cancelled", "price_crash", "unsold", "truck_breakdown", "other"]
+CaseStatus = Literal["draft", "searching", "plan_ready", "accepted", "in_transit", "rescued",
+                     "no_feasible_plan", "cancelled"]
+
+
+# ── 1. users ──────────────────────────────────────────────────────────────
+class User(TimestampedDocument):
+    phone: E164
+    name: str | None = Field(default=None, max_length=120)
+    role: Role | None = None  # None until the user picks Farmer / Buyer on the role-select screen
+    language: Literal["en", "te"] = "te"
+    fpoId: PydanticObjectId | None = None
+    status: Literal["active", "suspended"] = "active"
+    lastLoginAt: datetime | None = None
+    deviceTokens: list[str] = Field(default_factory=list)
+
+    class Settings(TimestampedDocument.Settings):
+        name = "users"
+        indexes = [
+            IndexModel([("phone", ASCENDING)], unique=True, name="phone_unique"),
+            IndexModel([("role", ASCENDING), ("fpoId", ASCENDING)], name="role_fpo"),
+        ]
+
+
+# ── 2. farmers ────────────────────────────────────────────────────────────
+class Farmer(TimestampedDocument):
+    userId: PydanticObjectId
+    fpoId: PydanticObjectId | None = None
+    village: str
+    mandal: str | None = None
+    district: str
+    state: str = "Andhra Pradesh"
+    location: GeoPoint
+    landAcres: float | None = Field(default=None, ge=0)
+    crops: list[str] = Field(default_factory=list)
+    upiId: str | None = None  # stored masked (e.g. ra****@okaxis); full value lives in the payments provider
+    bankVerified: bool = False
+    kycStatus: Literal["none", "pending", "verified", "rejected"] = "none"
+
+    class Settings(TimestampedDocument.Settings):
+        name = "farmers"
+        indexes = [
+            IndexModel([("location", GEOSPHERE)], name="location_2dsphere"),
+            IndexModel([("fpoId", ASCENDING)], name="fpo"),
+            IndexModel([("userId", ASCENDING)], unique=True, name="user_unique"),
+        ]
+
+
+# ── 3. buyers ─────────────────────────────────────────────────────────────
+class BuyerDocument(BaseModel):
+    kind: Literal["gstin", "fssai", "shop_licence", "other"]
+    url: str
+    uploadedAt: datetime = Field(default_factory=utcnow)
+
+
+class Buyer(TimestampedDocument):
+    userId: PydanticObjectId | None = None
+    businessName: str = Field(max_length=160)
+    type: BuyerType
+    gstin: str | None = Field(default=None, pattern=r"^[0-9A-Z]{15}$")
+    fssaiLicence: str | None = Field(default=None, pattern=r"^\d{14}$")
+    location: GeoPoint
+    city: str
+    acceptedCrops: list[str] = Field(default_factory=list)
+    acceptedGrades: list[Grade] = Field(default_factory=list)
+    receiveHours: float = Field(ge=0, description="Hours the buyer needs to receive a load after arrival")
+    rating: float = Field(default=0, ge=0, le=5)
+    verified: bool = False
+    verifiedBy: PydanticObjectId | None = None
+    status: Literal["active", "suspended"] = "active"
+    documents: list[BuyerDocument] = Field(default_factory=list)
+
+    class Settings(TimestampedDocument.Settings):
+        name = "buyers"
+        indexes = [
+            IndexModel([("location", GEOSPHERE)], name="location_2dsphere"),
+            IndexModel([("type", ASCENDING)], name="type"),
+            IndexModel([("verified", ASCENDING)], name="verified"),
+        ]
+
+
+# ── 4. buyer_offers (daily capacity) ──────────────────────────────────────
+class GradePrices(BaseModel):
+    A: float | None = Field(default=None, ge=0)
+    B: float | None = Field(default=None, ge=0)
+    C: float | None = Field(default=None, ge=0)
+
+
+class BuyerOffer(TimestampedDocument):
+    buyerId: PydanticObjectId
+    crop: str
+    pricesPerKg: GradePrices
+    capacityKg: float = Field(gt=0)
+    remainingKg: float = Field(ge=0)
+    validFrom: datetime
+    validUntil: datetime
+    status: Literal["open", "paused", "closed"] = "open"
+
+    class Settings(TimestampedDocument.Settings):
+        name = "buyer_offers"
+        indexes = [
+            IndexModel([("buyerId", ASCENDING), ("status", ASCENDING)], name="buyer_status"),
+            IndexModel([("crop", ASCENDING), ("status", ASCENDING)], name="crop_status"),
+            IndexModel([("validUntil", ASCENDING)], expireAfterSeconds=0, name="ttl_validUntil"),
+        ]
+
+
+# ── 5. fpos ───────────────────────────────────────────────────────────────
+class CostSettings(BaseModel):
+    """Per-FPO engine parameters (dashboard → Settings). Snapshotted into every plan."""
+
+    handlingPerKg: float = Field(default=0.5, ge=0)
+    transportBase: float = Field(default=0.4, ge=0)
+    transportPerKm: float = Field(default=0.012, ge=0)
+    avgSpeedKmh: float = Field(default=35, gt=0)
+    roadFactor: float = Field(default=1.3, ge=1)
+    vehicleCapacityKg: float = Field(default=1000, gt=0)
+    truckFixedCost: float = Field(default=0, ge=0)
+    baselineMarket: str = "Madanapalle"
+    baselineDeductionPerKg: float = Field(default=1.0, ge=0, description="Mandi commission + unloading")
+
+
+class Fpo(TimestampedDocument):
+    name: str
+    registrationNo: str | None = None
+    district: str
+    state: str = "Andhra Pradesh"
+    location: GeoPoint
+    adminUserIds: list[PydanticObjectId] = Field(default_factory=list)
+    memberCount: int = Field(default=0, ge=0)
+    settings: CostSettings = Field(default_factory=CostSettings)
+
+    class Settings(TimestampedDocument.Settings):
+        name = "fpos"
+        indexes = [IndexModel([("location", GEOSPHERE)], name="location_2dsphere")]
+
+
+# ── 6. rescue_cases ───────────────────────────────────────────────────────
+class AiGrade(BaseModel):
+    A: float = Field(ge=0, le=100)
+    B: float = Field(ge=0, le=100)
+    C: float = Field(ge=0, le=100)
+    model: str
+    confidence: float = Field(ge=0, le=1)
+    correctedByFarmer: bool = False
+
+
+class RescueCase(TimestampedDocument):
+    caseNo: str = Field(pattern=r"^HR-\d{4,}$")
+    farmerId: PydanticObjectId
+    fpoId: PydanticObjectId | None = None
+    crop: str
+    qtyKg: float = Field(gt=0)
+    reason: CaseReason
+    voiceNoteUrl: str | None = None
+    transcript: str | None = None
+    photos: list[str] = Field(default_factory=list)
+    aiGrade: AiGrade | None = None
+    ripeness: Literal["green", "turning", "ripe", "overripe"] | None = None
+    spoilageDeadline: datetime | None = None
+    location: GeoPoint
+    baselinePricePerKg: float | None = Field(default=None, ge=0)
+    baselineSource: dict[str, Any] | None = None  # which mandi price record the baseline came from
+    status: CaseStatus = "draft"
+    activePlanId: PydanticObjectId | None = None
+
+    class Settings(TimestampedDocument.Settings):
+        name = "rescue_cases"
+        indexes = [
+            IndexModel([("caseNo", ASCENDING)], unique=True, name="caseNo_unique"),
+            IndexModel([("farmerId", ASCENDING), ("createdAt", DESCENDING)], name="farmer_created"),
+            IndexModel([("fpoId", ASCENDING), ("status", ASCENDING)], name="fpo_status"),
+            IndexModel([("location", GEOSPHERE)], name="location_2dsphere"),
+            IndexModel([("status", ASCENDING), ("spoilageDeadline", ASCENDING)], name="status_deadline"),
+        ]
+
+
+# ── 7. rescue_plans (versioned, never overwritten) ────────────────────────
+class PlanItem(BaseModel):
+    grade: Grade
+    kg: float
+    price: float
+    gross: float
+    transport: float
+    handling: float
+
+
+class PlanLine(BaseModel):
+    buyerId: PydanticObjectId
+    offerId: PydanticObjectId | None = None
+    buyerName: str
+    buyerType: BuyerType
+    km: float
+    travelH: float
+    items: list[PlanItem]
+    kg: float
+    gross: float
+    costs: float
+    net: float
+    trucks: int | None = None
+    truckCost: float | None = None
+
+
+class RejectedBuyer(BaseModel):
+    buyerId: PydanticObjectId
+    buyerName: str
+    reason: str
+
+
+class RescuePlan(TimestampedDocument):
+    caseId: PydanticObjectId
+    version: int = Field(ge=1)
+    trigger: Literal["initial", "buyer_cancelled", "new_offer", "manual"]
+    solver: Literal["greedy", "ortools"]
+    inputsSnapshot: dict[str, Any]  # lot, every offer used, distances, cost settings, baseline — traceability
+    lines: list[PlanLine]
+    rejected: list[RejectedBuyer]
+    unallocatedKg: float
+    gross: float
+    costs: float
+    net: float
+    baseline: float
+    extra: float
+    upliftPct: float
+    feasible: bool
+    status: Literal["proposed", "accepted", "superseded"] = "proposed"
+    acceptedAt: datetime | None = None
+
+    class Settings(TimestampedDocument.Settings):
+        name = "rescue_plans"
+        indexes = [
+            IndexModel([("caseId", ASCENDING), ("version", ASCENDING)], unique=True, name="case_version_unique"),
+            IndexModel([("status", ASCENDING)], name="status"),
+        ]
+
+
+# ── 8. shipments ──────────────────────────────────────────────────────────
+class DeliveryProof(BaseModel):
+    photos: list[str] = Field(default_factory=list)
+    receivedKg: float | None = Field(default=None, ge=0)
+    gradeOk: bool | None = None
+    note: str | None = None
+
+
+class TrackPoint(BaseModel):
+    at: datetime
+    location: GeoPoint
+
+
+class Shipment(TimestampedDocument):
+    planId: PydanticObjectId
+    caseId: PydanticObjectId
+    buyerId: PydanticObjectId
+    offerId: PydanticObjectId | None = None
+    transporterId: PydanticObjectId | None = None
+    vehicleNo: str | None = None
+    driverPhone: E164 | None = None
+    kg: float = Field(gt=0)
+    items: list[PlanItem] = Field(default_factory=list)
+    pickupAt: datetime | None = None
+    eta: datetime | None = None
+    status: Literal["assigned", "picked_up", "delivered", "rejected_at_delivery", "cancelled"] = "assigned"
+    buyerConfirmed: bool = False
+    cancelReason: str | None = None
+    deliveryProof: DeliveryProof | None = None
+    tracking: list[TrackPoint] = Field(default_factory=list)
+
+    class Settings(TimestampedDocument.Settings):
+        name = "shipments"
+        indexes = [
+            IndexModel([("caseId", ASCENDING)], name="case"),
+            IndexModel([("buyerId", ASCENDING), ("status", ASCENDING)], name="buyer_status"),
+            IndexModel([("status", ASCENDING)], name="status"),
+        ]
+
+
+# ── 9. payments ───────────────────────────────────────────────────────────
+class Payment(TimestampedDocument):
+    shipmentId: PydanticObjectId
+    farmerId: PydanticObjectId
+    buyerId: PydanticObjectId
+    amount: float = Field(ge=0)
+    status: Literal["pending", "paid", "disputed"] = "pending"
+    method: Literal["upi", "bank_transfer", "cash", "other"] | None = None
+    reference: str | None = None
+    paidAt: datetime | None = None
+
+    class Settings(TimestampedDocument.Settings):
+        name = "payments"
+        indexes = [
+            IndexModel([("shipmentId", ASCENDING)], name="shipment"),
+            IndexModel([("farmerId", ASCENDING), ("status", ASCENDING)], name="farmer_status"),
+            IndexModel([("buyerId", ASCENDING), ("status", ASCENDING)], name="buyer_status"),
+        ]
+
+
+# ── 10. transporters ──────────────────────────────────────────────────────
+class Transporter(TimestampedDocument):
+    name: str
+    phone: E164
+    vehicleType: str
+    capacityKg: float = Field(gt=0)
+    ratePerKm: float = Field(ge=0)
+    baseLocation: GeoPoint
+    available: bool = True
+    fpoId: PydanticObjectId | None = None
+
+    class Settings(TimestampedDocument.Settings):
+        name = "transporters"
+        indexes = [IndexModel([("baseLocation", GEOSPHERE)], name="baseLocation_2dsphere")]
+
+
+# ── 11. mandi_prices (time-series) ────────────────────────────────────────
+class MandiMeta(BaseModel):
+    market: str
+    district: str
+    state: str
+    commodity: str
+    variety: str | None = None
+
+
+class MandiPrice(Document):
+    """Time-series collection: no updatedAt (records are immutable), createdAt via ingestedAt."""
+
+    date: datetime
+    meta: MandiMeta
+    minPrice: float = Field(ge=0)
+    maxPrice: float = Field(ge=0)
+    modalPrice: float = Field(ge=0)
+    unit: Literal["Rs/Quintal"] = "Rs/Quintal"
+    source: Literal["agmarknet", "demo"] = "agmarknet"
+    ingestedAt: datetime = Field(default_factory=utcnow)
+    isDemo: bool = False
+
+    class Settings:
+        name = "mandi_prices"
+        timeseries = TimeSeriesConfig(time_field="date", meta_field="meta", granularity=Granularity.hours)
+        indexes = [
+            IndexModel([("meta.commodity", ASCENDING), ("meta.market", ASCENDING), ("date", DESCENDING)],
+                       name="commodity_market_date"),
+        ]
+
+
+# ── 12. notifications ─────────────────────────────────────────────────────
+class Notification(TimestampedDocument):
+    userId: PydanticObjectId
+    type: str
+    title: str
+    body: str
+    data: dict[str, Any] = Field(default_factory=dict)
+    channel: Literal["push", "sms", "whatsapp", "in_app"] = "push"
+    readAt: datetime | None = None
+    sentAt: datetime | None = None
+
+    class Settings(TimestampedDocument.Settings):
+        name = "notifications"
+        indexes = [
+            IndexModel([("userId", ASCENDING), ("createdAt", DESCENDING)], name="user_created"),
+            IndexModel([("createdAt", ASCENDING)], expireAfterSeconds=90 * 24 * 3600, name="ttl_90d"),
+        ]
+
+
+# ── 13. audit_logs (append-only) ──────────────────────────────────────────
+class AuditLog(Document):
+    actorId: PydanticObjectId | None = None
+    action: str
+    entity: str
+    entityId: str
+    before: dict[str, Any] | None = None
+    after: dict[str, Any] | None = None
+    ip: str | None = None
+    at: datetime = Field(default_factory=utcnow)
+
+    class Settings:
+        name = "audit_logs"
+        indexes = [
+            IndexModel([("entity", ASCENDING), ("entityId", ASCENDING), ("at", DESCENDING)], name="entity_at"),
+            IndexModel([("actorId", ASCENDING), ("at", DESCENDING)], name="actor_at"),
+        ]
+
+
+# ── 14. otp_sessions ──────────────────────────────────────────────────────
+class OtpSession(TimestampedDocument):
+    phone: E164
+    codeHash: str
+    attempts: int = Field(default=0, ge=0)
+    expiresAt: datetime
+
+    class Settings(TimestampedDocument.Settings):
+        name = "otp_sessions"
+        indexes = [
+            IndexModel([("phone", ASCENDING)], name="phone"),
+            IndexModel([("expiresAt", ASCENDING)], expireAfterSeconds=0, name="ttl_expiresAt"),
+        ]
+
+
+# ── auth_sessions (refresh-token rotation) ────────────────────────────────
+class AuthSession(TimestampedDocument):
+    """One row per refresh token. Rotation: each refresh revokes the old row and creates a new one in
+    the same family. Re-using a revoked token revokes the whole family (token theft detection)."""
+
+    userId: PydanticObjectId
+    familyId: str
+    tokenHash: str
+    client: Literal["web", "mobile"]
+    expiresAt: datetime
+    revokedAt: datetime | None = None
+    replacedBy: PydanticObjectId | None = None
+    ip: str | None = None
+    userAgent: str | None = Field(default=None, max_length=300)
+
+    class Settings(TimestampedDocument.Settings):
+        name = "auth_sessions"
+        indexes = [
+            IndexModel([("tokenHash", ASCENDING)], unique=True, name="token_unique"),
+            IndexModel([("familyId", ASCENDING)], name="family"),
+            IndexModel([("expiresAt", ASCENDING)], expireAfterSeconds=0, name="ttl_expiresAt"),
+        ]
+
+
+# ── rate_limits (fixed windows, auto-expire) ──────────────────────────────
+class RateLimit(Document):
+    id: str  # type: ignore[assignment]  # "<bucket>:<key>:<window>"
+    hits: int = 0
+    expiresAt: datetime
+
+    class Settings:
+        name = "rate_limits"
+        indexes = [IndexModel([("expiresAt", ASCENDING)], expireAfterSeconds=0, name="ttl_expiresAt")]
+
+
+# ── counters (atomic case numbers HR-xxxx) ────────────────────────────────
+class Counter(Document):
+    id: str  # type: ignore[assignment]
+    seq: int = 0
+
+    class Settings:
+        name = "counters"
+
+
+ALL_DOCUMENTS: list[type[Document]] = [
+    User, Farmer, Buyer, BuyerOffer, Fpo, RescueCase, RescuePlan, Shipment, Payment, Transporter,
+    MandiPrice, Notification, AuditLog, OtpSession, AuthSession, RateLimit, Counter,
+]
