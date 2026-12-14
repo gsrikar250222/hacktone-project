@@ -53,10 +53,34 @@ validators on time-series collections; `mandi_prices` is validated by Pydantic b
 * Accepting is idempotent and atomically reserves offer capacity; a buyer cancelling releases it and
   creates the next version with `trigger: buyer_cancelled`.
 
-## Endpoints so far
-`GET /healthz`, `GET /readyz`, `POST /api/v1/engine/preview`, `GET /api/v1/prices`,
-`GET /api/v1/public/impact`. Auth, farmer, buyer and FPO routes arrive in Phase 3+.
+## Auth & roles
+* `POST /api/v1/auth/otp/request` → 6-digit code by SMS (HMAC-hashed, 5-minute TTL, 5 tries). Rate limits:
+  5 codes/phone/hour and 30/IP/hour, stored in MongoDB so they hold across instances.
+* `POST /api/v1/auth/otp/verify` → 15-minute JWT access token + 30-day refresh token. Web gets the refresh
+  token as an httpOnly `Secure; SameSite=None` cookie scoped to `/api/v1/auth`; mobile (`X-Client: mobile`)
+  gets it in the body for secure storage.
+* `POST /api/v1/auth/refresh` rotates the refresh token; re-using an old one revokes the whole session family.
+* Roles: `farmer`, `buyer`, `fpo_admin`, `fpo_staff`, `super_admin`. New users have no role until onboarding.
+  `SUPER_ADMIN_PHONES` promotes listed numbers on first login. Every route checks the role and, for cases,
+  row ownership (farmer → own cases, FPO staff → their FPO, super admin → all).
+* Every state change writes to the append-only `audit_logs` collection.
+* `ENV=production` refuses to start with default secrets, the console SMS sender or `OTP_DEV_ECHO`.
+
+## Endpoints
+Public: `GET /healthz`, `GET /readyz`, `POST /api/v1/engine/preview`, `GET /api/v1/prices`,
+`GET /api/v1/public/impact`, `GET /api/v1/fpos`.
+Me: `GET/PATCH /api/v1/me`, `POST /api/v1/me/onboarding/farmer`, `POST /api/v1/me/onboarding/buyer`.
+Farmer: `POST/GET /api/v1/cases`, `GET /api/v1/cases/{id}`, `PATCH /api/v1/cases/{id}/grade`,
+`POST /api/v1/cases/{id}/plan`, `POST /api/v1/cases/{id}/plans/{v}/accept`.
+FPO: `GET /api/v1/fpo/overview|cases|buyers|farmers|transporters|reports.csv`, `POST /api/v1/fpo/buyers/{id}`
+(verify/suspend), `GET/PUT /api/v1/fpo/settings`.
+Realtime: `WS /ws` (first message `{"type":"auth","token":...}`).
+
+Shared TypeScript types: `npm run gen -w @harvest/shared` regenerates `packages/shared` from this API;
+a test fails if they are stale.
 
 ## Deploy (Render)
 Web Service, runtime Docker, root directory `apps/api`, health check `/healthz`.
-Env vars: `MONGODB_URI` (Atlas connection string — only in Render), `MONGODB_DB`, `ENV`, `CORS_ORIGINS`.
+Env vars: `MONGODB_URI` (Atlas connection string — only in Render), `MONGODB_DB`, `ENV`, `CORS_ORIGINS`,
+`JWT_SECRET` and `OTP_PEPPER` (long random strings), `SMS_PROVIDER`, `SUPER_ADMIN_PHONES` (JSON list).
+`SEED_FPO_ADMIN_PHONE` (seed only) makes that number the demo FPO's admin.

@@ -13,6 +13,7 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run lint
+      - run: npm run check -w @harvest/shared   # generated API types are up to date
       - run: npm run build   # same command Render runs
 
   api:

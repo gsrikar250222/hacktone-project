@@ -8,6 +8,7 @@ import FarmerPage from './pages/FarmerApp'
 import BuyerPage from './pages/BuyerApp'
 import Dashboard from './pages/Dashboard'
 import Demo from './pages/Demo'
+import Login from './pages/Login'
 
 function ScrollTop() {
   const { pathname } = useLocation()
@@ -41,6 +42,7 @@ function AnimatedRoutes() {
           <Route path="/farmer" element={<FarmerPage />} />
           <Route path="/buyer" element={<BuyerPage />} />
           <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/login" element={<Login />} />
           <Route path="*" element={<Landing />} />
         </Routes>
       </motion.main>

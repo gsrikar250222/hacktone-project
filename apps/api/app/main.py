@@ -7,9 +7,10 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import db as dbmod
+from . import realtime
 from .config import get_settings
 from .errors import plan_error_handler
-from .routers import public
+from .routers import auth, cases, fpo, me, public
 from .services.plans import PlanError
 
 SECURITY_HEADERS = {
@@ -24,6 +25,7 @@ SECURITY_HEADERS = {
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    get_settings().check_production()
     await dbmod.connect()
     yield
     await dbmod.disconnect()
@@ -45,7 +47,8 @@ def create_app(*, with_lifespan: bool = True) -> FastAPI:
         return response
 
     app.add_exception_handler(PlanError, plan_error_handler)
-    app.include_router(public.router)
+    for r in (public.router, auth.router, me.router, cases.router, fpo.router, realtime.router):
+        app.include_router(r)
     return app
 
 

@@ -1,0 +1,4278 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Harvest Rescue AI API",
+  "version": "0.2.0"
+ },
+ "paths": {
+  "/healthz": {
+   "get": {
+    "tags": [
+     "health"
+    ],
+    "summary": "Healthz",
+    "operationId": "healthz_healthz_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/readyz": {
+   "get": {
+    "tags": [
+     "health"
+    ],
+    "summary": "Readyz",
+    "operationId": "readyz_readyz_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/engine/preview": {
+   "post": {
+    "tags": [
+     "engine"
+    ],
+    "summary": "Engine Preview",
+    "description": "Stateless DARE run on caller-supplied data (used by /demo and the landing sliders). Nothing is stored.",
+    "operationId": "engine_preview_api_v1_engine_preview_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PreviewRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/prices": {
+   "get": {
+    "tags": [
+     "prices"
+    ],
+    "summary": "Prices",
+    "operationId": "prices_api_v1_prices_get",
+    "parameters": [
+     {
+      "name": "commodity",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "maxLength": 40,
+       "default": "Tomato",
+       "title": "Commodity"
+      }
+     },
+     {
+      "name": "market",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 80
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Market"
+      }
+     },
+     {
+      "name": "days",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 90,
+       "minimum": 1,
+       "default": 7,
+       "title": "Days"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/public/impact": {
+   "get": {
+    "tags": [
+     "public"
+    ],
+    "summary": "Impact",
+    "description": "Live counters for the Impact page. Demo records are excluded unless asked for.",
+    "operationId": "impact_api_v1_public_impact_get",
+    "parameters": [
+     {
+      "name": "includeDemo",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Includedemo"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/otp/request": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Otp Request",
+    "operationId": "otp_request_api_v1_auth_otp_request_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OtpRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OtpRequestOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/otp/verify": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Otp Verify",
+    "operationId": "otp_verify_api_v1_auth_otp_verify_post",
+    "parameters": [
+     {
+      "name": "x-client",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Client"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OtpVerify"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TokenOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/refresh": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Refresh",
+    "operationId": "refresh_api_v1_auth_refresh_post",
+    "parameters": [
+     {
+      "name": "x-client",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Client"
+      }
+     },
+     {
+      "name": "hr_refresh",
+      "in": "cookie",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Hr Refresh"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/RefreshIn"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TokenOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/logout": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Logout",
+    "operationId": "logout_api_v1_auth_logout_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "hr_refresh",
+      "in": "cookie",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Hr Refresh"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/RefreshIn"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/me": {
+   "get": {
+    "tags": [
+     "me"
+    ],
+    "summary": "Get Me",
+    "operationId": "get_me_api_v1_me_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MeOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "patch": {
+    "tags": [
+     "me"
+    ],
+    "summary": "Patch Me",
+    "operationId": "patch_me_api_v1_me_patch",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MePatch"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MeOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/me/onboarding/farmer": {
+   "post": {
+    "tags": [
+     "me"
+    ],
+    "summary": "Onboard Farmer",
+    "operationId": "onboard_farmer_api_v1_me_onboarding_farmer_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FarmerOnboarding"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MeOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/me/onboarding/buyer": {
+   "post": {
+    "tags": [
+     "me"
+    ],
+    "summary": "Onboard Buyer",
+    "operationId": "onboard_buyer_api_v1_me_onboarding_buyer_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BuyerOnboarding"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MeOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/fpos": {
+   "get": {
+    "tags": [
+     "me",
+     "public"
+    ],
+    "summary": "List Fpos",
+    "description": "FPO picker for farmer onboarding.",
+    "operationId": "list_fpos_api_v1_fpos_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/cases": {
+   "post": {
+    "tags": [
+     "cases"
+    ],
+    "summary": "Post Case",
+    "operationId": "post_case_api_v1_cases_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CaseCreate"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CaseOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "cases"
+    ],
+    "summary": "My Cases",
+    "operationId": "my_cases_api_v1_cases_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "default": 50,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/CaseOut"
+         },
+         "title": "Response My Cases Api V1 Cases Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/cases/{case_id}": {
+   "get": {
+    "tags": [
+     "cases"
+    ],
+    "summary": "Case Detail",
+    "operationId": "case_detail_api_v1_cases__case_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CaseDetail"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/cases/{case_id}/grade": {
+   "patch": {
+    "tags": [
+     "cases"
+    ],
+    "summary": "Correct Grade",
+    "description": "The farmer (or FPO staff) can correct the AI grade; the correction is recorded.",
+    "operationId": "correct_grade_api_v1_cases__case_id__grade_patch",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GradeIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CaseOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/cases/{case_id}/plan": {
+   "post": {
+    "tags": [
+     "cases"
+    ],
+    "summary": "Make Plan",
+    "operationId": "make_plan_api_v1_cases__case_id__plan_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     },
+     {
+      "name": "solver",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "greedy",
+          "ortools"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Solver"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PlanOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/cases/{case_id}/plans/{version}/accept": {
+   "post": {
+    "tags": [
+     "cases"
+    ],
+    "summary": "Accept",
+    "operationId": "accept_api_v1_cases__case_id__plans__version__accept_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     },
+     {
+      "name": "version",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Version"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AcceptOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/fpo/overview": {
+   "get": {
+    "tags": [
+     "fpo"
+    ],
+    "summary": "Overview",
+    "operationId": "overview_api_v1_fpo_overview_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "fpoId",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/PydanticObjectId"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Fpoid"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Overview"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/fpo/cases": {
+   "get": {
+    "tags": [
+     "fpo"
+    ],
+    "summary": "Cases",
+    "operationId": "cases_api_v1_fpo_cases_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "name": "crop",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Crop"
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 60
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     },
+     {
+      "name": "skip",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Skip"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 200,
+       "minimum": 1,
+       "default": 50,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "fpoId",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/PydanticObjectId"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Fpoid"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CasePage"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/fpo/cases/{case_id}/plans": {
+   "get": {
+    "tags": [
+     "fpo"
+    ],
+    "summary": "Case Plans",
+    "operationId": "case_plans_api_v1_fpo_cases__case_id__plans_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/PlanOut"
+         },
+         "title": "Response Case Plans Api V1 Fpo Cases  Case Id  Plans Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/fpo/buyers": {
+   "get": {
+    "tags": [
+     "fpo"
+    ],
+    "summary": "Buyers",
+    "operationId": "buyers_api_v1_fpo_buyers_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "verified",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Verified"
+      }
+     },
+     {
+      "name": "type",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Type"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/BuyerRow"
+         },
+         "title": "Response Buyers Api V1 Fpo Buyers Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/fpo/buyers/{buyer_id}": {
+   "post": {
+    "tags": [
+     "fpo"
+    ],
+    "summary": "Buyer Action",
+    "operationId": "buyer_action_api_v1_fpo_buyers__buyer_id__post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "buyer_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BuyerAction"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BuyerOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/fpo/farmers": {
+   "get": {
+    "tags": [
+     "fpo"
+    ],
+    "summary": "Farmers",
+    "operationId": "farmers_api_v1_fpo_farmers_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "fpoId",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/PydanticObjectId"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Fpoid"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/FarmerOut"
+         },
+         "title": "Response Farmers Api V1 Fpo Farmers Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/fpo/transporters": {
+   "get": {
+    "tags": [
+     "fpo"
+    ],
+    "summary": "Transporters",
+    "operationId": "transporters_api_v1_fpo_transporters_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/fpo/reports.csv": {
+   "get": {
+    "tags": [
+     "fpo"
+    ],
+    "summary": "Report Csv",
+    "operationId": "report_csv_api_v1_fpo_reports_csv_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "days",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 366,
+       "minimum": 1,
+       "default": 30,
+       "title": "Days"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/fpo/settings": {
+   "get": {
+    "tags": [
+     "fpo"
+    ],
+    "summary": "Get Settings ",
+    "operationId": "get_settings__api_v1_fpo_settings_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FpoSettingsOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "put": {
+    "tags": [
+     "fpo"
+    ],
+    "summary": "Put Settings",
+    "operationId": "put_settings_api_v1_fpo_settings_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CostSettings"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FpoSettingsOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "AcceptOut": {
+    "properties": {
+     "plan": {
+      "$ref": "#/components/schemas/PlanOut"
+     },
+     "shipments": {
+      "items": {
+       "$ref": "#/components/schemas/ShipmentOut"
+      },
+      "type": "array",
+      "title": "Shipments"
+     }
+    },
+    "type": "object",
+    "required": [
+     "plan",
+     "shipments"
+    ],
+    "title": "AcceptOut"
+   },
+   "Activity": {
+    "properties": {
+     "at": {
+      "type": "string",
+      "title": "At"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "body": {
+      "type": "string",
+      "title": "Body"
+     },
+     "caseId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Caseid"
+     }
+    },
+    "type": "object",
+    "required": [
+     "at",
+     "kind",
+     "title",
+     "body"
+    ],
+    "title": "Activity"
+   },
+   "AiGrade": {
+    "properties": {
+     "A": {
+      "type": "number",
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "A"
+     },
+     "B": {
+      "type": "number",
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "B"
+     },
+     "C": {
+      "type": "number",
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "C"
+     },
+     "model": {
+      "type": "string",
+      "title": "Model"
+     },
+     "confidence": {
+      "type": "number",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence"
+     },
+     "correctedByFarmer": {
+      "type": "boolean",
+      "title": "Correctedbyfarmer",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "A",
+     "B",
+     "C",
+     "model",
+     "confidence"
+    ],
+    "title": "AiGrade"
+   },
+   "BuyerAction": {
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "verify",
+       "unverify",
+       "suspend",
+       "reinstate"
+      ],
+      "title": "Action"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "action"
+    ],
+    "title": "BuyerAction"
+   },
+   "BuyerDocument": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "gstin",
+       "fssai",
+       "shop_licence",
+       "other"
+      ],
+      "title": "Kind"
+     },
+     "url": {
+      "type": "string",
+      "title": "Url"
+     },
+     "uploadedAt": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Uploadedat"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "url"
+    ],
+    "title": "BuyerDocument"
+   },
+   "BuyerOnboarding": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Name"
+     },
+     "businessName": {
+      "type": "string",
+      "maxLength": 160,
+      "minLength": 2,
+      "title": "Businessname"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "retail",
+       "hotel",
+       "processor",
+       "storage",
+       "mandi",
+       "exporter"
+      ],
+      "title": "Type"
+     },
+     "gstin": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[0-9A-Z]{15}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Gstin"
+     },
+     "fssaiLicence": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^\\d{14}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fssailicence"
+     },
+     "location": {
+      "$ref": "#/components/schemas/LatLngIn"
+     },
+     "city": {
+      "type": "string",
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "City"
+     },
+     "acceptedCrops": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 20,
+      "minItems": 1,
+      "title": "Acceptedcrops"
+     },
+     "acceptedGrades": {
+      "items": {
+       "type": "string",
+       "enum": [
+        "A",
+        "B",
+        "C"
+       ]
+      },
+      "type": "array",
+      "minItems": 1,
+      "title": "Acceptedgrades"
+     },
+     "receiveHours": {
+      "type": "number",
+      "maximum": 72.0,
+      "minimum": 0.0,
+      "title": "Receivehours",
+      "default": 2
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "businessName",
+     "type",
+     "location",
+     "city",
+     "acceptedCrops",
+     "acceptedGrades"
+    ],
+    "title": "BuyerOnboarding"
+   },
+   "BuyerOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Createdat"
+     },
+     "updatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updatedat"
+     },
+     "isDemo": {
+      "type": "boolean",
+      "title": "Isdemo",
+      "default": false
+     },
+     "userId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Userid"
+     },
+     "businessName": {
+      "type": "string",
+      "title": "Businessname"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "retail",
+       "hotel",
+       "processor",
+       "storage",
+       "mandi",
+       "exporter"
+      ],
+      "title": "Type"
+     },
+     "gstin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Gstin"
+     },
+     "fssaiLicence": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fssailicence"
+     },
+     "location": {
+      "$ref": "#/components/schemas/GeoPoint"
+     },
+     "city": {
+      "type": "string",
+      "title": "City"
+     },
+     "acceptedCrops": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Acceptedcrops"
+     },
+     "acceptedGrades": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Acceptedgrades"
+     },
+     "receiveHours": {
+      "type": "number",
+      "title": "Receivehours"
+     },
+     "rating": {
+      "type": "number",
+      "title": "Rating"
+     },
+     "verified": {
+      "type": "boolean",
+      "title": "Verified"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "documents": {
+      "items": {
+       "$ref": "#/components/schemas/BuyerDocument"
+      },
+      "type": "array",
+      "title": "Documents"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "createdAt",
+     "updatedAt",
+     "userId",
+     "businessName",
+     "type",
+     "gstin",
+     "fssaiLicence",
+     "location",
+     "city",
+     "acceptedCrops",
+     "acceptedGrades",
+     "receiveHours",
+     "rating",
+     "verified",
+     "status",
+     "documents"
+    ],
+    "title": "BuyerOut"
+   },
+   "BuyerRow": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Createdat"
+     },
+     "updatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updatedat"
+     },
+     "isDemo": {
+      "type": "boolean",
+      "title": "Isdemo",
+      "default": false
+     },
+     "userId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Userid"
+     },
+     "businessName": {
+      "type": "string",
+      "title": "Businessname"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "retail",
+       "hotel",
+       "processor",
+       "storage",
+       "mandi",
+       "exporter"
+      ],
+      "title": "Type"
+     },
+     "gstin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Gstin"
+     },
+     "fssaiLicence": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fssailicence"
+     },
+     "location": {
+      "$ref": "#/components/schemas/GeoPoint"
+     },
+     "city": {
+      "type": "string",
+      "title": "City"
+     },
+     "acceptedCrops": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Acceptedcrops"
+     },
+     "acceptedGrades": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Acceptedgrades"
+     },
+     "receiveHours": {
+      "type": "number",
+      "title": "Receivehours"
+     },
+     "rating": {
+      "type": "number",
+      "title": "Rating"
+     },
+     "verified": {
+      "type": "boolean",
+      "title": "Verified"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "documents": {
+      "items": {
+       "$ref": "#/components/schemas/BuyerDocument"
+      },
+      "type": "array",
+      "title": "Documents"
+     },
+     "openOffers": {
+      "items": {
+       "$ref": "#/components/schemas/OfferOut"
+      },
+      "type": "array",
+      "title": "Openoffers",
+      "default": []
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "createdAt",
+     "updatedAt",
+     "userId",
+     "businessName",
+     "type",
+     "gstin",
+     "fssaiLicence",
+     "location",
+     "city",
+     "acceptedCrops",
+     "acceptedGrades",
+     "receiveHours",
+     "rating",
+     "verified",
+     "status",
+     "documents"
+    ],
+    "title": "BuyerRow"
+   },
+   "CaseCreate": {
+    "properties": {
+     "crop": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 2,
+      "title": "Crop"
+     },
+     "qtyKg": {
+      "type": "number",
+      "maximum": 200000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Qtykg"
+     },
+     "reason": {
+      "type": "string",
+      "enum": [
+       "buyer_cancelled",
+       "price_crash",
+       "unsold",
+       "truck_breakdown",
+       "other"
+      ],
+      "title": "Reason"
+     },
+     "lat": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 90.0,
+        "minimum": -90.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lat"
+     },
+     "lng": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 180.0,
+        "minimum": -180.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lng"
+     },
+     "ripeness": {
+      "type": "string",
+      "enum": [
+       "green",
+       "turning",
+       "ripe",
+       "overripe"
+      ],
+      "title": "Ripeness",
+      "default": "ripe"
+     },
+     "shade": {
+      "type": "boolean",
+      "title": "Shade",
+      "default": true
+     },
+     "tempC": {
+      "type": "number",
+      "maximum": 55.0,
+      "minimum": -10.0,
+      "title": "Tempc",
+      "default": 32
+     },
+     "hoursLeft": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 720.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hoursleft"
+     },
+     "transcript": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 4000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Transcript"
+     },
+     "grade": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/GradeIn"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "crop",
+     "qtyKg",
+     "reason"
+    ],
+    "title": "CaseCreate"
+   },
+   "CaseDetail": {
+    "properties": {
+     "case": {
+      "$ref": "#/components/schemas/CaseOut"
+     },
+     "plans": {
+      "items": {
+       "$ref": "#/components/schemas/PlanOut"
+      },
+      "type": "array",
+      "title": "Plans"
+     },
+     "shipments": {
+      "items": {
+       "$ref": "#/components/schemas/ShipmentOut"
+      },
+      "type": "array",
+      "title": "Shipments"
+     },
+     "payments": {
+      "items": {
+       "$ref": "#/components/schemas/PaymentOut"
+      },
+      "type": "array",
+      "title": "Payments"
+     }
+    },
+    "type": "object",
+    "required": [
+     "case",
+     "plans",
+     "shipments",
+     "payments"
+    ],
+    "title": "CaseDetail"
+   },
+   "CaseOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Createdat"
+     },
+     "updatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updatedat"
+     },
+     "isDemo": {
+      "type": "boolean",
+      "title": "Isdemo",
+      "default": false
+     },
+     "caseNo": {
+      "type": "string",
+      "title": "Caseno"
+     },
+     "farmerId": {
+      "type": "string",
+      "title": "Farmerid"
+     },
+     "fpoId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fpoid"
+     },
+     "crop": {
+      "type": "string",
+      "title": "Crop"
+     },
+     "qtyKg": {
+      "type": "number",
+      "title": "Qtykg"
+     },
+     "reason": {
+      "type": "string",
+      "enum": [
+       "buyer_cancelled",
+       "price_crash",
+       "unsold",
+       "truck_breakdown",
+       "other"
+      ],
+      "title": "Reason"
+     },
+     "voiceNoteUrl": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Voicenoteurl"
+     },
+     "transcript": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Transcript"
+     },
+     "photos": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Photos"
+     },
+     "aiGrade": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/AiGrade"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "ripeness": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ripeness"
+     },
+     "spoilageDeadline": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Spoilagedeadline"
+     },
+     "location": {
+      "$ref": "#/components/schemas/GeoPoint"
+     },
+     "baselinePricePerKg": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Baselinepriceperkg"
+     },
+     "baselineSource": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Baselinesource"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "draft",
+       "searching",
+       "plan_ready",
+       "accepted",
+       "in_transit",
+       "rescued",
+       "no_feasible_plan",
+       "cancelled"
+      ],
+      "title": "Status"
+     },
+     "activePlanId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Activeplanid"
+     },
+     "farmerName": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Farmername"
+     },
+     "village": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Village"
+     },
+     "activePlan": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PlanOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "createdAt",
+     "updatedAt",
+     "caseNo",
+     "farmerId",
+     "fpoId",
+     "crop",
+     "qtyKg",
+     "reason",
+     "voiceNoteUrl",
+     "transcript",
+     "photos",
+     "aiGrade",
+     "ripeness",
+     "spoilageDeadline",
+     "location",
+     "baselinePricePerKg",
+     "baselineSource",
+     "status",
+     "activePlanId"
+    ],
+    "title": "CaseOut"
+   },
+   "CasePage": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/CaseOut"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "total"
+    ],
+    "title": "CasePage"
+   },
+   "CostSettings": {
+    "properties": {
+     "handlingPerKg": {
+      "type": "number",
+      "minimum": 0.0,
+      "title": "Handlingperkg",
+      "default": 0.5
+     },
+     "transportBase": {
+      "type": "number",
+      "minimum": 0.0,
+      "title": "Transportbase",
+      "default": 0.4
+     },
+     "transportPerKm": {
+      "type": "number",
+      "minimum": 0.0,
+      "title": "Transportperkm",
+      "default": 0.012
+     },
+     "avgSpeedKmh": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Avgspeedkmh",
+      "default": 35
+     },
+     "roadFactor": {
+      "type": "number",
+      "minimum": 1.0,
+      "title": "Roadfactor",
+      "default": 1.3
+     },
+     "vehicleCapacityKg": {
+      "type": "number",
+      "exclusiveMinimum": 0.0,
+      "title": "Vehiclecapacitykg",
+      "default": 1000
+     },
+     "truckFixedCost": {
+      "type": "number",
+      "minimum": 0.0,
+      "title": "Truckfixedcost",
+      "default": 0
+     },
+     "baselineMarket": {
+      "type": "string",
+      "title": "Baselinemarket",
+      "default": "Madanapalle"
+     },
+     "baselineDeductionPerKg": {
+      "type": "number",
+      "minimum": 0.0,
+      "title": "Baselinedeductionperkg",
+      "description": "Mandi commission + unloading",
+      "default": 1.0
+     }
+    },
+    "type": "object",
+    "title": "CostSettings",
+    "description": "Per-FPO engine parameters (dashboard \u2192 Settings). Snapshotted into every plan."
+   },
+   "DayPoint": {
+    "properties": {
+     "day": {
+      "type": "string",
+      "title": "Day"
+     },
+     "date": {
+      "type": "string",
+      "title": "Date"
+     },
+     "rescued": {
+      "type": "number",
+      "title": "Rescued"
+     },
+     "baseline": {
+      "type": "number",
+      "title": "Baseline"
+     }
+    },
+    "type": "object",
+    "required": [
+     "day",
+     "date",
+     "rescued",
+     "baseline"
+    ],
+    "title": "DayPoint"
+   },
+   "DeliveryProof": {
+    "properties": {
+     "photos": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Photos"
+     },
+     "receivedKg": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Receivedkg"
+     },
+     "gradeOk": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Gradeok"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "title": "DeliveryProof"
+   },
+   "EngineBuyer": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "retail",
+       "hotel",
+       "processor",
+       "storage",
+       "mandi",
+       "exporter"
+      ],
+      "title": "Type"
+     },
+     "location": {
+      "$ref": "#/components/schemas/LatLng"
+     },
+     "prices": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "propertyNames": {
+       "enum": [
+        "A",
+        "B",
+        "C"
+       ]
+      },
+      "type": "object",
+      "title": "Prices"
+     },
+     "capacityKg": {
+      "type": "number",
+      "minimum": 0.0,
+      "title": "Capacitykg"
+     },
+     "receiveHours": {
+      "type": "number",
+      "minimum": 0.0,
+      "title": "Receivehours"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status",
+      "default": "confirmed"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "type",
+     "location",
+     "prices",
+     "capacityKg",
+     "receiveHours"
+    ],
+    "title": "EngineBuyer"
+   },
+   "FarmerOnboarding": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Name"
+     },
+     "village": {
+      "type": "string",
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Village"
+     },
+     "mandal": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mandal"
+     },
+     "district": {
+      "type": "string",
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "District"
+     },
+     "state": {
+      "type": "string",
+      "title": "State",
+      "default": "Andhra Pradesh"
+     },
+     "location": {
+      "$ref": "#/components/schemas/LatLngIn"
+     },
+     "landAcres": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 10000.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Landacres"
+     },
+     "crops": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 20,
+      "title": "Crops"
+     },
+     "fpoId": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PydanticObjectId"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "upiId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120,
+        "pattern": "^[A-Za-z0-9._-]+@[A-Za-z]+$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Upiid"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "village",
+     "district",
+     "location"
+    ],
+    "title": "FarmerOnboarding"
+   },
+   "FarmerOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Createdat"
+     },
+     "updatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updatedat"
+     },
+     "isDemo": {
+      "type": "boolean",
+      "title": "Isdemo",
+      "default": false
+     },
+     "userId": {
+      "type": "string",
+      "title": "Userid"
+     },
+     "fpoId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fpoid"
+     },
+     "village": {
+      "type": "string",
+      "title": "Village"
+     },
+     "mandal": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mandal"
+     },
+     "district": {
+      "type": "string",
+      "title": "District"
+     },
+     "state": {
+      "type": "string",
+      "title": "State"
+     },
+     "location": {
+      "$ref": "#/components/schemas/GeoPoint"
+     },
+     "landAcres": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Landacres"
+     },
+     "crops": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Crops"
+     },
+     "upiId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Upiid"
+     },
+     "bankVerified": {
+      "type": "boolean",
+      "title": "Bankverified"
+     },
+     "kycStatus": {
+      "type": "string",
+      "title": "Kycstatus"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "phone": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "createdAt",
+     "updatedAt",
+     "userId",
+     "fpoId",
+     "village",
+     "mandal",
+     "district",
+     "state",
+     "location",
+     "landAcres",
+     "crops",
+     "upiId",
+     "bankVerified",
+     "kycStatus"
+    ],
+    "title": "FarmerOut"
+   },
+   "FpoSettingsOut": {
+    "properties": {
+     "fpoId": {
+      "type": "string",
+      "title": "Fpoid"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "settings": {
+      "$ref": "#/components/schemas/CostSettings"
+     }
+    },
+    "type": "object",
+    "required": [
+     "fpoId",
+     "name",
+     "settings"
+    ],
+    "title": "FpoSettingsOut"
+   },
+   "GeoPoint": {
+    "properties": {
+     "type": {
+      "type": "string",
+      "const": "Point",
+      "title": "Type",
+      "default": "Point"
+     },
+     "coordinates": {
+      "items": {
+       "type": "number"
+      },
+      "type": "array",
+      "maxItems": 2,
+      "minItems": 2,
+      "title": "Coordinates"
+     }
+    },
+    "type": "object",
+    "required": [
+     "coordinates"
+    ],
+    "title": "GeoPoint",
+    "description": "GeoJSON Point. NOTE: coordinates are [longitude, latitude]."
+   },
+   "GradeIn": {
+    "properties": {
+     "A": {
+      "type": "number",
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "A"
+     },
+     "B": {
+      "type": "number",
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "B"
+     },
+     "C": {
+      "type": "number",
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "C"
+     }
+    },
+    "type": "object",
+    "required": [
+     "A",
+     "B",
+     "C"
+    ],
+    "title": "GradeIn"
+   },
+   "GradePrices": {
+    "properties": {
+     "A": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "A"
+     },
+     "B": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "B"
+     },
+     "C": {
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "C"
+     }
+    },
+    "type": "object",
+    "title": "GradePrices"
+   },
+   "GradeSplit": {
+    "properties": {
+     "A": {
+      "type": "number",
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "A"
+     },
+     "B": {
+      "type": "number",
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "B"
+     },
+     "C": {
+      "type": "number",
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "C"
+     }
+    },
+    "type": "object",
+    "required": [
+     "A",
+     "B",
+     "C"
+    ],
+    "title": "GradeSplit"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "Kpis": {
+    "properties": {
+     "netPaidToFarmers": {
+      "type": "number",
+      "title": "Netpaidtofarmers"
+     },
+     "extraVsMandi": {
+      "type": "number",
+      "title": "Extravsmandi"
+     },
+     "kgRescued": {
+      "type": "number",
+      "title": "Kgrescued"
+     },
+     "activeBuyers": {
+      "type": "integer",
+      "title": "Activebuyers"
+     },
+     "openCases": {
+      "type": "integer",
+      "title": "Opencases"
+     },
+     "noFeasiblePlan": {
+      "type": "integer",
+      "title": "Nofeasibleplan"
+     },
+     "upliftPct": {
+      "type": "number",
+      "title": "Upliftpct"
+     }
+    },
+    "type": "object",
+    "required": [
+     "netPaidToFarmers",
+     "extraVsMandi",
+     "kgRescued",
+     "activeBuyers",
+     "openCases",
+     "noFeasiblePlan",
+     "upliftPct"
+    ],
+    "title": "Kpis"
+   },
+   "LatLng": {
+    "properties": {
+     "lat": {
+      "type": "number",
+      "maximum": 90.0,
+      "minimum": -90.0,
+      "title": "Lat"
+     },
+     "lng": {
+      "type": "number",
+      "maximum": 180.0,
+      "minimum": -180.0,
+      "title": "Lng"
+     }
+    },
+    "type": "object",
+    "required": [
+     "lat",
+     "lng"
+    ],
+    "title": "LatLng"
+   },
+   "LatLngIn": {
+    "properties": {
+     "lat": {
+      "type": "number",
+      "maximum": 90.0,
+      "minimum": -90.0,
+      "title": "Lat"
+     },
+     "lng": {
+      "type": "number",
+      "maximum": 180.0,
+      "minimum": -180.0,
+      "title": "Lng"
+     }
+    },
+    "type": "object",
+    "required": [
+     "lat",
+     "lng"
+    ],
+    "title": "LatLngIn"
+   },
+   "LiveBuyer": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "city": {
+      "type": "string",
+      "title": "City"
+     },
+     "type": {
+      "type": "string",
+      "title": "Type"
+     },
+     "lat": {
+      "type": "number",
+      "title": "Lat"
+     },
+     "lng": {
+      "type": "number",
+      "title": "Lng"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "city",
+     "type",
+     "lat",
+     "lng"
+    ],
+    "title": "LiveBuyer"
+   },
+   "Lot": {
+    "properties": {
+     "crop": {
+      "type": "string",
+      "title": "Crop",
+      "default": "Tomato"
+     },
+     "qtyKg": {
+      "type": "number",
+      "maximum": 1000000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Qtykg"
+     },
+     "gradeSplit": {
+      "$ref": "#/components/schemas/GradeSplit"
+     },
+     "location": {
+      "$ref": "#/components/schemas/LatLng"
+     },
+     "hoursLeft": {
+      "type": "number",
+      "maximum": 720.0,
+      "minimum": 0.0,
+      "title": "Hoursleft"
+     }
+    },
+    "type": "object",
+    "required": [
+     "qtyKg",
+     "gradeSplit",
+     "location",
+     "hoursLeft"
+    ],
+    "title": "Lot"
+   },
+   "MeOut": {
+    "properties": {
+     "user": {
+      "$ref": "#/components/schemas/UserOut"
+     },
+     "farmer": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/FarmerOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "buyer": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/BuyerOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "onboardingComplete": {
+      "type": "boolean",
+      "title": "Onboardingcomplete"
+     }
+    },
+    "type": "object",
+    "required": [
+     "user",
+     "onboardingComplete"
+    ],
+    "title": "MeOut"
+   },
+   "MePatch": {
+    "properties": {
+     "name": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "language": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "en",
+         "te"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Language"
+     },
+     "deviceToken": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Devicetoken"
+     }
+    },
+    "type": "object",
+    "title": "MePatch"
+   },
+   "OfferOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Createdat"
+     },
+     "updatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updatedat"
+     },
+     "isDemo": {
+      "type": "boolean",
+      "title": "Isdemo",
+      "default": false
+     },
+     "buyerId": {
+      "type": "string",
+      "title": "Buyerid"
+     },
+     "crop": {
+      "type": "string",
+      "title": "Crop"
+     },
+     "pricesPerKg": {
+      "$ref": "#/components/schemas/GradePrices"
+     },
+     "capacityKg": {
+      "type": "number",
+      "title": "Capacitykg"
+     },
+     "remainingKg": {
+      "type": "number",
+      "title": "Remainingkg"
+     },
+     "validFrom": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Validfrom"
+     },
+     "validUntil": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Validuntil"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "createdAt",
+     "updatedAt",
+     "buyerId",
+     "crop",
+     "pricesPerKg",
+     "capacityKg",
+     "remainingKg",
+     "validFrom",
+     "validUntil",
+     "status"
+    ],
+    "title": "OfferOut"
+   },
+   "OtpRequest": {
+    "properties": {
+     "phone": {
+      "type": "string",
+      "pattern": "^\\+[1-9]\\d{6,14}$",
+      "title": "Phone",
+      "examples": [
+       "+919876543210"
+      ]
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "en",
+       "te"
+      ],
+      "title": "Language",
+      "default": "te"
+     }
+    },
+    "type": "object",
+    "required": [
+     "phone"
+    ],
+    "title": "OtpRequest"
+   },
+   "OtpRequestOut": {
+    "properties": {
+     "sent": {
+      "type": "boolean",
+      "title": "Sent"
+     },
+     "expiresInSeconds": {
+      "type": "integer",
+      "title": "Expiresinseconds"
+     },
+     "devCode": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Devcode"
+     }
+    },
+    "type": "object",
+    "required": [
+     "sent",
+     "expiresInSeconds"
+    ],
+    "title": "OtpRequestOut"
+   },
+   "OtpVerify": {
+    "properties": {
+     "phone": {
+      "type": "string",
+      "pattern": "^\\+[1-9]\\d{6,14}$",
+      "title": "Phone",
+      "examples": [
+       "+919876543210"
+      ]
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^\\d{6}$",
+      "title": "Code"
+     }
+    },
+    "type": "object",
+    "required": [
+     "phone",
+     "code"
+    ],
+    "title": "OtpVerify"
+   },
+   "Overview": {
+    "properties": {
+     "fpoName": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fponame"
+     },
+     "kpis": {
+      "$ref": "#/components/schemas/Kpis"
+     },
+     "weekly": {
+      "items": {
+       "$ref": "#/components/schemas/DayPoint"
+      },
+      "type": "array",
+      "title": "Weekly"
+     },
+     "liveCase": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CaseOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "buyers": {
+      "items": {
+       "$ref": "#/components/schemas/LiveBuyer"
+      },
+      "type": "array",
+      "title": "Buyers"
+     },
+     "activity": {
+      "items": {
+       "$ref": "#/components/schemas/Activity"
+      },
+      "type": "array",
+      "title": "Activity"
+     }
+    },
+    "type": "object",
+    "required": [
+     "fpoName",
+     "kpis",
+     "weekly",
+     "liveCase",
+     "buyers",
+     "activity"
+    ],
+    "title": "Overview"
+   },
+   "PaymentOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "shipmentId": {
+      "type": "string",
+      "title": "Shipmentid"
+     },
+     "amount": {
+      "type": "number",
+      "title": "Amount"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "method": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Method"
+     },
+     "paidAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Paidat"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "shipmentId",
+     "amount",
+     "status",
+     "method",
+     "paidAt"
+    ],
+    "title": "PaymentOut"
+   },
+   "PlanItem": {
+    "properties": {
+     "grade": {
+      "type": "string",
+      "enum": [
+       "A",
+       "B",
+       "C"
+      ],
+      "title": "Grade"
+     },
+     "kg": {
+      "type": "number",
+      "title": "Kg"
+     },
+     "price": {
+      "type": "number",
+      "title": "Price"
+     },
+     "gross": {
+      "type": "number",
+      "title": "Gross"
+     },
+     "transport": {
+      "type": "number",
+      "title": "Transport"
+     },
+     "handling": {
+      "type": "number",
+      "title": "Handling"
+     }
+    },
+    "type": "object",
+    "required": [
+     "grade",
+     "kg",
+     "price",
+     "gross",
+     "transport",
+     "handling"
+    ],
+    "title": "PlanItem"
+   },
+   "PlanLine": {
+    "properties": {
+     "buyerId": {
+      "$ref": "#/components/schemas/PydanticObjectId"
+     },
+     "offerId": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PydanticObjectId"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "buyerName": {
+      "type": "string",
+      "title": "Buyername"
+     },
+     "buyerType": {
+      "type": "string",
+      "enum": [
+       "retail",
+       "hotel",
+       "processor",
+       "storage",
+       "mandi",
+       "exporter"
+      ],
+      "title": "Buyertype"
+     },
+     "km": {
+      "type": "number",
+      "title": "Km"
+     },
+     "travelH": {
+      "type": "number",
+      "title": "Travelh"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/PlanItem"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "kg": {
+      "type": "number",
+      "title": "Kg"
+     },
+     "gross": {
+      "type": "number",
+      "title": "Gross"
+     },
+     "costs": {
+      "type": "number",
+      "title": "Costs"
+     },
+     "net": {
+      "type": "number",
+      "title": "Net"
+     },
+     "trucks": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Trucks"
+     },
+     "truckCost": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Truckcost"
+     }
+    },
+    "type": "object",
+    "required": [
+     "buyerId",
+     "buyerName",
+     "buyerType",
+     "km",
+     "travelH",
+     "items",
+     "kg",
+     "gross",
+     "costs",
+     "net"
+    ],
+    "title": "PlanLine"
+   },
+   "PlanOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Createdat"
+     },
+     "updatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updatedat"
+     },
+     "isDemo": {
+      "type": "boolean",
+      "title": "Isdemo",
+      "default": false
+     },
+     "caseId": {
+      "type": "string",
+      "title": "Caseid"
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "trigger": {
+      "type": "string",
+      "title": "Trigger"
+     },
+     "solver": {
+      "type": "string",
+      "title": "Solver"
+     },
+     "inputsSnapshot": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Inputssnapshot"
+     },
+     "lines": {
+      "items": {
+       "$ref": "#/components/schemas/PlanLine"
+      },
+      "type": "array",
+      "title": "Lines"
+     },
+     "rejected": {
+      "items": {
+       "$ref": "#/components/schemas/RejectedBuyer"
+      },
+      "type": "array",
+      "title": "Rejected"
+     },
+     "unallocatedKg": {
+      "type": "number",
+      "title": "Unallocatedkg"
+     },
+     "gross": {
+      "type": "number",
+      "title": "Gross"
+     },
+     "costs": {
+      "type": "number",
+      "title": "Costs"
+     },
+     "net": {
+      "type": "number",
+      "title": "Net"
+     },
+     "baseline": {
+      "type": "number",
+      "title": "Baseline"
+     },
+     "extra": {
+      "type": "number",
+      "title": "Extra"
+     },
+     "upliftPct": {
+      "type": "number",
+      "title": "Upliftpct"
+     },
+     "feasible": {
+      "type": "boolean",
+      "title": "Feasible"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "acceptedAt": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Acceptedat"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "createdAt",
+     "updatedAt",
+     "caseId",
+     "version",
+     "trigger",
+     "solver",
+     "inputsSnapshot",
+     "lines",
+     "rejected",
+     "unallocatedKg",
+     "gross",
+     "costs",
+     "net",
+     "baseline",
+     "extra",
+     "upliftPct",
+     "feasible",
+     "status",
+     "acceptedAt"
+    ],
+    "title": "PlanOut"
+   },
+   "PreviewRequest": {
+    "properties": {
+     "lot": {
+      "$ref": "#/components/schemas/Lot"
+     },
+     "buyers": {
+      "items": {
+       "$ref": "#/components/schemas/EngineBuyer"
+      },
+      "type": "array",
+      "maxItems": 200,
+      "title": "Buyers"
+     },
+     "baselinePrice": {
+      "type": "number",
+      "minimum": 0.0,
+      "title": "Baselineprice",
+      "default": 3
+     },
+     "solver": {
+      "type": "string",
+      "enum": [
+       "greedy",
+       "ortools"
+      ],
+      "title": "Solver",
+      "default": "greedy"
+     }
+    },
+    "type": "object",
+    "required": [
+     "lot",
+     "buyers"
+    ],
+    "title": "PreviewRequest"
+   },
+   "PydanticObjectId": {
+    "type": "string",
+    "maxLength": 24,
+    "minLength": 24,
+    "pattern": "^[0-9a-f]{24}$",
+    "example": "5eb7cf5a86d9755df3a6c593"
+   },
+   "RefreshIn": {
+    "properties": {
+     "refreshToken": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Refreshtoken"
+     }
+    },
+    "type": "object",
+    "title": "RefreshIn"
+   },
+   "RejectedBuyer": {
+    "properties": {
+     "buyerId": {
+      "$ref": "#/components/schemas/PydanticObjectId"
+     },
+     "buyerName": {
+      "type": "string",
+      "title": "Buyername"
+     },
+     "reason": {
+      "type": "string",
+      "title": "Reason"
+     }
+    },
+    "type": "object",
+    "required": [
+     "buyerId",
+     "buyerName",
+     "reason"
+    ],
+    "title": "RejectedBuyer"
+   },
+   "ShipmentOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Createdat"
+     },
+     "updatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updatedat"
+     },
+     "isDemo": {
+      "type": "boolean",
+      "title": "Isdemo",
+      "default": false
+     },
+     "planId": {
+      "type": "string",
+      "title": "Planid"
+     },
+     "caseId": {
+      "type": "string",
+      "title": "Caseid"
+     },
+     "buyerId": {
+      "type": "string",
+      "title": "Buyerid"
+     },
+     "offerId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Offerid"
+     },
+     "transporterId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Transporterid"
+     },
+     "vehicleNo": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vehicleno"
+     },
+     "kg": {
+      "type": "number",
+      "title": "Kg"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/PlanItem"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "pickupAt": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pickupat"
+     },
+     "eta": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Eta"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "buyerConfirmed": {
+      "type": "boolean",
+      "title": "Buyerconfirmed"
+     },
+     "cancelReason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cancelreason"
+     },
+     "deliveryProof": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DeliveryProof"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "tracking": {
+      "items": {
+       "$ref": "#/components/schemas/TrackPoint"
+      },
+      "type": "array",
+      "title": "Tracking"
+     },
+     "buyerName": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Buyername"
+     },
+     "caseNo": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Caseno"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "createdAt",
+     "updatedAt",
+     "planId",
+     "caseId",
+     "buyerId",
+     "offerId",
+     "transporterId",
+     "vehicleNo",
+     "kg",
+     "items",
+     "pickupAt",
+     "eta",
+     "status",
+     "buyerConfirmed",
+     "cancelReason",
+     "deliveryProof",
+     "tracking"
+    ],
+    "title": "ShipmentOut"
+   },
+   "TokenOut": {
+    "properties": {
+     "accessToken": {
+      "type": "string",
+      "title": "Accesstoken"
+     },
+     "tokenType": {
+      "type": "string",
+      "const": "bearer",
+      "title": "Tokentype",
+      "default": "bearer"
+     },
+     "expiresIn": {
+      "type": "integer",
+      "title": "Expiresin"
+     },
+     "refreshToken": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Refreshtoken"
+     },
+     "user": {
+      "$ref": "#/components/schemas/UserOut"
+     },
+     "isNewUser": {
+      "type": "boolean",
+      "title": "Isnewuser",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "accessToken",
+     "expiresIn",
+     "user"
+    ],
+    "title": "TokenOut"
+   },
+   "TrackPoint": {
+    "properties": {
+     "at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "At"
+     },
+     "location": {
+      "$ref": "#/components/schemas/GeoPoint"
+     }
+    },
+    "type": "object",
+    "required": [
+     "at",
+     "location"
+    ],
+    "title": "TrackPoint"
+   },
+   "UserOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "phone": {
+      "type": "string",
+      "title": "Phone"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "role": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Role"
+     },
+     "language": {
+      "type": "string",
+      "title": "Language"
+     },
+     "fpoId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fpoid"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "phone",
+     "name",
+     "role",
+     "language",
+     "fpoId",
+     "status"
+    ],
+    "title": "UserOut"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   }
+  },
+  "securitySchemes": {
+   "HTTPBearer": {
+    "type": "http",
+    "scheme": "bearer"
+   }
+  }
+ }
+}

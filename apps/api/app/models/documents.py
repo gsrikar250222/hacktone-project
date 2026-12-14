@@ -23,7 +23,7 @@ CaseStatus = Literal["draft", "searching", "plan_ready", "accepted", "in_transit
 class User(TimestampedDocument):
     phone: E164
     name: str | None = Field(default=None, max_length=120)
-    role: Role
+    role: Role | None = None  # None until the user picks Farmer / Buyer on the role-select screen
     language: Literal["en", "te"] = "te"
     fpoId: PydanticObjectId | None = None
     status: Literal["active", "suspended"] = "active"
@@ -410,6 +410,41 @@ class OtpSession(TimestampedDocument):
         ]
 
 
+# ── auth_sessions (refresh-token rotation) ────────────────────────────────
+class AuthSession(TimestampedDocument):
+    """One row per refresh token. Rotation: each refresh revokes the old row and creates a new one in
+    the same family. Re-using a revoked token revokes the whole family (token theft detection)."""
+
+    userId: PydanticObjectId
+    familyId: str
+    tokenHash: str
+    client: Literal["web", "mobile"]
+    expiresAt: datetime
+    revokedAt: datetime | None = None
+    replacedBy: PydanticObjectId | None = None
+    ip: str | None = None
+    userAgent: str | None = Field(default=None, max_length=300)
+
+    class Settings(TimestampedDocument.Settings):
+        name = "auth_sessions"
+        indexes = [
+            IndexModel([("tokenHash", ASCENDING)], unique=True, name="token_unique"),
+            IndexModel([("familyId", ASCENDING)], name="family"),
+            IndexModel([("expiresAt", ASCENDING)], expireAfterSeconds=0, name="ttl_expiresAt"),
+        ]
+
+
+# ── rate_limits (fixed windows, auto-expire) ──────────────────────────────
+class RateLimit(Document):
+    id: str  # type: ignore[assignment]  # "<bucket>:<key>:<window>"
+    hits: int = 0
+    expiresAt: datetime
+
+    class Settings:
+        name = "rate_limits"
+        indexes = [IndexModel([("expiresAt", ASCENDING)], expireAfterSeconds=0, name="ttl_expiresAt")]
+
+
 # ── counters (atomic case numbers HR-xxxx) ────────────────────────────────
 class Counter(Document):
     id: str  # type: ignore[assignment]
@@ -421,5 +456,5 @@ class Counter(Document):
 
 ALL_DOCUMENTS: list[type[Document]] = [
     User, Farmer, Buyer, BuyerOffer, Fpo, RescueCase, RescuePlan, Shipment, Payment, Transporter,
-    MandiPrice, Notification, AuditLog, OtpSession, Counter,
+    MandiPrice, Notification, AuditLog, OtpSession, AuthSession, RateLimit, Counter,
 ]

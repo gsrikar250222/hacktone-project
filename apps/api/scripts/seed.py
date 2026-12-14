@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import sys
 from datetime import timedelta
 from pathlib import Path
@@ -120,6 +121,11 @@ async def seed() -> dict:
         cases.append(case)
     fpo.memberCount = len(cases)
     await fpo.save()
+    # Optional: make a real phone number the demo FPO's admin so the dashboard can be used live.
+    admin_phone = os.environ.get("SEED_FPO_ADMIN_PHONE")
+    if admin_phone:
+        await User.find(User.phone == admin_phone).delete()
+        await User(phone=admin_phone, name="FPO Admin", role="fpo_admin", fpoId=fpo.id, isDemo=True).insert()
     # Keep new case numbers after the demo ones.
     await Counter.get_pymongo_collection().update_one(
         {"_id": "caseNo"}, {"$max": {"seq": max_no - 1000}}, upsert=True)

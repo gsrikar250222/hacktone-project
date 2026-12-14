@@ -1,0 +1,44 @@
+import re
+
+import httpx
+
+from app.integrations.sms import MemorySms, set_sms
+from app.main import create_app
+
+DEMO_FPO_LOC = {"lat": 13.55, "lng": 78.50}
+
+
+class Api:
+    """Test client that logs in through the real OTP flow."""
+
+    def __init__(self):
+        self.sms = MemorySms()
+        set_sms(self.sms)
+        self.app = create_app(with_lifespan=False)
+
+    def client(self, **kw) -> httpx.AsyncClient:
+        return httpx.AsyncClient(transport=httpx.ASGITransport(app=self.app, client=("10.0.0.1", 1234)),
+                                 base_url="https://t", **kw)
+
+    def last_code(self, phone: str) -> str:
+        text = [t for p, t in self.sms.sent if p == phone][-1]
+        return re.search(r"\d{6}", text).group(0)
+
+    async def login(self, c: httpx.AsyncClient, phone: str, mobile: bool = False) -> dict:
+        r = await c.post("/api/v1/auth/otp/request", json={"phone": phone, "language": "en"})
+        assert r.status_code == 200, r.text
+        headers = {"X-Client": "mobile"} if mobile else {}
+        r = await c.post("/api/v1/auth/otp/verify", json={"phone": phone, "code": self.last_code(phone)},
+                         headers=headers)
+        assert r.status_code == 200, r.text
+        body = r.json()
+        c.headers["Authorization"] = f"Bearer {body['accessToken']}"
+        return body
+
+    async def farmer(self, c, phone: str, fpo_id: str | None = None, **over) -> dict:
+        await self.login(c, phone)
+        r = await c.post("/api/v1/me/onboarding/farmer", json={
+            "name": "Test Farmer", "village": "Madanapalle", "district": "Annamayya", "location": DEMO_FPO_LOC,
+            "crops": ["Tomato"], "fpoId": fpo_id, "upiId": "testfarmer@okaxis", **over})
+        assert r.status_code == 200, r.text
+        return r.json()

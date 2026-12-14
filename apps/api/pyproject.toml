@@ -11,6 +11,7 @@ dependencies = [
   "pydantic>=2.9",
   "pydantic-settings>=2.6",
   "ortools>=9.12",
+  "pyjwt>=2.9",
 ]
 
 [dependency-groups]
@@ -37,4 +38,4 @@ package = false
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "ASYNC"]
-ignore = ["B008"]  # FastAPI Depends()/Query() defaults
+ignore = ["B008", "E501"]  # FastAPI Depends()/Query() defaults; line length left to the formatter
