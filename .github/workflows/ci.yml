@@ -13,6 +13,7 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run lint
+      - run: npm test -w @harvest/web
       - run: npm run check -w @harvest/shared   # generated API types are up to date
       - run: npm run build   # same command Render runs
 
@@ -49,3 +50,27 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npx expo export --platform web --output-dir /tmp/mobile-web
+
+  e2e:
+    runs-on: ubuntu-latest
+    needs: [web, api, mobile]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: astral-sh/setup-uv@v6
+      - name: MongoDB replica set (change streams)
+        run: |
+          docker run -d --name mongo -p 27017:27017 mongo:8 --replSet rs0
+          for i in $(seq 30); do docker exec mongo mongosh --quiet --eval 'rs.initiate()' && break; sleep 2; done
+      - run: npm ci
+      - run: npm ci
+        working-directory: apps/mobile
+      - run: uv sync --frozen
+        working-directory: apps/api
+      - run: npm ci && npx playwright install --with-deps chromium
+        working-directory: e2e
+      - run: ./run.sh
+        working-directory: e2e
+      - if: failure()
+        run: tail -n 100 /tmp/e2e-api.log /tmp/e2e-web.log || true

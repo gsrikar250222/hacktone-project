@@ -73,6 +73,12 @@ class Settings(BaseSettings):
     grading_provider: str = "none"  # none | anthropic
     grading_model: str = "claude-opus-5-5"
 
+    # Observability
+    sentry_dsn: str | None = None
+    log_json: bool = False  # true on Render: one JSON object per line
+    log_level: str = "INFO"
+    release: str = "dev"
+
     # Road distance
     routing_provider: str = "haversine"  # haversine | osrm | ors
     osrm_url: str = "https://router.project-osrm.org"
@@ -84,6 +90,8 @@ class Settings(BaseSettings):
                 raise RuntimeError("Set JWT_SECRET and OTP_PEPPER in production")
             if self.otp_dev_echo or self.sms_provider == "console":
                 raise RuntimeError("OTP_DEV_ECHO / console SMS are not allowed in production")
+            if "*" in self.cors_origins:
+                raise RuntimeError("CORS_ORIGINS must list exact origins in production")
             if self.storage_backend == "memory":
                 raise RuntimeError("STORAGE_BACKEND=memory is for tests only")
 

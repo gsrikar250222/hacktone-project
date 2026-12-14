@@ -1,33 +1,74 @@
 # Harvest Rescue AI
 
-SOS platform for farmers whose produce sale has failed. The DARE engine (Dynamic Agricultural
-Recovery Engine) splits a stuck lot across verified buyers to maximise the farmer's **net** income
-after transport and handling, and re-plans automatically when a buyer cancels.
+SOS platform for farmers whose produce sale has failed. A farmer reports the lot by voice and photo. The
+DARE engine (Dynamic Agricultural Recovery Engine) then splits the lot across verified buyers to get the
+farmer the most **net** income after transport and handling. It compares that against dumping at the
+local mandi, and re-plans within seconds when a buyer cancels.
 
 Live site: https://harvest-rescue-ai.onrender.com
 
+**Ground rule:** the app never invents buyers, prices, capacity or availability. Every plan stores a snapshot of
+the offers, mandi price, distances and cost settings it used. When nothing beats the mandi, it says
+"No feasible recovery plan".
+
 ## Monorepo layout
 ```
-apps/web         React 19 + Vite website, live demo, FPO dashboard (deployed to Render static site)
-apps/api         Python FastAPI + Beanie (MongoDB) API and DARE engine        (Phase 2)
-apps/mobile      Expo (React Native + TypeScript) farmer & buyer app          (Phase 4)
-packages/shared  TypeScript types generated from the API's OpenAPI schema     (Phase 3)
+apps/web         React 19 + Vite: website, live demo, FPO dashboard and FPO tools (Render static site)
+apps/api         Python FastAPI + Beanie (MongoDB): REST + WebSocket API, DARE engine, worker
+apps/mobile      Expo (React Native + TypeScript): farmer and buyer app, English + Telugu, offline-first
+packages/shared  TypeScript types generated from the API's OpenAPI schema
+e2e              Playwright end-to-end checks (two-phone rescue flow, FPO web)
 ```
+npm workspaces cover `apps/web` and `packages/*`. `apps/mobile` and `e2e` install on their own, and
+`apps/api` is Python (managed with uv).
 
-npm workspaces cover `apps/web` and `packages/*`. `apps/mobile` installs on its own so the
-web deploy stays small; `apps/api` is Python.
-
-## Web: run locally
+## Run everything locally
 ```bash
-npm install
-npm run dev            # http://localhost:5173
-npm run build          # production build into ./dist (what Render serves)
-npm run videos         # Runway marketing clips (needs apps/web/.env, see apps/web/README.md)
+# 1. MongoDB 8 as a one-node replica set (change streams power realtime across API instances)
+docker run -d --name mongo -p 27017:27017 mongo:8 --replSet rs0
+docker exec mongo mongosh --quiet --eval 'rs.initiate()'
+
+# 2. API on :8000
+cd apps/api && cp .env.example .env      # dev defaults work with no keys
+uv sync
+uv run python -m scripts.setup_db         # collections, validators, indexes
+uv run python -m scripts.seed             # demo FPO, buyers, mandi prices, cases (all isDemo)
+uv run uvicorn app.main:app --reload
+
+# 3. Web on :5173 (talks to the API when VITE_API_URL is set)
+cd apps/web && echo 'VITE_API_URL=http://localhost:8000' > .env.local && npm install && npm run dev
+
+# 4. Mobile (Expo Go, or `npm run web` in a browser)
+cd apps/mobile && npm install && EXPO_PUBLIC_API_URL=http://<your LAN IP>:8000 npx expo start
 ```
+With `OTP_DEV_ECHO=true` (dev only), the login code comes back in the API response and the apps fill it in.
+Set `SEED_FPO_ADMIN_PHONE` before seeding to make your own number the demo FPO's admin.
+
+## Environment
+- API: `apps/api/.env.example` lists every variable: MongoDB, auth secrets, SMS/WhatsApp, data.gov.in,
+  S3 storage, speech-to-text, photo grading, routing, Sentry. Every provider is off by default and has a mock.
+- Web: `VITE_API_URL`. Without it the site runs the self-contained demo.
+- Mobile: `EXPO_PUBLIC_API_URL`. EAS build profiles are in `apps/mobile/eas.json`.
+
+Secrets live only in a local `.env` or in Render env vars, never in git.
+
+## Tests
+```bash
+npm run lint && npm test -w @harvest/web               # web lint + Vitest
+npm run check -w @harvest/shared                       # shared types match the API
+cd apps/api && uv run ruff check . && uv run pytest    # API: engine parity, DB, auth, realtime, integrations
+cd apps/mobile && npx tsc --noEmit
+cd e2e && npm install && ./run.sh                      # end to end (see e2e/README.md)
+```
+CI (`.github/workflows/ci.yml`) runs all of these on every pull request, including the Docker build.
 
 ## Deploy
-Render static site `harvest-rescue-ai` auto-deploys `main` with build command
-`npm ci && npm run build` and publish directory `dist`. The root `build` script builds
-`apps/web` straight into `./dist`, so those settings are unchanged by the monorepo move.
+- **Live site today:** `render.yaml` is the Render static site `harvest-rescue-ai`. It auto-deploys `main`
+  with `npm ci && npm run build`, publishing `dist`. Merging never creates new paid services.
+- **Full stack:** `render.production.yaml` is a Blueprint for the API (Docker), the background worker
+  (nightly AGMARKNET price sync) and the web site. In Render, go to New, then Blueprint, and use the path
+  `render.production.yaml`. Fill in the `sync: false` values (Atlas connection string, provider keys), run
+  `python -m scripts.setup_db` once from the API shell, then set the web's `VITE_API_URL`.
 
-See `apps/web/README.md` for the web app's pages and media pipeline.
+More detail: `apps/api/README.md` (API, data model, integrations), `apps/mobile/README.md`,
+`apps/web/README.md`, `docs/architecture.md`.

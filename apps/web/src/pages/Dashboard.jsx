@@ -80,12 +80,15 @@ function LiveDashboard({ user }) {
     <DashboardView
       title={data.fpoName || 'All FPOs'} badge={err ? 'Offline · showing last data' : 'Live'} offline={Boolean(err)}
       actions={<>
+        <Link to="/fpo/buyers" className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold shadow-sm">Buyers</Link>
+        <Link to="/fpo/analytics" className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold shadow-sm">Analytics</Link>
+        <Link to="/fpo/settings" className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold shadow-sm">Settings</Link>
         <a href={`${API_URL}/api/v1/fpo/reports.csv`} onClick={(e) => { e.preventDefault(); downloadCsv() }} className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold shadow-sm"><Download size={14} /> CSV</a>
         <button onClick={() => auth.logout()} className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold shadow-sm"><LogOut size={14} /> {user.name || user.phone}</button>
       </>}
       kpis={{ net: data.kpis.netPaidToFarmers, extra: data.kpis.extraVsMandi, kg: data.kpis.kgRescued, buyers: data.kpis.activeBuyers }}
       weekly={data.weekly}
-      rows={cases.items.map((c) => ({ id: c.caseNo, farmer: c.farmerName || '—', village: c.village, crop: c.crop, kg: c.qtyKg,
+      rows={cases.items.map((c) => ({ id: c.caseNo, href: `/fpo/cases/${c.id}`, farmer: c.farmerName || '—', village: c.village, crop: c.crop, kg: c.qtyKg,
         reason: REASON_LABEL[c.reason], status: STATUS_LABEL[c.status] || c.status, demo: c.isDemo,
         net: ['accepted', 'in_transit', 'rescued'].includes(c.status) ? c.activePlan?.net : 0,
         extra: c.activePlan ? c.activePlan.extra : 0 }))}
@@ -201,7 +204,7 @@ function DashboardView({ title, badge, demo, offline, actions, kpis: k, weekly, 
                   {rows.length === 0 && <tr><td colSpan={7} className="px-5 py-10 text-center text-stone-400">No rescue cases yet.</td></tr>}
                   {rows.map((c, i) => (
                     <motion.tr key={c.id} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.04 }} className="border-t border-stone-100">
-                      <td className="px-5 py-3 font-mono text-xs">{c.id}{c.demo && <span className="ml-1 rounded bg-stone-100 px-1 text-[10px] text-stone-500">demo</span>}</td>
+                      <td className="px-5 py-3 font-mono text-xs">{c.href ? <Link to={c.href} className="text-leaf-700 underline">{c.id}</Link> : c.id}{c.demo && <span className="ml-1 rounded bg-stone-100 px-1 text-[10px] text-stone-500">demo</span>}</td>
                       <td className="px-5 py-3"><div className="font-semibold">{c.farmer}</div><div className="text-xs text-stone-500">{c.village}</div></td>
                       <td className="px-5 py-3">{c.crop}</td>
                       <td className="px-5 py-3">{c.kg.toLocaleString('en-IN')} kg</td>

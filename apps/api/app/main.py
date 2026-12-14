@@ -8,7 +8,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import db as dbmod
-from . import realtime
+from . import observability, realtime
 from .config import get_settings
 from .errors import plan_error_handler
 from .routers import auth, buyer, cases, fpo, me, notifications, public, uploads
@@ -36,11 +36,14 @@ async def lifespan(_: FastAPI):
 
 def create_app(*, with_lifespan: bool = True) -> FastAPI:
     s = get_settings()
+    observability.setup_logging(s.log_json, s.log_level)
+    observability.setup_sentry(s.sentry_dsn, s.env, s.release)
     app = FastAPI(title="Harvest Rescue AI API", version="0.2.0", lifespan=lifespan if with_lifespan else None,
                   docs_url="/docs", openapi_url="/openapi.json")
     app.add_middleware(CORSMiddleware, allow_origins=s.cors_origins, allow_credentials=True,
                        allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
-                       allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Client"])
+                       allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Client", "X-Request-ID"],
+                       expose_headers=["X-Request-ID"])
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
@@ -49,9 +52,10 @@ def create_app(*, with_lifespan: bool = True) -> FastAPI:
             response.headers.setdefault(k, v)
         return response
 
+    observability.install(app)
     app.add_exception_handler(PlanError, plan_error_handler)
-    for r in (public.router, auth.router, me.router, cases.router, buyer.router, notifications.router, fpo.router, uploads.router,
-              realtime.router):
+    for r in (public.router, auth.router, me.router, cases.router, buyer.router, notifications.router, fpo.router,
+              uploads.router, realtime.router):
         app.include_router(r)
     return app
 
