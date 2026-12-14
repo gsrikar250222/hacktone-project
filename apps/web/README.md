@@ -36,19 +36,23 @@ src/pages/*         Landing, FarmerApp, BuyerApp, Dashboard, Demo
 React 19 · Vite · Tailwind CSS · Framer Motion (animations) · Recharts (charts) ·
 lucide-react (icons) · canvas-confetti · react-router.
 
-## Realistic videos with Runway
-The hero and the "On the ground" section play real-camera-style clips from `public/media/`.
-Until a clip exists, the animated illustration is shown, so the site always works.
+## Realistic videos (Higgsfield or Runway)
+The hero and the "On the ground" grid play realistic clips from `public/media/`. Until a clip exists the
+animated illustration is shown, so the site always works.
 
-1. Create a project and add credits at https://dev.runwayml.com
-2. Create an API key there, copy `.env.example` to `.env` and paste the key (`.env` is git-ignored — never commit it)
-3. `npm run videos` (all 5 clips) or `npm run videos -- hero` (one clip)
-4. `git add public/media && git commit -m "Add videos" && git push` → Render redeploys automatically
+Slots: `hero` (aerial tomato fields, Madanapalle), `harvest` (hands picking tomatoes), `mandi` (crates at the market yard),
+`sorting` (cooperative packhouse grading), `produce` (slow-motion vegetables). The prompts live in `scripts/generate-videos.mjs`.
 
-Clips: `hero.mp4` (aerial tomato fields at sunrise), `harvest.mp4` (hands picking tomatoes), `mandi.mp4` (loading crates at market),
-`sorting.mp4` (processing conveyor), `produce.mp4` (slow-motion vegetables). Prompts live in `scripts/generate-videos.mjs`.
-Default model is `veo3.1` at 1920×1080, 8 s; change with `RUNWAY_MODEL`, `RUNWAY_RATIO`, `RUNWAY_DURATION` in `.env`.
-Each clip costs Runway credits; existing files are skipped.
+**Make the raw clips** (either way, save them to `apps/web/media-src/<slot>.mp4`, which is git-ignored):
+- Higgsfield: paste each prompt from `scripts/generate-videos.mjs`, 16:9, 1080p, ~8 s, then download into `media-src/`.
+- Runway: add credits at https://dev.runwayml.com, put `RUNWAYML_API_SECRET` in `.env` (git-ignored), then
+  `npm run videos` (all) or `npm run videos -- hero` (one). Defaults: `veo3.1`, 1920×1080, 8 s (`RUNWAY_MODEL`, `RUNWAY_RATIO`, `RUNWAY_DURATION`).
+
+**Make them web-ready:** `npm run videos:optimize` (needs ffmpeg). It writes a silent, faststart H.264 MP4
+(~2–5 MB) and a JPEG poster per slot to `public/media/`. Commit those and push; Render redeploys `main`.
+
+On the page, videos load only near the viewport, pause off-screen, and visitors with reduced motion or data saver
+see the still poster instead.
 
 ## What is simulated (swap for real in the backend)
 - Telugu speech → Web Speech API (`te-IN`) or Bhashini / Whisper

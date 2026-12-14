@@ -47,11 +47,12 @@ function Hero() {
   ]
   return (
     <section className="relative min-h-[100svh] overflow-hidden bg-soil-900 pb-24 pt-32 text-white sm:pt-40">
-      {/* Higgsfield slot: drop a 4K video at /public/media/hero.mp4 and pass src="/media/hero.mp4".
-          Until then the hand-built animated farm scene plays (vector, sharp at 4K). */}
+      {/* Realistic hero clip: /public/media/hero.mp4 (+ hero.jpg poster). Higgsfield or Runway, see apps/web/README.md.
+          Until it exists the hand-built animated farm scene plays (vector, sharp at 4K). */}
       <motion.div style={{ y: bgY }} className="absolute inset-0">
         <MediaSlot
           src="/media/hero.mp4"
+          eager
           overlay="bg-gradient-to-r from-soil-900/90 via-soil-900/50 to-soil-900/10"
           className="absolute inset-0"
           prompt="4K cinematic aerial dawn over tomato fields in Madanapalle, Andhra Pradesh; farmers loading red tomato crates into a small truck; golden hour light; slow drone push-in"

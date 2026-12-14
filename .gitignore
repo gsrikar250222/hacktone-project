@@ -34,3 +34,6 @@ __pycache__
 .pytest_cache
 .ruff_cache
 .uploads/
+
+# Raw AI video downloads (optimized copies live in apps/web/public/media)
+apps/web/media-src/
