@@ -854,7 +854,8 @@
         {
          "enum": [
           "greedy",
-          "ortools"
+          "ortools",
+          "cpsat"
          ],
          "type": "string"
         },
@@ -4311,6 +4312,48 @@
       "minimum": 0.0,
       "title": "Defaultpaymenttermsdays",
       "default": 2
+     },
+     "maxBaselineAgeHours": {
+      "type": "number",
+      "maximum": 336.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Maxbaselineagehours",
+      "default": 48
+     },
+     "loadHours": {
+      "type": "number",
+      "maximum": 24.0,
+      "minimum": 0.0,
+      "title": "Loadhours",
+      "default": 1.0
+     },
+     "mandiTravelHours": {
+      "type": "number",
+      "maximum": 48.0,
+      "minimum": 0.0,
+      "title": "Manditravelhours",
+      "default": 2.0
+     },
+     "transitLossBpPerHour": {
+      "type": "integer",
+      "maximum": 1000.0,
+      "minimum": 0.0,
+      "title": "Transitlossbpperhour",
+      "default": 0
+     },
+     "newBuyerReliabilityBp": {
+      "type": "integer",
+      "maximum": 10000.0,
+      "minimum": 1000.0,
+      "title": "Newbuyerreliabilitybp",
+      "default": 9000
+     },
+     "maxBuyerCancels30d": {
+      "type": "integer",
+      "maximum": 20.0,
+      "minimum": 1.0,
+      "title": "Maxbuyercancels30D",
+      "default": 2
      }
     },
     "type": "object",
@@ -6212,6 +6255,39 @@
      "handling": {
       "type": "number",
       "title": "Handling"
+     },
+     "grossPaise": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Grosspaise"
+     },
+     "transportPaise": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Transportpaise"
+     },
+     "handlingPaise": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Handlingpaise"
      }
     },
     "type": "object",
@@ -6308,6 +6384,50 @@
        }
       ],
       "title": "Truckcost"
+     },
+     "netPaise": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Netpaise"
+     },
+     "transportBasis": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "estimate",
+         "quoted"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Transportbasis"
+     },
+     "vehicles": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Vehicles"
+     },
+     "reliabilityBp": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reliabilitybp"
      }
     },
     "type": "object",
@@ -6478,7 +6598,8 @@
       "type": "string",
       "enum": [
        "greedy",
-       "ortools"
+       "ortools",
+       "cpsat"
       ],
       "title": "Solver",
       "default": "greedy"

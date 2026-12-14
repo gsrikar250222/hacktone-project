@@ -131,7 +131,7 @@ async def correct_grade(case_id: PydanticObjectId, body: GradeIn, request: Reque
 
 
 @router.post("/cases/{case_id}/plan", response_model=PlanOut, status_code=201)
-async def make_plan(case_id: PydanticObjectId, request: Request, solver: Literal["greedy", "ortools"] | None = None,
+async def make_plan(case_id: PydanticObjectId, request: Request, solver: Literal["greedy", "ortools", "cpsat"] | None = None,
                     user: User = Depends(require_roles("farmer", "fpo_admin", "fpo_staff", "super_admin"))):
     case = await load_case_for(user, case_id)
     if case.status in ("in_transit", "rescued", "cancelled"):

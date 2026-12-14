@@ -126,7 +126,7 @@ async def test_road_distances_are_used_and_recorded(db):
         await _farmer(api, c)
         case = (await c.post("/api/v1/cases", json={**CASE, "grade": {"A": 50, "B": 30, "C": 20}})).json()
         plan = (await c.post(f"/api/v1/cases/{case['id']}/plan")).json()
-        assert plan["net"] == 7656 and plan["inputsSnapshot"]["distanceMethod"].startswith("haversine")
+        assert plan["net"] == 7836 and plan["inputsSnapshot"]["distanceMethod"].startswith("haversine")
         set_router(FakeRouter([2000.0] * 20))  # every buyer 2000 km by road → nobody reachable in time
         plan2 = (await c.post(f"/api/v1/cases/{case['id']}/plan")).json()
         assert plan2["inputsSnapshot"]["distanceMethod"] == "fake road distance"

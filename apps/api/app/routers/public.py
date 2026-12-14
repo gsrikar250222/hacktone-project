@@ -63,7 +63,7 @@ class PreviewRequest(BaseModel):
     lot: Lot
     buyers: list[EngineBuyer] = Field(max_length=200)
     baselinePrice: float = Field(default=3, ge=0)
-    solver: Literal["greedy", "ortools"] = "greedy"
+    solver: Literal["greedy", "ortools", "cpsat"] = "greedy"
 
 
 @router.post("/api/v1/engine/preview", tags=["engine"])

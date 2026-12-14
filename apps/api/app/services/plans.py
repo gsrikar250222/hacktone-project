@@ -87,8 +87,16 @@ async def gather_candidates(case: RescueCase, now=None):
         BuyerOffer.validFrom <= now,
     ).to_list()
     # Tenant isolation: only buyers this lot's FPO has verified. Another FPO's verification counts for nothing.
-    verified_ids = await verified_buyer_ids(case.fpoId)
-    offers = [o for o in offers if o.buyerId in verified_ids]
+    links = {lk.buyerId: lk for lk in await OrgBuyerLink.find(OrgBuyerLink.fpoId == case.fpoId,
+                                                                 OrgBuyerLink.status == "verified").to_list()} \
+        if case.fpoId else {}
+    offers = [o for o in offers if o.buyerId in links]
+    settings = await cost_settings_for(case)
+    # Track record: buyer cancellations (any lot) in the last 30 days → hard exclusion at the FPO's limit.
+    recent_cancels: dict = {}
+    async for s in Shipment.find({"buyerId": {"$in": [o.buyerId for o in offers]}, "status": "cancelled",
+                                  "cancelReason": {"$regex": "^buyer:"}, "updatedAt": {"$gte": now - timedelta(days=30)}}):
+        recent_cancels[s.buyerId] = recent_cancels.get(s.buyerId, 0) + 1
     buyer_ids = list({o.buyerId for o in offers})
     buyers = {b.id: b for b in await Buyer.find({"_id": {"$in": buyer_ids}}).to_list()}
 
@@ -109,18 +117,50 @@ async def gather_candidates(case: RescueCase, now=None):
         if cap <= 0 and b.id not in cancelled:
             continue
         prices = {g: v for g, v in o.pricesPerKg.model_dump().items() if v is not None}
+        hrs = lambda t: None if t is None else round((t - now).total_seconds() / 3600, 3)  # noqa: E731
+        link = links.get(b.id)
+        excluded = None
+        if recent_cancels.get(b.id, 0) >= settings.maxBuyerCancels30d:
+            excluded = f"{recent_cancels[b.id]} cancellations in 30 days"
         candidates.append({
             "id": str(o.id), "buyerId": str(b.id), "offerId": str(o.id), "name": b.businessName,
             "type": b.type, "location": b.location.latlng(), "prices": prices, "capacityKg": cap,
             "receiveHours": b.receiveHours, "status": "cancelled" if b.id in cancelled else "confirmed",
+            "minKg": o.minKg or 0, "windowStartH": hrs(o.deliveryWindowStart), "windowEndH": hrs(o.deliveryWindowEnd),
+            "expiresH": hrs(o.validUntil), "excluded": excluded,
+            "reliabilityBp": (link.reliabilityBp if link and link.reliabilityBp else settings.newBuyerReliabilityBp),
         })
         snapshot.append({
             "offerId": str(o.id), "buyerId": str(b.id), "buyerName": b.businessName, "pricesPerKg": prices,
             "remainingKg": o.remainingKg, "heldByThisCaseKg": held.get(o.id, 0),
             "validUntil": o.validUntil.isoformat(), "offerUpdatedAt": o.updatedAt.isoformat(),
-            "buyerLocation": b.location.latlng(), "receiveHours": b.receiveHours,
+            "buyerLocation": b.location.latlng(), "receiveHours": b.receiveHours, "minKg": o.minKg,
+            "deliveryWindowStart": o.deliveryWindowStart.isoformat() if o.deliveryWindowStart else None,
+            "deliveryWindowEnd": o.deliveryWindowEnd.isoformat() if o.deliveryWindowEnd else None,
+            "paymentTermsDays": o.paymentTermsDays, "reliabilityBp": candidates[-1]["reliabilityBp"] if candidates else None,
+            "excluded": candidates[-1]["excluded"] if candidates else None,
         })
     return candidates, snapshot
+
+
+async def refresh_baseline(case: RescueCase, settings: CostSettings) -> None:
+    """Re-read the mandi baseline at planning time and refuse a stale one: a 3-week-old price would make the
+    "extra vs mandi" comparison false. Demo cases keep their seeded baseline."""
+    from .prices import baseline_for
+    value, source = await baseline_for(case.crop, settings)
+    if value is None:
+        if case.baselinePricePerKg is None or not case.isDemo:
+            raise PlanError("baseline_missing", f"No {case.crop} price stored for {settings.baselineMarket}; sync prices", 409)
+        return
+    from datetime import datetime
+    age_h = (utcnow() - datetime.fromisoformat(source["date"])).total_seconds() / 3600
+    if age_h > settings.maxBaselineAgeHours:
+        raise PlanError("baseline_stale", f"Latest {settings.baselineMarket} price is {age_h / 24:.1f} days old "
+                                          f"(limit {settings.maxBaselineAgeHours:g} h); sync prices before planning", 409)
+    if value != case.baselinePricePerKg or source != case.baselineSource:
+        case.baselinePricePerKg, case.baselineSource = value, {**source, "ageHours": round(age_h, 1)}
+        await RescueCase.get_pymongo_collection().update_one(
+            {"_id": case.id}, {"$set": {"baselinePricePerKg": value, "baselineSource": case.baselineSource}})
 
 
 async def verified_buyer_ids(fpo_id: PydanticObjectId | None) -> set[PydanticObjectId]:
@@ -164,17 +204,19 @@ def _method_label(methods: dict, road_factor: float) -> str:
     return " + ".join(f"haversine x{road_factor}" if m == "haversine" else f"{m} road distance" for m in used)
 
 
-async def build_plan(case: RescueCase, trigger: Trigger = "initial", solver: str = "greedy") -> RescuePlan:
+async def build_plan(case: RescueCase, trigger: Trigger = "initial", solver: str | None = None) -> RescuePlan:
     plan = await compute_plan(case, trigger, solver)
     return await save_plan(case, plan)
 
 
-async def compute_plan(case: RescueCase, trigger: Trigger = "initial", solver: str = "greedy") -> RescuePlan:
+async def compute_plan(case: RescueCase, trigger: Trigger = "initial", solver: str | None = None) -> RescuePlan:
     """Run DARE on the current database state without saving (version is filled in by save_plan)."""
+    if solver is None:
+        from ..config import get_settings
+        solver = get_settings().default_solver
     await check_can_plan(case)
     settings = await cost_settings_for(case)
-    if case.baselinePricePerKg is None:
-        raise PlanError("baseline_missing", "No mandi price stored for the baseline market", 409)
+    await refresh_baseline(case, settings)
     split = _grade_split(case)
     qty = await quantities.residual(case)
     if qty["residualKg"] <= 0:
@@ -189,27 +231,44 @@ async def compute_plan(case: RescueCase, trigger: Trigger = "initial", solver: s
     trucks = engine.TruckParams(vehicleCapacityKg=settings.vehicleCapacityKg,
                                 truckFixedCost=settings.truckFixedCost)
     distances, methods = await road_distances(lot["location"], candidates, costs)
+    extra = {}
+    if solver == "cpsat":
+        from .transport import quotes_for
+        quotes = await quotes_for(case, candidates, distances, settings)
+        extra = {"quotes": quotes, "load_hours": settings.loadHours, "mandi_hours": settings.mandiTravelHours,
+                 "loss_bp_per_hour": settings.transitLossBpPerHour}
     result = engine.solve(lot, candidates, case.baselinePricePerKg, costs, solver=solver, trucks=trucks,
-                          km_of=lambda b: distances[b["offerId"]])
+                          km_of=lambda b: distances[b["offerId"]], **extra)
+    if solver == "cpsat" and result["lines"] and not result["validation"]["ok"]:
+        import logging
+        logging.getLogger("harvest.plans").error("plan failed validation: %s", result["validation"])
+        raise PlanError("plan_invalid", "The plan failed independent validation and was not shown", 500)
     return RescuePlan(
         caseId=case.id, version=1, trigger=trigger, solver=result.get("solver", "greedy"),
         inputsSnapshot={
             "computedAt": utcnow().isoformat(), "lot": lot, "costSettings": settings.model_dump(),
             "baselinePricePerKg": case.baselinePricePerKg, "baselineSource": case.baselineSource,
             "offers": offers_snapshot, "distancesKm": distances, "quantities": qty,
+            "transportQuotes": extra.get("quotes", []),
             "distanceMethod": _method_label(methods, settings.roadFactor), "distanceMethods": methods,
         },
         lines=[PlanLine(
             buyerId=PydanticObjectId(ln["buyer"]["buyerId"]), offerId=PydanticObjectId(ln["buyer"]["offerId"]),
             buyerName=ln["buyer"]["name"], buyerType=ln["buyer"]["type"], km=ln["km"], travelH=ln["travelH"],
             items=[PlanItem(**i) for i in ln["items"]], kg=ln["kg"], gross=ln["gross"], costs=ln["costs"],
-            net=ln["net"], trucks=ln.get("trucks"), truckCost=ln.get("truckCost"),
+            net=ln["net"], trucks=ln.get("trucks"), truckCost=ln.get("truckCost"), netPaise=ln.get("netPaise"),
+            transportBasis=ln.get("transportBasis"), vehicles=ln.get("vehicles", []),
+            reliabilityBp=ln.get("reliabilityBp"),
         ) for ln in result["lines"]],
         rejected=[RejectedBuyer(buyerId=PydanticObjectId(r["buyer"]["buyerId"]), buyerName=r["buyer"]["name"],
                                 reason=r["reason"]) for r in result["rejected"]],
         unallocatedKg=result["unallocated"], gross=result["gross"], costs=result["costs"], net=result["net"],
         baseline=result["baseline"], extra=result["extra"], upliftPct=result["upliftPct"],
         feasible=result["feasible"], isDemo=case.isDemo,
+        mandiKg=result.get("mandiKg", 0), mandiValue=result.get("mandiValue", 0), netPaise=result.get("netPaise"),
+        expectedNetPaise=result.get("expectedNetPaise"), baselinePaise=result.get("baselinePaise"),
+        transportBasis=result.get("transportBasis"), validation=result.get("validation"),
+        solverStats=result.get("solverStats"),
     )
 
 
@@ -328,7 +387,7 @@ async def _release(s: Shipment, reason: str, session=None) -> bool:
     return True
 
 
-async def buyer_cancel(shipment: Shipment, reason: str, solver: str = "greedy") -> tuple[RescuePlan, bool]:
+async def buyer_cancel(shipment: Shipment, reason: str, solver: str | None = None) -> tuple[RescuePlan, bool]:
     """Buyer cancels a load that is not yet picked up → release capacity once → re-plan only the residual.
 
     Safe under retries and concurrency: the release is conditional on status "assigned", so a second

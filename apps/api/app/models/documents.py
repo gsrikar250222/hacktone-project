@@ -152,6 +152,14 @@ class CostSettings(BaseModel):
     # payment and legal structure is decided (see docs/pilot-review.md, "Needs professional verification").
     commissionBpOnUplift: int = Field(default=0, ge=0, le=2000)
     defaultPaymentTermsDays: int = Field(default=2, ge=0, le=90)
+    # Planner inputs (CP-SAT): refuse mandi baselines older than this, time to load, time to reach the
+    # local mandi, expected transit loss, haircut for buyers without a track record, exclusion rule.
+    maxBaselineAgeHours: float = Field(default=48, gt=0, le=24 * 14)
+    loadHours: float = Field(default=1.0, ge=0, le=24)
+    mandiTravelHours: float = Field(default=2.0, ge=0, le=48)
+    transitLossBpPerHour: int = Field(default=0, ge=0, le=1000)
+    newBuyerReliabilityBp: int = Field(default=9000, ge=1000, le=10000)
+    maxBuyerCancels30d: int = Field(default=2, ge=1, le=20)
 
 
 class Fpo(TimestampedDocument):
@@ -232,6 +240,9 @@ class PlanItem(BaseModel):
     gross: float
     transport: float
     handling: float
+    grossPaise: int | None = None
+    transportPaise: int | None = None
+    handlingPaise: int | None = None
 
 
 class PlanLine(BaseModel):
@@ -248,6 +259,10 @@ class PlanLine(BaseModel):
     net: float
     trucks: int | None = None
     truckCost: float | None = None
+    netPaise: int | None = None
+    transportBasis: Literal["estimate", "quoted"] | None = None
+    vehicles: list[str] = Field(default_factory=list)
+    reliabilityBp: int | None = None
 
 
 class RejectedBuyer(BaseModel):
@@ -259,8 +274,8 @@ class RejectedBuyer(BaseModel):
 class RescuePlan(TimestampedDocument):
     caseId: PydanticObjectId
     version: int = Field(ge=1)
-    trigger: Literal["initial", "buyer_cancelled", "new_offer", "manual"]
-    solver: Literal["greedy", "ortools"]
+    trigger: Literal["initial", "buyer_cancelled", "new_offer", "manual", "allocation_lapsed", "quantity_changed"]
+    solver: Literal["greedy", "ortools", "cpsat"]
     inputsSnapshot: dict[str, Any]  # lot, every offer used, distances, cost settings, baseline — traceability
     lines: list[PlanLine]
     rejected: list[RejectedBuyer]
@@ -272,6 +287,15 @@ class RescuePlan(TimestampedDocument):
     extra: float
     upliftPct: float
     feasible: bool
+    # CP-SAT plans: mandi fallback, exact paise totals, independent validation and solver statistics.
+    mandiKg: float = 0
+    mandiValue: float = 0
+    netPaise: int | None = None
+    expectedNetPaise: int | None = None
+    baselinePaise: int | None = None
+    transportBasis: Literal["estimate", "quoted", "mixed"] | None = None
+    validation: dict[str, Any] | None = None
+    solverStats: dict[str, Any] | None = None
     status: Literal["proposed", "accepted", "superseded"] = "proposed"
     acceptedAt: datetime | None = None
 
@@ -568,6 +592,9 @@ class OrgBuyerLink(TimestampedDocument):
     decidedAt: datetime | None = None
     evidence: str | None = Field(default=None, max_length=500)  # field visit, GSTIN/FSSAI check, trial order
     creditTermsDays: int | None = Field(default=None, ge=0, le=90)
+    # Reliability the planner applies to this buyer's prices (10000 = proven). None → the FPO default for
+    # new buyers. Set from the track record (loads completed, short-weighing, payment days).
+    reliabilityBp: int | None = Field(default=None, ge=1000, le=10000)
 
     class Settings(TimestampedDocument.Settings):
         name = "org_buyer_links"

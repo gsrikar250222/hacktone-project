@@ -20,7 +20,9 @@ async def test_seeded_plan_matches_demo(db):
     case = await _live_case()
     assert case.status == "plan_ready"
     plan = await RescuePlan.get(case.activePlanId)
-    assert (plan.version, plan.net, plan.baseline, plan.extra) == (1, 7656, 3000, 4656)
+    # CP-SAT (default) beats the greedy ₹7,656 on the demo lot: A→FreshMart, B→Namma, C→Sri Balaji
+    assert (plan.version, plan.net, plan.baseline, plan.extra) == (1, 7836, 3000, 4836)
+    assert plan.solver == "cpsat" and plan.validation["ok"] and plan.solverStats["status"] == "OPTIMAL"
     # traceability: baseline came from a stored mandi price, every offer is snapshotted
     snap = plan.inputsSnapshot
     assert snap["baselineSource"]["market"] == "Madanapalle"
@@ -50,7 +52,7 @@ async def test_buyer_cancel_creates_new_version_and_keeps_old(db):
     assert (v2.version, v2.trigger, v2.net) == (2, "buyer_cancelled", 7440)
     assert any(r.buyerName == "Namma HoReCa Supply" and r.reason == "Cancelled by buyer" for r in v2.rejected)
     old = await RescuePlan.get(plan1.id)
-    assert old.status == "accepted" and old.net == 7656  # history kept, never overwritten
+    assert old.status == "accepted" and old.net == 7836  # history kept, never overwritten
 
     _, new_ships = await svc.accept_plan(await _live_case(), 2)
     active = await Shipment.find(Shipment.caseId == case.id, {"status": "assigned"}).to_list()

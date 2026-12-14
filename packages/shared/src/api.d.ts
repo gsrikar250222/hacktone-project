@@ -1444,6 +1444,36 @@ export interface components {
              * @default 2
              */
             defaultPaymentTermsDays: number;
+            /**
+             * Maxbaselineagehours
+             * @default 48
+             */
+            maxBaselineAgeHours: number;
+            /**
+             * Loadhours
+             * @default 1
+             */
+            loadHours: number;
+            /**
+             * Manditravelhours
+             * @default 2
+             */
+            mandiTravelHours: number;
+            /**
+             * Transitlossbpperhour
+             * @default 0
+             */
+            transitLossBpPerHour: number;
+            /**
+             * Newbuyerreliabilitybp
+             * @default 9000
+             */
+            newBuyerReliabilityBp: number;
+            /**
+             * Maxbuyercancels30D
+             * @default 2
+             */
+            maxBuyerCancels30d: number;
         };
         /** DayPoint */
         DayPoint: {
@@ -2074,6 +2104,12 @@ export interface components {
             transport: number;
             /** Handling */
             handling: number;
+            /** Grosspaise */
+            grossPaise?: number | null;
+            /** Transportpaise */
+            transportPaise?: number | null;
+            /** Handlingpaise */
+            handlingPaise?: number | null;
         };
         /** PlanLine */
         PlanLine: {
@@ -2104,6 +2140,14 @@ export interface components {
             trucks?: number | null;
             /** Truckcost */
             truckCost?: number | null;
+            /** Netpaise */
+            netPaise?: number | null;
+            /** Transportbasis */
+            transportBasis?: ("estimate" | "quoted") | null;
+            /** Vehicles */
+            vehicles?: string[];
+            /** Reliabilitybp */
+            reliabilityBp?: number | null;
         };
         /** PlanOut */
         PlanOut: {
@@ -2176,7 +2220,7 @@ export interface components {
              * @default greedy
              * @enum {string}
              */
-            solver: "greedy" | "ortools";
+            solver: "greedy" | "ortools" | "cpsat";
         };
         /** @example 5eb7cf5a86d9755df3a6c593 */
         PydanticObjectId: string;
@@ -2944,7 +2988,7 @@ export interface operations {
     make_plan_api_v1_cases__case_id__plan_post: {
         parameters: {
             query?: {
-                solver?: ("greedy" | "ortools") | null;
+                solver?: ("greedy" | "ortools" | "cpsat") | null;
             };
             header?: never;
             path: {

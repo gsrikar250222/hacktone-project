@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     mongodb_uri: str = "mongodb://localhost:27017/?directConnection=true"
     mongodb_db: str = "harvest_rescue"
     cors_origins: list[str] = ["http://localhost:5173", "https://harvest-rescue-ai.onrender.com"]
-    default_solver: str = "greedy"  # greedy | ortools
+    default_solver: str = "cpsat"  # cpsat (default, validated) | ortools | greedy (explanation only)
 
     # Auth
     jwt_secret: str = Field(default="dev-only-change-me-dev-only-change-me", min_length=32)

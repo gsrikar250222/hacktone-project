@@ -121,7 +121,7 @@ async def test_farmer_flow_matches_demo_numbers(db, api):
         case = r.json()
         assert case["caseNo"] == "HR-1042" and case["baselinePricePerKg"] == 3
         plan = (await c.post(f"/api/v1/cases/{case['id']}/plan")).json()
-        assert (plan["version"], plan["net"], plan["baseline"]) == (1, 7656, 3000)
+        assert (plan["version"], plan["net"], plan["baseline"]) == (1, 7836, 3000)
         r = await c.post(f"/api/v1/cases/{case['id']}/plans/1/accept")
         assert r.status_code == 200 and len(r.json()["shipments"]) == 3
         again = await c.post(f"/api/v1/cases/{case['id']}/plans/1/accept")  # idempotent double tap
@@ -141,7 +141,7 @@ async def test_fpo_dashboard_endpoints(db, api):
         await u.save()
         ov = (await c.get("/api/v1/fpo/overview")).json()
         assert ov["fpoName"].startswith("Madanapalle") and ov["liveCase"]["caseNo"] == "HR-1041"
-        assert ov["liveCase"]["activePlan"]["net"] == 7656 and len(ov["weekly"]) == 7
+        assert ov["liveCase"]["activePlan"]["net"] == 7836 and len(ov["weekly"]) == 7
         page = (await c.get("/api/v1/fpo/cases", params={"q": "1041"})).json()
         assert page["total"] == 1
         buyers = (await c.get("/api/v1/fpo/buyers")).json()

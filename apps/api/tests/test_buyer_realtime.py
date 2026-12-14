@@ -66,7 +66,7 @@ async def test_cancel_replans_and_reaches_farmer_within_5s(db, api, events):
         assert (r.json()["newPlanVersion"], r.json()["newPlanNet"]) == (2, 7440)
         plan_events = [e for e in events if e[2] == "plan.updated" and e[3]["version"] == 2 and f"user:{farmer_user}" in e[1]]
         assert plan_events and plan_events[0][0] - t0 < 5.0
-        assert plan_events[0][3]["previous"]["net"] == 7656
+        assert plan_events[0][3]["previous"]["net"] == 7836
         assert any(e[2] == "buyer.cancelled" for e in events)
 
         detail = (await farmer.get(f"/api/v1/cases/{case['id']}")).json()
@@ -89,7 +89,7 @@ async def test_delivery_partial_rejection_and_payment(db, api, events):
         case, _ = await _farmer_case(api, farmer)
         await _login_as_buyer(api, fm, "FreshMart Retail", "+919811100003")
         load = (await fm.get("/api/v1/loads")).json()[0]
-        assert load["kg"] == 200
+        assert load["kg"] == 500  # CP-SAT: all 500 kg of grade A to FreshMart (greedy gave it 200)
         r = await fm.post(f"/api/v1/shipments/{load['id']}/deliver", json={"receivedKg": 150, "gradeOk": False, "note": "50 kg bruised"})
         assert r.json()["status"] == "delivered" and r.json()["deliveryProof"]["receivedKg"] == 150
         pays = (await fm.get("/api/v1/payments")).json()
