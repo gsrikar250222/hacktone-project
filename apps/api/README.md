@@ -74,7 +74,28 @@ Farmer: `POST/GET /api/v1/cases`, `GET /api/v1/cases/{id}`, `PATCH /api/v1/cases
 `POST /api/v1/cases/{id}/plan`, `POST /api/v1/cases/{id}/plans/{v}/accept`.
 FPO: `GET /api/v1/fpo/overview|cases|buyers|farmers|transporters|reports.csv`, `POST /api/v1/fpo/buyers/{id}`
 (verify/suspend), `GET/PUT /api/v1/fpo/settings`.
+Uploads: `POST /api/v1/uploads/voice|photo` (before a case exists; returns a signed upload token that
+`POST /api/v1/cases` takes back as `voiceToken` / `photoTokens`), `POST /api/v1/cases/{id}/voice|photos`,
+`PATCH /api/v1/cases/{id}/transcript`.
 Realtime: `WS /ws` (first message `{"type":"auth","token":...}`).
+
+## Integrations (`app/integrations`)
+Every provider sits behind a small interface with a no-network default and a test double, so the app runs
+with no keys at all. Keys go only in env vars (see `.env.example`).
+
+| What | Default | Real providers | Notes |
+|---|---|---|---|
+| Mandi prices | seed data | AGMARKNET on data.gov.in (`DATA_GOV_API_KEY`) | `python -m app.worker run` syncs nightly; `sync-prices` once. Bad rows are skipped, duplicates ignored, `source` + `ingestedAt` stored |
+| SMS | console (dev only) | MSG91, Twilio | OTP goes through MSG91's OTP API (DLT template) |
+| WhatsApp | off | Meta WhatsApp Cloud API | buyers get the `new_load` template |
+| Push | Expo push | — | no key needed |
+| Files | local disk | any S3-compatible bucket | private objects, signed URLs only; type, size and magic-byte checks |
+| Speech-to-text | off | Whisper-compatible endpoint, Bhashini ASR | the transcript is a suggestion; `transcriptSource` records provider and whether the farmer edited it |
+| Photo grading | off | Claude vision (`GRADING_PROVIDER=anthropic`, `ANTHROPIC_API_KEY`) | structured JSON output; model + confidence saved; a farmer correction keeps the model's own split in `aiGrade.suggested` |
+| Road distance | haversine × road factor | OSRM, OpenRouteService | any gap falls back to haversine; each plan records `distanceMethods` per offer |
+
+When a provider is down the request still works: no transcript, no AI grade, or a haversine distance.
+None of them can invent a price, a buyer or a distance that is not real.
 
 Shared TypeScript types: `npm run gen -w @harvest/shared` regenerates `packages/shared` from this API;
 a test fails if they are stale.
@@ -83,4 +104,5 @@ a test fails if they are stale.
 Web Service, runtime Docker, root directory `apps/api`, health check `/healthz`.
 Env vars: `MONGODB_URI` (Atlas connection string — only in Render), `MONGODB_DB`, `ENV`, `CORS_ORIGINS`,
 `JWT_SECRET` and `OTP_PEPPER` (long random strings), `SMS_PROVIDER`, `SUPER_ADMIN_PHONES` (JSON list).
-`SEED_FPO_ADMIN_PHONE` (seed only) makes that number the demo FPO's admin.
+`SEED_FPO_ADMIN_PHONE` (seed only) makes that number the demo FPO's admin. Provider keys from
+`.env.example` as needed. Background worker: same image, start command `python -m app.worker run`.

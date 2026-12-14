@@ -6,7 +6,7 @@ import { Pressable, View } from 'react-native'
 import NetInfo from '@react-native-community/netinfo'
 import { Steps } from '../../components/Steps'
 import { Button, Card, Chip, GradeBar, Screen, Txt, s } from '../../components/ui'
-import { ApiError, api } from '../../lib/api'
+import { ApiError, api, upload } from '../../lib/api'
 import { useI18n } from '../../lib/i18n'
 import { sosQueue } from '../../lib/offline'
 import { spoilageHours, useSos, type Grade, type SosDraft } from '../../lib/sos'
@@ -18,6 +18,7 @@ export default function Photo() {
   const { draft, set, reset } = useSos()
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
+  const [checking, setChecking] = useState(false)
   const hours = spoilageHours(draft.ripeness, draft.shade)
 
   const shoot = async (camera: boolean) => {
@@ -26,7 +27,17 @@ export default function Photo() {
       if (!perm.granted) return setMsg(t.cameraDenied)
     }
     const r = await (camera ? ImagePicker.launchCameraAsync : ImagePicker.launchImageLibraryAsync)({ mediaTypes: ['images'], quality: 0.6 })
-    if (!r.canceled) set({ photoUri: r.assets[0].uri })
+    if (r.canceled) return
+    const a = r.assets[0]
+    set({ photoUri: a.uri, photoToken: null, aiGrade: null })
+    setChecking(true); setMsg('')
+    try {
+      const type = a.mimeType && a.mimeType.startsWith('image/') ? a.mimeType : 'image/jpeg'
+      const res = await upload<{ token: string; grade: SosDraft['aiGrade'] }>('/api/v1/uploads/photo', a.uri, a.fileName || 'lot.jpg', type, { crop: draft.crop })
+      set({ photoToken: res.token, aiGrade: res.grade, ...(res.grade ? { grade: { A: res.grade.A, B: res.grade.B, C: res.grade.C } } : {}) })
+    } catch {
+      setMsg(t.uploadFailed)
+    } finally { setChecking(false) }
   }
 
   const bump = (g: keyof Grade, d: number) => {
@@ -42,6 +53,7 @@ export default function Photo() {
     const body = {
       crop: draft.crop, qtyKg: Number(draft.qtyKg), reason: draft.reason, lat: draft.lat, lng: draft.lng,
       ripeness: draft.ripeness, shade: draft.shade, transcript: draft.transcript || null, grade: draft.grade,
+      voiceToken: draft.voiceToken, photoTokens: draft.photoToken ? [draft.photoToken] : [],
     }
     const queue = async () => { await sosQueue.add(body); reset(); setMsg(t.queued); setTimeout(() => router.replace('/home'), 1500) }
     try {
@@ -69,7 +81,10 @@ export default function Photo() {
       <Card>
         <Txt variant="h2">{t.gradeResult}</Txt>
         <GradeBar {...draft.grade} />
-        <Txt variant="small">{t.manualGrade}</Txt>
+        <Txt variant="small">{checking ? t.aiChecking
+          : draft.aiGrade ? t.aiSuggested.replace('{model}', draft.aiGrade.model).replace('{pct}', String(Math.round(draft.aiGrade.confidence * 100)))
+          : draft.photoToken ? t.aiNone : t.manualGrade}</Txt>
+        {!!draft.aiGrade?.notes && <Txt variant="small">{draft.aiGrade.notes}</Txt>}
         {(['A', 'B', 'C'] as const).map((g) => (
           <View key={g} style={[s.row, { justifyContent: 'space-between' }]}>
             <Txt>{t[`grade${g}` as 'gradeA']}</Txt>
@@ -95,7 +110,7 @@ export default function Photo() {
       </Card>
 
       {!!msg && <View accessibilityRole="alert"><Txt style={{ color: msg === t.queued ? colors.leaf700 : colors.tomato700 }}>{msg}</Txt></View>}
-      <Button title={`🔍 ${t.findPlan}`} onPress={submit} busy={busy} />
+      <Button title={`🔍 ${t.findPlan}`} onPress={submit} busy={busy} disabled={checking} />
       <Button variant="ghost" title={t.back} onPress={() => router.back()} />
     </Screen>
   )

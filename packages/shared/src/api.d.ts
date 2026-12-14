@@ -730,6 +730,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/uploads/voice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload Voice */
+        post: operations["upload_voice_api_v1_uploads_voice_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/uploads/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload Photo */
+        post: operations["upload_photo_api_v1_uploads_photo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cases/{case_id}/voice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Case Voice */
+        post: operations["case_voice_api_v1_cases__case_id__voice_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cases/{case_id}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Case Photos */
+        post: operations["case_photos_api_v1_cases__case_id__photos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cases/{case_id}/transcript": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit Transcript */
+        patch: operations["edit_transcript_api_v1_cases__case_id__transcript_patch"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -770,6 +855,56 @@ export interface components {
              * @default false
              */
             correctedByFarmer: boolean;
+            /** Notes */
+            notes?: string | null;
+            /** Suggested */
+            suggested?: {
+                [key: string]: number;
+            } | null;
+        };
+        /** Body_case_photos_api_v1_cases__case_id__photos_post */
+        Body_case_photos_api_v1_cases__case_id__photos_post: {
+            /** Files */
+            files: string[];
+        };
+        /** Body_case_voice_api_v1_cases__case_id__voice_post */
+        Body_case_voice_api_v1_cases__case_id__voice_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /**
+             * Language
+             * @default te
+             */
+            language: string;
+        };
+        /** Body_upload_photo_api_v1_uploads_photo_post */
+        Body_upload_photo_api_v1_uploads_photo_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /**
+             * Crop
+             * @default Tomato
+             */
+            crop: string;
+        };
+        /** Body_upload_voice_api_v1_uploads_voice_post */
+        Body_upload_voice_api_v1_uploads_voice_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /**
+             * Language
+             * @default te
+             */
+            language: string;
         };
         /** BuyerAction */
         BuyerAction: {
@@ -980,6 +1115,10 @@ export interface components {
             /** Transcript */
             transcript?: string | null;
             grade?: components["schemas"]["GradeIn"] | null;
+            /** Voicetoken */
+            voiceToken?: string | null;
+            /** Phototokens */
+            photoTokens?: string[];
         };
         /** CaseDetail */
         CaseDetail: {
@@ -1029,6 +1168,10 @@ export interface components {
             voiceNoteUrl: string | null;
             /** Transcript */
             transcript: string | null;
+            /** Transcriptsource */
+            transcriptSource?: {
+                [key: string]: unknown;
+            } | null;
             /** Photos */
             photos: string[];
             aiGrade: components["schemas"]["AiGrade"] | null;
@@ -1296,6 +1439,21 @@ export interface components {
             B: number;
             /** C */
             C: number;
+        };
+        /** GradeSuggestion */
+        GradeSuggestion: {
+            /** A */
+            A: number;
+            /** B */
+            B: number;
+            /** C */
+            C: number;
+            /** Confidence */
+            confidence: number;
+            /** Model */
+            model: string;
+            /** Notes */
+            notes?: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1639,6 +1797,16 @@ export interface components {
             /** Createdat */
             createdAt: string;
         };
+        /** PhotoUploadOut */
+        PhotoUploadOut: {
+            /** Token */
+            token: string;
+            /** Url */
+            url: string;
+            grade: components["schemas"]["GradeSuggestion"] | null;
+            /** Provider */
+            provider: string;
+        };
         /** PlanItem */
         PlanItem: {
             /**
@@ -1907,6 +2075,11 @@ export interface components {
             at: string;
             location: components["schemas"]["GeoPoint"];
         };
+        /** TranscriptIn */
+        TranscriptIn: {
+            /** Transcript */
+            transcript: string;
+        };
         /** UserOut */
         UserOut: {
             /** Id */
@@ -1936,6 +2109,17 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** VoiceUploadOut */
+        VoiceUploadOut: {
+            /** Token */
+            token: string;
+            /** Url */
+            url: string;
+            /** Transcript */
+            transcript: string | null;
+            /** Provider */
+            provider: string;
         };
     };
     responses: never;
@@ -3329,6 +3513,177 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FpoSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_voice_api_v1_uploads_voice_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_voice_api_v1_uploads_voice_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceUploadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_photo_api_v1_uploads_photo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_photo_api_v1_uploads_photo_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoUploadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    case_voice_api_v1_cases__case_id__voice_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_case_voice_api_v1_cases__case_id__voice_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    case_photos_api_v1_cases__case_id__photos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_case_photos_api_v1_cases__case_id__photos_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_transcript_api_v1_cases__case_id__transcript_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TranscriptIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseOut"];
                 };
             };
             /** @description Validation Error */

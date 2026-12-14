@@ -30,7 +30,8 @@ async def on_accept(case: RescueCase, ships: list[Shipment]) -> None:
                    {"shipmentId": str(s.id), "caseId": str(case.id), "caseNo": case.caseNo, "status": s.status, "kg": s.kg})
         if b:
             await notify(b.userId, "load.new", "New load assigned", f"{case.caseNo}: {s.kg:g} kg {case.crop}",
-                         {"shipmentId": str(s.id)})
+                         {"shipmentId": str(s.id)},
+                         whatsapp=("new_load", [case.caseNo, f"{s.kg:g}", case.crop]))
 
 
 async def on_buyer_cancel(case: RescueCase, ship: Shipment, buyer: Buyer, reason: str) -> None:

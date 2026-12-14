@@ -15,7 +15,7 @@ from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
 from .. import engine
-from ..engine.jsmath import to_fixed
+from ..engine.jsmath import js_round, to_fixed
 from ..models import (
     Buyer,
     BuyerOffer,
@@ -114,6 +114,27 @@ async def gather_candidates(case: RescueCase, now=None):
     return candidates, snapshot
 
 
+async def road_distances(origin: dict, candidates: list[dict], costs) -> tuple[dict, dict]:
+    """km per offer from the configured router; any gap falls back to haversine x road factor."""
+    from ..integrations.routing import get_router
+    router = get_router()
+    road = await router.road_km(origin, [c["location"] for c in candidates]) if candidates else []
+    distances, methods = {}, {}
+    for c, km in zip(candidates, road or [None] * len(candidates), strict=False):
+        if km is None:
+            distances[c["offerId"]] = engine.distance_km(origin, c["location"], costs)
+            methods[c["offerId"]] = "haversine"
+        else:
+            distances[c["offerId"]] = js_round(km)
+            methods[c["offerId"]] = router.name
+    return distances, methods
+
+
+def _method_label(methods: dict, road_factor: float) -> str:
+    used = sorted(set(methods.values())) or ["haversine"]
+    return " + ".join(f"haversine x{road_factor}" if m == "haversine" else f"{m} road distance" for m in used)
+
+
 async def build_plan(case: RescueCase, trigger: Trigger = "initial", solver: str = "greedy") -> RescuePlan:
     plan = await compute_plan(case, trigger, solver)
     return await save_plan(case, plan)
@@ -132,16 +153,16 @@ async def compute_plan(case: RescueCase, trigger: Trigger = "initial", solver: s
                               roadFactor=settings.roadFactor)
     trucks = engine.TruckParams(vehicleCapacityKg=settings.vehicleCapacityKg,
                                 truckFixedCost=settings.truckFixedCost)
-    result = engine.solve(lot, candidates, case.baselinePricePerKg, costs, solver=solver, trucks=trucks)
-
-    distances = {c["offerId"]: engine.distance_km(lot["location"], c["location"], costs) for c in candidates}
+    distances, methods = await road_distances(lot["location"], candidates, costs)
+    result = engine.solve(lot, candidates, case.baselinePricePerKg, costs, solver=solver, trucks=trucks,
+                          km_of=lambda b: distances[b["offerId"]])
     return RescuePlan(
         caseId=case.id, version=1, trigger=trigger, solver=result.get("solver", "greedy"),
         inputsSnapshot={
             "computedAt": utcnow().isoformat(), "lot": lot, "costSettings": settings.model_dump(),
             "baselinePricePerKg": case.baselinePricePerKg, "baselineSource": case.baselineSource,
             "offers": offers_snapshot, "distancesKm": distances,
-            "distanceMethod": f"haversine x{settings.roadFactor}",
+            "distanceMethod": _method_label(methods, settings.roadFactor), "distanceMethods": methods,
         },
         lines=[PlanLine(
             buyerId=PydanticObjectId(ln["buyer"]["buyerId"]), offerId=PydanticObjectId(ln["buyer"]["offerId"]),

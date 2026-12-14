@@ -2,7 +2,11 @@ import re
 
 import httpx
 
-from app.integrations.sms import MemorySms, set_sms
+from app.integrations.grading import NoGrader, set_grader
+from app.integrations.routing import HaversineRouter, set_router
+from app.integrations.sms import MemorySms, NoWhatsApp, set_sms, set_whatsapp
+from app.integrations.storage import MemoryStorage, set_storage
+from app.integrations.stt import NoStt, set_stt
 from app.main import create_app
 
 DEMO_FPO_LOC = {"lat": 13.55, "lng": 78.50}
@@ -14,6 +18,12 @@ class Api:
     def __init__(self):
         self.sms = MemorySms()
         set_sms(self.sms)
+        self.storage = MemoryStorage()
+        set_storage(self.storage)
+        set_stt(NoStt())
+        set_grader(NoGrader())
+        set_router(HaversineRouter())
+        set_whatsapp(NoWhatsApp())
         self.app = create_app(with_lifespan=False)
 
     def client(self, **kw) -> httpx.AsyncClient:

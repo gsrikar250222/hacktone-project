@@ -2294,6 +2294,266 @@
      }
     ]
    }
+  },
+  "/api/v1/uploads/voice": {
+   "post": {
+    "tags": [
+     "uploads"
+    ],
+    "summary": "Upload Voice",
+    "operationId": "upload_voice_api_v1_uploads_voice_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_upload_voice_api_v1_uploads_voice_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/VoiceUploadOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/uploads/photo": {
+   "post": {
+    "tags": [
+     "uploads"
+    ],
+    "summary": "Upload Photo",
+    "operationId": "upload_photo_api_v1_uploads_photo_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_upload_photo_api_v1_uploads_photo_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PhotoUploadOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/cases/{case_id}/voice": {
+   "post": {
+    "tags": [
+     "uploads"
+    ],
+    "summary": "Case Voice",
+    "operationId": "case_voice_api_v1_cases__case_id__voice_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_case_voice_api_v1_cases__case_id__voice_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CaseOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/cases/{case_id}/photos": {
+   "post": {
+    "tags": [
+     "uploads"
+    ],
+    "summary": "Case Photos",
+    "operationId": "case_photos_api_v1_cases__case_id__photos_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_case_photos_api_v1_cases__case_id__photos_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CaseOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/cases/{case_id}/transcript": {
+   "patch": {
+    "tags": [
+     "uploads"
+    ],
+    "summary": "Edit Transcript",
+    "operationId": "edit_transcript_api_v1_cases__case_id__transcript_patch",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TranscriptIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CaseOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -2391,6 +2651,32 @@
       "type": "boolean",
       "title": "Correctedbyfarmer",
       "default": false
+     },
+     "notes": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Notes"
+     },
+     "suggested": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "number"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Suggested"
      }
     },
     "type": "object",
@@ -2402,6 +2688,85 @@
      "confidence"
     ],
     "title": "AiGrade"
+   },
+   "Body_case_photos_api_v1_cases__case_id__photos_post": {
+    "properties": {
+     "files": {
+      "items": {
+       "type": "string",
+       "format": "binary",
+       "contentMediaType": "application/octet-stream"
+      },
+      "type": "array",
+      "title": "Files"
+     }
+    },
+    "type": "object",
+    "required": [
+     "files"
+    ],
+    "title": "Body_case_photos_api_v1_cases__case_id__photos_post"
+   },
+   "Body_case_voice_api_v1_cases__case_id__voice_post": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "format": "binary",
+      "contentMediaType": "application/octet-stream",
+      "title": "File"
+     },
+     "language": {
+      "type": "string",
+      "title": "Language",
+      "default": "te"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file"
+    ],
+    "title": "Body_case_voice_api_v1_cases__case_id__voice_post"
+   },
+   "Body_upload_photo_api_v1_uploads_photo_post": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "format": "binary",
+      "contentMediaType": "application/octet-stream",
+      "title": "File"
+     },
+     "crop": {
+      "type": "string",
+      "maxLength": 40,
+      "title": "Crop",
+      "default": "Tomato"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file"
+    ],
+    "title": "Body_upload_photo_api_v1_uploads_photo_post"
+   },
+   "Body_upload_voice_api_v1_uploads_voice_post": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "format": "binary",
+      "contentMediaType": "application/octet-stream",
+      "title": "File"
+     },
+     "language": {
+      "type": "string",
+      "title": "Language",
+      "default": "te"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file"
+    ],
+    "title": "Body_upload_voice_api_v1_uploads_voice_post"
    },
    "BuyerAction": {
     "properties": {
@@ -2996,6 +3361,26 @@
         "type": "null"
        }
       ]
+     },
+     "voiceToken": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 4000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Voicetoken"
+     },
+     "photoTokens": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 4,
+      "title": "Phototokens"
      }
     },
     "type": "object",
@@ -3122,6 +3507,18 @@
        }
       ],
       "title": "Transcript"
+     },
+     "transcriptSource": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Transcriptsource"
      },
      "photos": {
       "items": {
@@ -3917,6 +4314,50 @@
      "C"
     ],
     "title": "GradeSplit"
+   },
+   "GradeSuggestion": {
+    "properties": {
+     "A": {
+      "type": "number",
+      "title": "A"
+     },
+     "B": {
+      "type": "number",
+      "title": "B"
+     },
+     "C": {
+      "type": "number",
+      "title": "C"
+     },
+     "confidence": {
+      "type": "number",
+      "title": "Confidence"
+     },
+     "model": {
+      "type": "string",
+      "title": "Model"
+     },
+     "notes": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Notes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "A",
+     "B",
+     "C",
+     "confidence",
+     "model"
+    ],
+    "title": "GradeSuggestion"
    },
    "HTTPValidationError": {
     "properties": {
@@ -4962,6 +5403,40 @@
     ],
     "title": "PaymentRow"
    },
+   "PhotoUploadOut": {
+    "properties": {
+     "token": {
+      "type": "string",
+      "title": "Token"
+     },
+     "url": {
+      "type": "string",
+      "title": "Url"
+     },
+     "grade": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/GradeSuggestion"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "provider": {
+      "type": "string",
+      "title": "Provider"
+     }
+    },
+    "type": "object",
+    "required": [
+     "token",
+     "url",
+     "grade",
+     "provider"
+    ],
+    "title": "PhotoUploadOut"
+   },
    "PlanItem": {
     "properties": {
      "grade": {
@@ -5743,6 +6218,19 @@
     ],
     "title": "TrackPoint"
    },
+   "TranscriptIn": {
+    "properties": {
+     "transcript": {
+      "type": "string",
+      "title": "Transcript"
+     }
+    },
+    "type": "object",
+    "required": [
+     "transcript"
+    ],
+    "title": "TranscriptIn"
+   },
    "UserOut": {
     "properties": {
      "id": {
@@ -5846,6 +6334,41 @@
      "type"
     ],
     "title": "ValidationError"
+   },
+   "VoiceUploadOut": {
+    "properties": {
+     "token": {
+      "type": "string",
+      "title": "Token"
+     },
+     "url": {
+      "type": "string",
+      "title": "Url"
+     },
+     "transcript": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Transcript"
+     },
+     "provider": {
+      "type": "string",
+      "title": "Provider"
+     }
+    },
+    "type": "object",
+    "required": [
+     "token",
+     "url",
+     "transcript",
+     "provider"
+    ],
+    "title": "VoiceUploadOut"
    }
   },
   "securitySchemes": {

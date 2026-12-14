@@ -1,0 +1,61 @@
+"""Background worker (Render background worker: `python -m app.worker run`).
+
+  python -m app.worker sync-prices   one AGMARKNET sync, then exit
+  python -m app.worker run           nightly price sync + the realtime relay, forever
+"""
+from __future__ import annotations
+
+import asyncio
+import logging
+import sys
+from datetime import timedelta
+
+from .config import get_settings
+from .db import connect, disconnect
+from .models import AuditLog, utcnow
+from .services.prices import sync_agmarknet
+
+log = logging.getLogger("harvest.worker")
+
+
+async def sync_once() -> dict:
+    report = await sync_agmarknet()
+    await AuditLog(actorId=None, action="prices.synced", entity="mandi_prices", entityId="agmarknet", after=report).insert()
+    log.info("price sync: %s", report)
+    return report
+
+
+def seconds_until(hour_utc: int, now=None) -> float:
+    now = now or utcnow()
+    nxt = now.replace(hour=hour_utc, minute=0, second=0, microsecond=0)
+    if nxt <= now:
+        nxt += timedelta(days=1)
+    return (nxt - now).total_seconds()
+
+
+async def run_forever() -> None:
+    s = get_settings()
+    while True:
+        await asyncio.sleep(seconds_until(s.price_sync_hour_utc))
+        try:
+            await sync_once()
+        except Exception:  # keep the worker alive; the next night retries
+            log.exception("price sync failed")
+
+
+async def main(cmd: str) -> None:
+    await connect()
+    try:
+        if cmd == "sync-prices":
+            print(await sync_once())
+        elif cmd == "run":
+            await run_forever()
+        else:
+            raise SystemExit(__doc__)
+    finally:
+        await disconnect()
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
+    asyncio.run(main(sys.argv[1] if len(sys.argv) > 1 else ""))

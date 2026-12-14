@@ -11,7 +11,7 @@ from . import db as dbmod
 from . import realtime
 from .config import get_settings
 from .errors import plan_error_handler
-from .routers import auth, buyer, cases, fpo, me, notifications, public
+from .routers import auth, buyer, cases, fpo, me, notifications, public, uploads
 from .services.plans import PlanError
 
 SECURITY_HEADERS = {
@@ -50,7 +50,7 @@ def create_app(*, with_lifespan: bool = True) -> FastAPI:
         return response
 
     app.add_exception_handler(PlanError, plan_error_handler)
-    for r in (public.router, auth.router, me.router, cases.router, buyer.router, notifications.router, fpo.router,
+    for r in (public.router, auth.router, me.router, cases.router, buyer.router, notifications.router, fpo.router, uploads.router,
               realtime.router):
         app.include_router(r)
     return app

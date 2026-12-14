@@ -13,6 +13,9 @@ dependencies = [
   "ortools>=9.12",
   "pyjwt>=2.9",
   "httpx>=0.27",
+  "anthropic>=2.20.0",
+  "boto3>=1.44.23",
+  "python-multipart>=0.0.34",
 ]
 
 [dependency-groups]
