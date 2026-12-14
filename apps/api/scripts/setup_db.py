@@ -37,6 +37,12 @@ async def setup(database=None) -> list[str]:
             except CollectionInvalid:
                 await database.command({"collMod": name, **opts})
         done.append(name)
+    # Migration: offers used to be deleted by a TTL index on validUntil. Offers are evidence for plans and
+    # disputes, so they now move to status "expired" instead (app.jobs.expire_offers).
+    if "buyer_offers" in existing:
+        idx = await (await database.buyer_offers.list_indexes()).to_list()
+        if any(i["name"] == "ttl_validUntil" for i in idx):
+            await database.buyer_offers.drop_index("ttl_validUntil")
     # Beanie creates the IndexModels declared on each Document (unique, 2dsphere, TTL, compound).
     from beanie import init_beanie
     await init_beanie(database=database, document_models=ALL_DOCUMENTS)

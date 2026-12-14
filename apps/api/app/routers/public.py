@@ -1,13 +1,15 @@
 """Unauthenticated endpoints: health, engine preview (landing sliders / demo), prices, impact counters."""
 from __future__ import annotations
 
+import time
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from .. import db as dbmod
 from .. import engine
+from ..deps import client_ip
 from ..models import RescueCase, RescuePlan
 from ..services.prices import price_series
 
@@ -61,14 +63,30 @@ class EngineBuyer(BaseModel):
 
 class PreviewRequest(BaseModel):
     lot: Lot
-    buyers: list[EngineBuyer] = Field(max_length=200)
+    buyers: list[EngineBuyer] = Field(max_length=25)  # public and unauthenticated: keep each run cheap
     baselinePrice: float = Field(default=3, ge=0)
-    solver: Literal["greedy", "ortools"] = "greedy"
+    solver: Literal["greedy", "ortools", "cpsat"] = "greedy"
+
+
+_PREVIEW_HITS: dict[tuple[str, int], int] = {}
+PREVIEW_PER_MINUTE = 60
+
+
+def _preview_allowed(ip: str) -> bool:
+    """Per-instance fixed window (the endpoint is stateless, so no database round-trip is needed)."""
+    window = int(time.time()) // 60
+    if len(_PREVIEW_HITS) > 10_000:
+        _PREVIEW_HITS.clear()
+    n = _PREVIEW_HITS[(ip, window)] = _PREVIEW_HITS.get((ip, window), 0) + 1
+    return n <= PREVIEW_PER_MINUTE
 
 
 @router.post("/api/v1/engine/preview", tags=["engine"])
-async def engine_preview(req: PreviewRequest):
-    """Stateless DARE run on caller-supplied data (used by /demo and the landing sliders). Nothing is stored."""
+async def engine_preview(req: PreviewRequest, request: Request):
+    """Stateless DARE run on caller-supplied data (used by /demo and the landing sliders). Nothing is stored.
+    Unauthenticated, so it is rate-limited per IP and capped at 25 buyers."""
+    if not _preview_allowed(client_ip(request) or "unknown"):
+        raise HTTPException(429, "Too many previews; try again in a minute")
     return engine.solve(req.lot.model_dump(), [b.model_dump() for b in req.buyers], req.baselinePrice,
                         solver=req.solver)
 

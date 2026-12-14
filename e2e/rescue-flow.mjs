@@ -42,7 +42,7 @@ try {
   await tap(/Find rescue plan/)
   const kase = await (await created).json()
   assert.equal(kase.photos.length, 1, 'photo attached to the case')
-  await p.getByText('₹7,656').first().waitFor({ timeout: 10000 })
+  await p.getByText('₹7,836').first().waitFor({ timeout: 10000 })
   assert.match(await p.locator('body').innerText(), /₹3,000/, 'mandi baseline shown')
   await tap(/Accept plan/); await p.waitForTimeout(1500)
 

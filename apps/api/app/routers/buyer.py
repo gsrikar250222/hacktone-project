@@ -10,12 +10,14 @@ from pydantic import BaseModel, Field, model_validator
 
 from ..config import get_settings
 from ..deps import FPO_ROLES, client_ip, current_buyer, require_roles
+from ..integrations.storage import sign_key
 from ..models import (
     Buyer,
     BuyerOffer,
     Farmer,
     GeoPoint,
     GradePrices,
+    OrgBuyerLink,
     Payment,
     RescueCase,
     RescuePlan,
@@ -56,17 +58,25 @@ class OfferPatch(BaseModel):
 
 async def _replan_for_offer(offer: BuyerOffer, buyer: Buyer) -> int:
     """A new/raised offer may rescue open cases nearby: publish a new version only if it pays the farmer more."""
-    if not buyer.verified or buyer.status != "active" or offer.status != "open":
+    if buyer.status != "active" or offer.status != "open":
+        return 0
+    # Only lots of FPOs that verified this buyer can use the offer (tenant isolation).
+    fpo_ids = [lk.fpoId for lk in await OrgBuyerLink.find(OrgBuyerLink.buyerId == buyer.id,
+                                                           OrgBuyerLink.status == "verified").to_list()]
+    if not fpo_ids:
         return 0
     near = {"$geoWithin": {"$centerSphere": [buyer.location.coordinates, 400 / 6378.1]}}
     cases = await RescueCase.find({"crop": offer.crop, "status": {"$in": OPEN_CASE}, "location": near,
-                                   "spoilageDeadline": {"$gt": utcnow()}}).to_list()
+                                   "fpoId": {"$in": fpo_ids}, "spoilageDeadline": {"$gt": utcnow()}}).to_list()
     improved = 0
     for case in cases:
         if case.aiGrade is None or case.baselinePricePerKg is None:
             continue
         current = await RescuePlan.get(case.activePlanId) if case.activePlanId else None
-        cand = await plan_svc.compute_plan(case, "new_offer", get_settings().default_solver)
+        try:
+            cand = await plan_svc.compute_plan(case, "new_offer", get_settings().default_solver)
+        except plan_svc.PlanError:
+            continue  # gates (triage, membership, stale price) apply to automatic re-plans too
         if cand.feasible and (current is None or not current.feasible or cand.net > current.net):
             plan = await plan_svc.save_plan(case, cand)
             await on_plan(case, plan, current)
@@ -174,7 +184,7 @@ async def surplus(near: str | None = Query(None, pattern=r"^-?\d+(\.\d+)?,-?\d+(
         out.append(SurplusLot(
             caseId=str(r["_id"]), caseNo=r["caseNo"], crop=r["crop"], qtyKg=r["qtyKg"],
             grade={k: g[k] for k in ("A", "B", "C")} if g else None, gradeModel=g.get("model") if g else None,
-            photos=r.get("photos", []), hoursLeft=round(hours, 1) if hours is not None else None,
+            photos=[u for u in (sign_key(k) for k in r.get("photos", [])) if u], hoursLeft=round(hours, 1) if hours is not None else None,
             distanceKm=round(r["dist"] / 1000, 1), village=farmer.village if farmer else None,
             district=farmer.district if farmer else None, status=r["status"],
             lat=r["location"]["coordinates"][1], lng=r["location"]["coordinates"][0]))
@@ -199,8 +209,10 @@ async def offer_for_lot(case_id: PydanticObjectId, body: LotOfferIn, request: Re
     case = await RescueCase.get(case_id)
     if case is None or case.status not in OPEN_CASE:
         raise HTTPException(404, "Lot not available")
-    if not buyer.verified:
-        raise HTTPException(403, "Your business must be verified by the FPO before making offers")
+    link = await OrgBuyerLink.find_one(OrgBuyerLink.fpoId == case.fpoId, OrgBuyerLink.buyerId == buyer.id,
+                                       OrgBuyerLink.status == "verified") if case.fpoId else None
+    if link is None:
+        raise HTTPException(403, "Your business must be verified by this lot's FPO before making offers")
     now = utcnow()
     offer = await BuyerOffer(buyerId=buyer.id, crop=case.crop, pricesPerKg=body.pricesPerKg, capacityKg=body.capacityKg,
                              remainingKg=body.capacityKg, validFrom=now, validUntil=now + timedelta(hours=body.validHours)).insert()
@@ -248,13 +260,14 @@ async def _my_shipment(shipment_id: PydanticObjectId, buyer: Buyer) -> Shipment:
 
 @router.post("/loads/{shipment_id}/confirm", response_model=LoadOut)
 async def confirm_load(shipment_id: PydanticObjectId, request: Request, bu=Depends(current_buyer)):
+    """The buyer commits to take this load. Must happen before the confirmation deadline, or the allocation
+    lapses and the farmer's residual is re-planned."""
+    from ..services import workflow
     user, buyer = bu
     s = await _my_shipment(shipment_id, buyer)
-    if s.status not in ("assigned", "picked_up"):
-        raise HTTPException(409, f"Load is {s.status}")
-    if not s.buyerConfirmed:
-        s.buyerConfirmed = True
-        await s.save()
+    was = s.buyerConfirmed
+    s = await workflow.buyer_confirm(s, user.id, "app")
+    if not was:
         await audit(user.id, "load.confirmed", "shipments", s.id, ip=client_ip(request))
         await on_shipment(await RescueCase.get(s.caseId), s)
     return await _load_out(s, buyer.businessName)
@@ -278,7 +291,10 @@ async def cancel_load(shipment_id: PydanticObjectId, body: CancelIn, request: Re
     s = await _my_shipment(shipment_id, buyer)
     case = await RescueCase.get(s.caseId)
     previous = await RescuePlan.get(case.activePlanId) if case.activePlanId else None
-    plan = await plan_svc.buyer_cancel(s, body.reason, solver=get_settings().default_solver)
+    plan, changed = await plan_svc.buyer_cancel(s, body.reason, solver=get_settings().default_solver)
+    if not changed:  # a retry of a cancel that already happened: same answer, no second release or re-plan
+        return CancelOut(load=await _load_out(await Shipment.get(s.id), buyer.businessName), newPlanVersion=plan.version,
+                         newPlanNet=plan.net, feasible=plan.feasible)
     await audit(user.id, "load.cancelled_by_buyer", "shipments", s.id, after={"reason": body.reason,
                                                                              "newPlanVersion": plan.version}, ip=client_ip(request))
     case = await RescueCase.get(s.caseId)
@@ -289,37 +305,34 @@ async def cancel_load(shipment_id: PydanticObjectId, body: CancelIn, request: Re
 
 
 class DeliverIn(BaseModel):
-    receivedKg: float = Field(ge=0)
+    receivedKg: float | None = Field(default=None, ge=0)
+    receivedByGrade: dict[Literal["A", "B", "C"], int] | None = None
     gradeOk: bool = True
     note: str | None = Field(default=None, max_length=500)
     photos: list[str] = Field(default_factory=list, max_length=10)
 
+    @model_validator(mode="after")
+    def _one(self):
+        if self.receivedKg is None and self.receivedByGrade is None:
+            raise ValueError("Give receivedKg or receivedByGrade")
+        return self
+
 
 @router.post("/shipments/{shipment_id}/deliver", response_model=LoadOut)
 async def deliver(shipment_id: PydanticObjectId, body: DeliverIn, request: Request, bu=Depends(current_buyer)):
-    """Buyer receives the load and checks quality; partial rejection pays only for kg accepted."""
+    """The buyer records what it received (first half of a two-party handover). Nothing is settled yet: the
+    farmer or FPO acknowledges, or disputes within the window. A shortfall beyond the weight tolerance or a
+    grade rejection opens a dispute for the FPO straight away."""
+    from ..services import workflow
     user, buyer = bu
     s = await _my_shipment(shipment_id, buyer)
-    if s.status not in ("assigned", "picked_up"):
-        raise HTTPException(409, f"Load is {s.status}")
-    if body.receivedKg > s.kg:
-        raise HTTPException(422, f"Received more than the {s.kg:g} kg shipped")
-    from ..models import DeliveryProof
-    s.deliveryProof = DeliveryProof(photos=body.photos, receivedKg=body.receivedKg, gradeOk=body.gradeOk, note=body.note)
-    s.status = "delivered" if body.receivedKg > 0 else "rejected_at_delivery"
-    await s.save()
+    s, dispute = await workflow.deliver(
+        s, user.id, received={k: int(v) for k, v in body.receivedByGrade.items()} if body.receivedByGrade else None,
+        received_total=int(round(body.receivedKg)) if body.receivedKg is not None else None, grade_ok=body.gradeOk,
+        photos=body.photos, note=body.note)
     case = await RescueCase.get(s.caseId)
-    farmer = await Farmer.get(case.farmerId)
-    gross = sum(i.gross for i in s.items)
-    amount = round(gross * (body.receivedKg / s.kg), 2) if s.kg else 0
-    if amount > 0:
-        await Payment(shipmentId=s.id, farmerId=farmer.id, buyerId=buyer.id, amount=amount, isDemo=s.isDemo).insert()
-    others = await Shipment.find(Shipment.planId == s.planId, {"status": {"$in": ["assigned", "picked_up"]}}).count()
-    if others == 0:
-        case.status = "rescued"
-        await case.save()
-    await audit(user.id, "shipment.delivered", "shipments", s.id, after={"receivedKg": body.receivedKg, "gradeOk": body.gradeOk,
-                                                                         "paymentDue": amount}, ip=client_ip(request))
+    await audit(user.id, "shipment.delivered", "shipments", s.id,
+                after={"handover": s.handover, "disputeId": str(dispute.id) if dispute else None}, ip=client_ip(request))
     await on_shipment(case, s)
     return await _load_out(s, buyer.businessName)
 
@@ -357,19 +370,32 @@ class PaymentMark(BaseModel):
 
 @router.post("/payments/{payment_id}/paid", response_model=PaymentRow)
 async def mark_paid(payment_id: PydanticObjectId, body: PaymentMark, request: Request, bu=Depends(current_buyer)):
+    """The buyer says it paid. This is only a claim: the payment counts as paid when the farmer (or FPO staff
+    with evidence) confirms the money arrived. One UPI/bank reference can settle one payment only."""
+    from pymongo.errors import DuplicateKeyError
     user, buyer = bu
     p = await Payment.find_one(Payment.id == payment_id, Payment.buyerId == buyer.id)
     if p is None:
         raise HTTPException(404, "Payment not found")
-    if p.status != "paid":
-        p.status, p.method, p.reference, p.paidAt = "paid", body.method, body.reference, utcnow()
-        await p.save()
-        await audit(user.id, "payment.paid", "payments", p.id, after={"method": body.method, "reference": body.reference},
-                    ip=client_ip(request))
-        from ..services.notify import notify
-        farmer = await Farmer.get(p.farmerId)
-        await notify(farmer.userId if farmer else None, "payment.paid", "Payment received",
-                     f"₹{p.amount:,.0f} via {body.method.upper()}", {"paymentId": str(p.id)})
+    if p.status == "pending":
+        try:
+            res = await Payment.get_pymongo_collection().update_one(
+                {"_id": p.id, "status": "pending"},
+                {"$set": {"status": "claimed", "method": body.method, "reference": body.reference.strip(),
+                          "claimedAt": utcnow(), "updatedAt": utcnow()}})
+        except DuplicateKeyError:
+            raise HTTPException(409, "This payment reference was already used for another payment") from None
+        if res.modified_count:
+            await audit(user.id, "payment.claimed_by_buyer", "payments", p.id,
+                        after={"method": body.method, "reference": body.reference}, ip=client_ip(request))
+            from ..services.notify import notify
+            farmer = await Farmer.get(p.farmerId)
+            await notify(farmer.userId if farmer else None, "payment.claimed", "Buyer says it paid",
+                         f"₹{p.amount:,.0f} via {body.method.upper()} (ref {body.reference}). Confirm when it reaches you.",
+                         {"paymentId": str(p.id)})
+        p = await Payment.get(p.id)
+    elif p.status == "claimed" and p.reference != body.reference.strip():
+        raise HTTPException(409, "A different payment reference was already recorded")
     s = await Shipment.get(p.shipmentId)
     c = await RescueCase.get(s.caseId) if s else None
     return PaymentRow(id=str(p.id), shipmentId=str(p.shipmentId), caseNo=c.caseNo if c else None, amount=p.amount,
@@ -380,8 +406,10 @@ async def mark_paid(payment_id: PydanticObjectId, body: PaymentMark, request: Re
 # ── FPO / transport: pickup + tracking ─────────────────────────────────────
 class ShipmentStatusIn(BaseModel):
     status: Literal["picked_up"]
+    weighedKg: dict[Literal["A", "B", "C"], int] = Field(description="kg per grade weighed at pickup by FPO staff")
     vehicleNo: str | None = Field(default=None, max_length=20)
     driverPhone: str | None = Field(default=None, pattern=r"^\+[1-9]\d{6,14}$")
+    photos: list[str] = Field(default_factory=list, max_length=6)
     lat: float | None = Field(default=None, ge=-90, le=90)
     lng: float | None = Field(default=None, ge=-180, le=180)
 
@@ -389,19 +417,17 @@ class ShipmentStatusIn(BaseModel):
 @router.post("/shipments/{shipment_id}/status", response_model=ShipmentOut, tags=["fpo"])
 async def shipment_status(shipment_id: PydanticObjectId, body: ShipmentStatusIn, request: Request,
                           user: User = Depends(require_roles(*FPO_ROLES))):
+    """Pickup: FPO staff weigh each grade; those kg are frozen from then on. Needs the buyer's confirmation
+    and a booked truck (vehicle number + driver)."""
+    from ..services import workflow
     s = await Shipment.get(shipment_id)
     case = await RescueCase.get(s.caseId) if s else None
     if s is None or (user.role != "super_admin" and case.fpoId != user.fpoId):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Shipment not found")
-    if s.status != "assigned":
-        raise HTTPException(409, f"Shipment is {s.status}")
-    s.status = "picked_up"
-    s.vehicleNo, s.driverPhone = body.vehicleNo or s.vehicleNo, body.driverPhone or s.driverPhone
-    if body.lat is not None and body.lng is not None:
-        s.tracking.append(TrackPoint(at=utcnow(), location=GeoPoint.of(body.lat, body.lng)))
-    await s.save()
-    case.status = "in_transit"
-    await case.save()
-    await audit(user.id, "shipment.picked_up", "shipments", s.id, ip=client_ip(request))
+    tp = TrackPoint(at=utcnow(), location=GeoPoint.of(body.lat, body.lng)) if body.lat is not None and body.lng is not None else None
+    s = await workflow.pickup(s, user.id, weighed=dict(body.weighedKg), photos=body.photos, vehicle_no=body.vehicleNo,
+                              driver_phone=body.driverPhone, track_point=tp)
+    case = await RescueCase.get(s.caseId)
+    await audit(user.id, "shipment.picked_up", "shipments", s.id, after={"weighedKg": s.pickupWeighed}, ip=client_ip(request))
     await on_shipment(case, s)
     return ShipmentOut.of(s, caseNo=case.caseNo)

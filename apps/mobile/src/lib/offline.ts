@@ -2,7 +2,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import NetInfo from '@react-native-community/netinfo'
 import { useEffect, useState } from 'react'
-import { ApiError, api } from './api'
+import { ApiError, api, newActionId } from './api'
 
 const P = 'hr_cache:'
 export const cache = {
@@ -33,7 +33,10 @@ export const sosQueue = {
   async all(): Promise<QueuedSos[]> { return JSON.parse((await AsyncStorage.getItem(Q)) || '[]') },
   async add(body: Record<string, unknown>) {
     const items = await sosQueue.all()
-    const item = { localId: Math.random().toString(36).slice(2), createdAt: Date.now(), body }
+    // The draft id travels with the report: if a send times out after the server saved it, the replay
+    // returns the same case instead of creating a duplicate.
+    const localId = typeof body.clientDraftId === 'string' ? body.clientDraftId : newActionId()
+    const item = { localId, createdAt: Date.now(), body: { ...body, clientDraftId: localId } }
     await AsyncStorage.setItem(Q, JSON.stringify([...items, item]))
     return item
   },
@@ -45,7 +48,7 @@ export const sosQueue = {
     const created: string[] = []
     for (const item of await sosQueue.all()) {
       try {
-        const c = await api<{ id: string }>('/api/v1/cases', { method: 'POST', body: item.body })
+        const c = await api<{ id: string }>('/api/v1/cases', { method: 'POST', body: item.body, idempotencyKey: `case-${item.localId}` })
         await sosQueue.remove(item.localId)
         created.push(c.id)
         try { await api(`/api/v1/cases/${c.id}/plan`, { method: 'POST' }) } catch { /* plan can be retried from the case screen */ }

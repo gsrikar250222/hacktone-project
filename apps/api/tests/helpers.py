@@ -52,3 +52,33 @@ class Api:
             "crops": ["Tomato"], "fpoId": fpo_id, "upiId": "testfarmer@okaxis", **over})
         assert r.status_code == 200, r.text
         return r.json()
+
+
+async def staff_login(api: "Api", c: httpx.AsyncClient, phone: str, fpo_id, role: str = "fpo_admin"):
+    from app.models import User
+    await api.login(c, phone)
+    u = await User.find_one(User.phone == phone)
+    u.role, u.fpoId = role, fpo_id
+    await u.save()
+    return u
+
+
+async def dispatch(buyer: httpx.AsyncClient, staff: httpx.AsyncClient, load_id: str, weighed: dict | None = None):
+    """Walk a load through the real endpoints: buyer confirms → FPO books a truck → FPO weighs at pickup.
+    `weighed` defaults to exactly the planned kg per grade."""
+    from beanie import PydanticObjectId
+
+    from app.models import Shipment
+    r = await buyer.post(f"/api/v1/loads/{load_id}/confirm")
+    assert r.status_code == 200, r.text
+    r = await staff.post(f"/api/v1/fpo/shipments/{load_id}/book",
+                         json={"vehicleNo": "AP03TX1234", "driverPhone": "+919800000001"})
+    assert r.status_code == 200, r.text
+    if weighed is None:
+        s = await Shipment.get(PydanticObjectId(load_id))
+        weighed = {}
+        for i in s.items:
+            weighed[i.grade] = weighed.get(i.grade, 0) + int(round(i.kg))
+    r = await staff.post(f"/api/v1/shipments/{load_id}/status", json={"status": "picked_up", "weighedKg": weighed})
+    assert r.status_code == 200, r.text
+    return r.json()

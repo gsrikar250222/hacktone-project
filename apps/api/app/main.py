@@ -11,7 +11,8 @@ from . import db as dbmod
 from . import observability, realtime
 from .config import get_settings
 from .errors import plan_error_handler
-from .routers import auth, buyer, cases, fpo, me, notifications, public, uploads
+from .routers import auth, buyer, cases, finance, fpo, me, notifications, public, uploads, workflow
+from .services.idempotency import IdempotencyMiddleware
 from .services.plans import PlanError
 
 SECURITY_HEADERS = {
@@ -43,7 +44,7 @@ def create_app(*, with_lifespan: bool = True) -> FastAPI:
     app.add_middleware(CORSMiddleware, allow_origins=s.cors_origins, allow_credentials=True,
                        allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
                        allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Client", "X-Request-ID"],
-                       expose_headers=["X-Request-ID"])
+                       expose_headers=["X-Request-ID", "Idempotent-Replayed"])
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
@@ -53,9 +54,10 @@ def create_app(*, with_lifespan: bool = True) -> FastAPI:
         return response
 
     observability.install(app)
+    app.add_middleware(IdempotencyMiddleware)
     app.add_exception_handler(PlanError, plan_error_handler)
     for r in (public.router, auth.router, me.router, cases.router, buyer.router, notifications.router, fpo.router,
-              uploads.router, realtime.router):
+              uploads.router, finance.router, workflow.router, realtime.router):
         app.include_router(r)
     return app
 

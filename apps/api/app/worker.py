@@ -1,7 +1,8 @@
 """Background worker (Render background worker: `python -m app.worker run`).
 
   python -m app.worker sync-prices   one AGMARKNET sync, then exit
-  python -m app.worker run           nightly price sync + the realtime relay, forever
+  python -m app.worker run           nightly price sync + lifecycle jobs every 30 s, forever
+  python -m app.worker jobs          one pass of the lifecycle jobs (lapse, expiry, auto-ack, outbox), then exit
 """
 from __future__ import annotations
 
@@ -13,6 +14,7 @@ from datetime import timedelta
 from .config import get_settings
 from .db import connect, disconnect
 from .models import AuditLog, utcnow
+from .services import workflow
 from .services.prices import sync_agmarknet
 
 log = logging.getLogger("harvest.worker")
@@ -33,7 +35,7 @@ def seconds_until(hour_utc: int, now=None) -> float:
     return (nxt - now).total_seconds()
 
 
-async def run_forever() -> None:
+async def prices_forever() -> None:
     s = get_settings()
     while True:
         await asyncio.sleep(seconds_until(s.price_sync_hour_utc))
@@ -43,11 +45,30 @@ async def run_forever() -> None:
             log.exception("price sync failed")
 
 
+async def jobs_forever(every_s: float = 30.0) -> None:
+    """Lifecycle jobs: lapse unconfirmed buyers, expire offers/cases, auto-acknowledge, drain the outbox.
+    Each job is idempotent and conditional, so two workers running at once cannot double-apply a change."""
+    while True:
+        try:
+            report = await workflow.run_periodic()
+            if any(report.values()):
+                log.info("jobs: %s", report)
+        except Exception:
+            log.exception("lifecycle jobs failed")
+        await asyncio.sleep(every_s)
+
+
+async def run_forever() -> None:
+    await asyncio.gather(prices_forever(), jobs_forever())
+
+
 async def main(cmd: str) -> None:
     await connect()
     try:
         if cmd == "sync-prices":
             print(await sync_once())
+        elif cmd == "jobs":
+            print(await workflow.run_periodic())
         elif cmd == "run":
             await run_forever()
         else:

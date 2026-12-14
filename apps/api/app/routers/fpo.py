@@ -19,6 +19,7 @@ from ..models import (
     CostSettings,
     Farmer,
     Fpo,
+    OrgBuyerLink,
     RescueCase,
     RescuePlan,
     Shipment,
@@ -112,7 +113,8 @@ async def overview(user: User = Depends(fpo_user), fpoId: PydanticObjectId | Non
     prio = {"plan_ready": 0, "searching": 1, "accepted": 2, "in_transit": 3}
     live = min((c for c in cases if c.status in prio and (c.activePlanId or c.status == "searching")),
                key=lambda c: (prio[c.status], -c.updatedAt.timestamp()), default=None)
-    buyers = await Buyer.find(Buyer.verified == True, Buyer.status == "active").to_list()  # noqa: E712
+    linked = await _links(scope.get("fpoId"), status_="verified") if scope.get("fpoId") else {}
+    buyers = await Buyer.find({"_id": {"$in": list(linked)}, "status": "active"}).to_list()
 
     recent_plans = await RescuePlan.find({"caseId": {"$in": [c.id for c in cases]}}).sort(
         -RescuePlan.createdAt).limit(15).to_list()
@@ -169,44 +171,110 @@ async def case_plans(case_id: PydanticObjectId, user: User = Depends(fpo_user)):
 
 
 class BuyerRow(BuyerOut):
+    linkStatus: str | None = None  # this FPO's decision: pending | verified | suspended | None (not linked)
     openOffers: list[OfferOut] = []
 
 
+async def _links(fpo_id: PydanticObjectId | None, status_: str | None = None) -> dict:
+    flt: dict = {"fpoId": fpo_id}
+    if status_:
+        flt["status"] = status_
+    return {lk.buyerId: lk for lk in await OrgBuyerLink.find(flt).to_list()}
+
+
+def _row(b: Buyer, link: OrgBuyerLink | None, offers: list) -> BuyerRow:
+    """`verified` and `status` are this FPO's view of the buyer, not a global flag."""
+    row = BuyerRow.of(b, linkStatus=link.status if link else None, openOffers=offers)
+    row.verified = bool(link and link.status == "verified")
+    row.status = "suspended" if (b.status == "suspended" or (link and link.status == "suspended")) else "active"
+    return row
+
+
 @router.get("/buyers", response_model=list[BuyerRow])
-async def buyers(user: User = Depends(fpo_user), verified: bool | None = None, type: str | None = None):
-    flt: dict = {}
-    if verified is not None:
-        flt["verified"] = verified
+async def buyers(user: User = Depends(fpo_user), verified: bool | None = None, type: str | None = None,
+                 scope: Literal["linked", "unlinked"] = "linked", fpoId: PydanticObjectId | None = None):
+    """Buyers this FPO works with (with their open offers), or `scope=unlinked`: businesses that registered
+    but this FPO has not reviewed yet (no offers or prices shown). Never another FPO's decisions."""
+    fpo_id = _scope(user, fpoId).get("fpoId")
+    if fpo_id is None:
+        raise HTTPException(400, "Pass fpoId")
+    links = await _links(fpo_id)
+    flt: dict = {"_id": {"$in": list(links)}} if scope == "linked" else {"_id": {"$nin": list(links)}}
     if type:
         flt["type"] = type
     rows = await Buyer.find(flt).sort(-Buyer.createdAt).to_list()
-    offers = await BuyerOffer.find({"buyerId": {"$in": [b.id for b in rows]}, "status": "open"}).to_list()
-    return [BuyerRow.of(b, openOffers=[OfferOut.of(o) for o in offers if o.buyerId == b.id]) for b in rows]
+    if verified is not None:
+        rows = [b for b in rows if (links.get(b.id) is not None and links[b.id].status == "verified") == verified]
+    offers = []
+    if scope == "linked":
+        offers = await BuyerOffer.find({"buyerId": {"$in": [b.id for b in rows]}, "status": "open"}).to_list()
+    return [_row(b, links.get(b.id), [OfferOut.of(o) for o in offers if o.buyerId == b.id]) for b in rows]
 
 
 class BuyerAction(BaseModel):
     action: Literal["verify", "unverify", "suspend", "reinstate"]
     note: str | None = Field(default=None, max_length=300)
+    evidence: str | None = Field(default=None, max_length=500)
+    creditTermsDays: int | None = Field(default=None, ge=0, le=90)
 
 
-@router.post("/buyers/{buyer_id}", response_model=BuyerOut)
-async def buyer_action(buyer_id: PydanticObjectId, body: BuyerAction, request: Request, user: User = Depends(fpo_admin)):
+@router.post("/buyers/{buyer_id}", response_model=BuyerRow)
+async def buyer_action(buyer_id: PydanticObjectId, body: BuyerAction, request: Request, user: User = Depends(fpo_admin),
+                       fpoId: PydanticObjectId | None = None):
+    """Verify / suspend a buyer FOR THIS FPO ONLY. Verification needs written evidence (field visit, GSTIN or
+    FSSAI check, trial order). A super admin acting without fpoId changes the platform-wide record."""
     b = await Buyer.get(buyer_id)
     if b is None:
         raise HTTPException(404, "Buyer not found")
-    before = {"verified": b.verified, "status": b.status}
-    if body.action == "verify":
-        b.verified, b.verifiedBy = True, user.id
-    elif body.action == "unverify":
-        b.verified, b.verifiedBy = False, None
-    elif body.action == "suspend":
-        b.status = "suspended"
-    else:
-        b.status = "active"
-    await b.save()
-    await audit(user.id, f"buyer.{body.action}", "buyers", b.id, before,
-                {"verified": b.verified, "status": b.status, "note": body.note}, client_ip(request))
-    return BuyerOut.of(b)
+    if user.role == "super_admin" and fpoId is None:
+        before = {"verified": b.verified, "status": b.status}
+        if body.action in ("verify", "unverify"):
+            b.verified, b.verifiedBy = body.action == "verify", user.id if body.action == "verify" else None
+        else:
+            b.status = "suspended" if body.action == "suspend" else "active"
+        await b.save()
+        await audit(user.id, f"buyer.platform_{body.action}", "buyers", b.id, before,
+                    {"verified": b.verified, "status": b.status, "note": body.note}, client_ip(request))
+        return _row(b, None, [])
+    fpo_id = _scope(user, fpoId)["fpoId"]
+    if body.action == "verify" and not body.evidence:
+        raise HTTPException(422, "Record the verification evidence (field visit, GSTIN/FSSAI check, trial order)")
+    new_status = {"verify": "verified", "unverify": "pending", "suspend": "suspended", "reinstate": "verified"}[body.action]
+    link = await OrgBuyerLink.find_one(OrgBuyerLink.fpoId == fpo_id, OrgBuyerLink.buyerId == b.id)
+    before = link.model_dump(mode="json") if link else None
+    if link is None:
+        link = OrgBuyerLink(fpoId=fpo_id, buyerId=b.id)
+    link.status, link.decidedBy, link.decidedAt = new_status, user.id, utcnow()
+    if body.evidence:
+        link.evidence = body.evidence
+    if body.creditTermsDays is not None:
+        link.creditTermsDays = body.creditTermsDays
+    await link.save()
+    await audit(user.id, f"buyer.{body.action}", "org_buyer_links", link.id, before,
+                {**link.model_dump(mode="json"), "note": body.note}, client_ip(request))
+    return _row(b, link, [])
+
+
+class MembershipAction(BaseModel):
+    action: Literal["approve", "reject"]
+    note: str | None = Field(default=None, max_length=300)
+
+
+@router.post("/farmers/{farmer_id}/membership", response_model=FarmerOut)
+async def farmer_membership(farmer_id: PydanticObjectId, body: MembershipAction, request: Request,
+                            user: User = Depends(fpo_admin)):
+    """Approve or reject a farmer who asked to join this FPO."""
+    f = await Farmer.find_one({"_id": farmer_id, **_scope(user)})
+    if f is None:
+        raise HTTPException(404, "Farmer not found")
+    before = {"membershipStatus": f.membershipStatus}
+    f.membershipStatus = "approved" if body.action == "approve" else "rejected"
+    f.membershipDecidedBy = user.id
+    await f.save()
+    await audit(user.id, f"farmer.membership_{body.action}", "farmers", f.id, before,
+                {"membershipStatus": f.membershipStatus, "note": body.note}, client_ip(request))
+    u = await User.get(f.userId)
+    return FarmerOut.of(f, name=u.name if u else None, phone=u.phone if u else None)
 
 
 @router.get("/farmers", response_model=list[FarmerOut])

@@ -12,7 +12,7 @@ import { connectRealtime } from '../lib/realtime'
 
 const STATUS_LABEL = {
   draft: 'Draft', searching: 'Live', plan_ready: 'Live', accepted: 'In transit', in_transit: 'In transit',
-  rescued: 'Rescued', no_feasible_plan: 'No feasible plan', cancelled: 'Cancelled',
+  rescued: 'Rescued', no_feasible_plan: 'No feasible plan', cancelled: 'Cancelled', expired: 'Expired',
 }
 const REASON_LABEL = {
   buyer_cancelled: 'Buyer cancelled', price_crash: 'Price crash', unsold: 'Unsold at mandi',

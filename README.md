@@ -59,6 +59,7 @@ npm run check -w @harvest/shared                       # shared types match the 
 cd apps/api && uv run ruff check . && uv run pytest    # API: engine parity, DB, auth, realtime, integrations
 cd apps/mobile && npx tsc --noEmit
 cd e2e && npm install && ./run.sh                      # end to end (see e2e/README.md)
+cd apps/api && uv run python -m scripts.restore_drill --build-source   # backup → restore drill
 ```
 CI (`.github/workflows/ci.yml`) runs all of these on every pull request, including the Docker build.
 
@@ -66,9 +67,11 @@ CI (`.github/workflows/ci.yml`) runs all of these on every pull request, includi
 - **Live site today:** `render.yaml` is the Render static site `harvest-rescue-ai`. It auto-deploys `main`
   with `npm ci && npm run build`, publishing `dist`. Merging never creates new paid services.
 - **Full stack:** `render.production.yaml` is a Blueprint for the API (Docker), the background worker
-  (nightly AGMARKNET price sync) and the web site. In Render, go to New, then Blueprint, and use the path
+  (nightly AGMARKNET price sync, plus lifecycle jobs every 30 s: confirmation lapses, expiry, auto-acknowledge,
+  outbox retries; required for a pilot) and the web site. In Render, go to New, then Blueprint, and use the path
   `render.production.yaml`. Fill in the `sync: false` values (Atlas connection string, provider keys), run
   `python -m scripts.setup_db` once from the API shell, then set the web's `VITE_API_URL`.
 
 More detail: `apps/api/README.md` (API, data model, integrations), `apps/mobile/README.md`,
-`apps/web/README.md`, `docs/architecture.md`.
+`apps/web/README.md`, `docs/architecture.md`, `docs/pilot-review.md` (lifecycle, money, jobs, restore drill,
+open legal questions).
