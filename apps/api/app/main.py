@@ -1,16 +1,17 @@
 """Harvest Rescue AI API. OpenAPI docs at /docs."""
 from __future__ import annotations
 
+import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import db as dbmod
-from . import realtime
+from . import observability, realtime
 from .config import get_settings
 from .errors import plan_error_handler
-from .routers import auth, cases, fpo, me, public
+from .routers import auth, buyer, cases, fpo, me, notifications, public, uploads
 from .services.plans import PlanError
 
 SECURITY_HEADERS = {
@@ -27,17 +28,22 @@ SECURITY_HEADERS = {
 async def lifespan(_: FastAPI):
     get_settings().check_production()
     await dbmod.connect()
+    relay = asyncio.create_task(realtime.relay_forever())
     yield
+    relay.cancel()
     await dbmod.disconnect()
 
 
 def create_app(*, with_lifespan: bool = True) -> FastAPI:
     s = get_settings()
+    observability.setup_logging(s.log_json, s.log_level)
+    observability.setup_sentry(s.sentry_dsn, s.env, s.release)
     app = FastAPI(title="Harvest Rescue AI API", version="0.2.0", lifespan=lifespan if with_lifespan else None,
                   docs_url="/docs", openapi_url="/openapi.json")
     app.add_middleware(CORSMiddleware, allow_origins=s.cors_origins, allow_credentials=True,
                        allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
-                       allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Client"])
+                       allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Client", "X-Request-ID"],
+                       expose_headers=["X-Request-ID"])
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
@@ -46,8 +52,10 @@ def create_app(*, with_lifespan: bool = True) -> FastAPI:
             response.headers.setdefault(k, v)
         return response
 
+    observability.install(app)
     app.add_exception_handler(PlanError, plan_error_handler)
-    for r in (public.router, auth.router, me.router, cases.router, fpo.router, realtime.router):
+    for r in (public.router, auth.router, me.router, cases.router, buyer.router, notifications.router, fpo.router,
+              uploads.router, realtime.router):
         app.include_router(r)
     return app
 

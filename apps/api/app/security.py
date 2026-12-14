@@ -61,3 +61,19 @@ def mask_upi(upi: str | None) -> str | None:
         return upi
     keep = name[:2] + "****" + (name[-2:] if len(name) > 6 else "")
     return f"{keep}@{bank}"
+
+
+def upload_token(user_id, kind: str, key: str, extra: dict | None = None, hours: int = 24) -> str:
+    """Signed receipt for a file the user uploaded before the case exists. The case create call hands it back,
+    so the server (not the client) vouches for the file key and any AI suggestion attached to it."""
+    now = utcnow()
+    claims = {"sub": str(user_id), "typ": "upload", "kind": kind, "key": key, "x": extra or {},
+              "iat": int(now.timestamp()), "exp": int((now + timedelta(hours=hours)).timestamp())}
+    return jwt.encode(claims, get_settings().jwt_secret, algorithm=ALG)
+
+
+def read_upload_token(token: str, user_id, kind: str) -> dict:
+    claims = jwt.decode(token, get_settings().jwt_secret, algorithms=[ALG], options={"require": ["exp", "sub"]})
+    if claims.get("typ") != "upload" or claims.get("kind") != kind or claims.get("sub") != str(user_id):
+        raise jwt.InvalidTokenError("wrong upload token")
+    return claims

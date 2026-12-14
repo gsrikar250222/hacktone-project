@@ -42,6 +42,8 @@ class CaseCreate(BaseModel):
     hoursLeft: float | None = Field(default=None, gt=0, le=24 * 30)
     transcript: str | None = Field(default=None, max_length=4000)
     grade: GradeIn | None = None
+    voiceToken: str | None = Field(default=None, max_length=4000)
+    photoTokens: list[str] = Field(default_factory=list, max_length=4)
 
 
 class PaymentOut(BaseModel):
@@ -68,7 +70,9 @@ class AcceptOut(BaseModel):
 @router.post("/cases", response_model=CaseOut, status_code=201)
 async def post_case(body: CaseCreate, request: Request, fu=Depends(current_farmer)):
     user, farmer = fu
-    case = await create_case(farmer, crop=body.crop, qty_kg=body.qtyKg, reason=body.reason, lat=body.lat,
+    from .uploads import verify_tokens
+    voice, photos = verify_tokens(user, body.voiceToken, body.photoTokens)
+    case = await create_case(farmer, voice=voice, photos=photos, crop=body.crop, qty_kg=body.qtyKg, reason=body.reason, lat=body.lat,
                              lng=body.lng, ripeness=body.ripeness, shade=body.shade, temp_c=body.tempC,
                              hours_left=body.hoursLeft, transcript=body.transcript,
                              grade=body.grade.model_dump() if body.grade else None)
@@ -134,8 +138,10 @@ async def accept(case_id: PydanticObjectId, version: int, request: Request, fu=D
     plan, ships = await plan_svc.accept_plan(case, version)
     await audit(user.id, "plan.accepted", "rescue_plans", plan.id,
                 after={"version": version, "shipments": [str(s.id) for s in ships]}, ip=client_ip(request))
-    from ..realtime import publish_accept
-    await publish_accept(case, plan, ships)
+    from ..realtime import publish_plan
+    from ..services.events import on_accept
+    await publish_plan(case, plan)
+    await on_accept(case, ships)
     names = {ln.buyerId: ln.buyerName for ln in plan.lines}
     return AcceptOut(plan=PlanOut.of(plan),
                      shipments=[ShipmentOut.of(s, buyerName=names.get(s.buyerId), caseNo=case.caseNo) for s in ships])

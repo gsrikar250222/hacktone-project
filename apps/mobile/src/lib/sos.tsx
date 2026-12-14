@@ -14,10 +14,13 @@ export type SosDraft = {
   shade: boolean
   photoUri: string | null
   grade: Grade
+  voiceToken: string | null
+  photoToken: string | null
+  aiGrade: (Grade & { confidence: number; model: string; notes?: string | null }) | null
 }
 const initial: SosDraft = {
   transcript: '', voiceUri: null, crop: 'Tomato', qtyKg: '', reason: 'buyer_cancelled', lat: null, lng: null,
-  ripeness: 'ripe', shade: true, photoUri: null, grade: { A: 50, B: 30, C: 20 },
+  ripeness: 'ripe', shade: true, photoUri: null, grade: { A: 50, B: 30, C: 20 }, voiceToken: null, photoToken: null, aiGrade: null,
 }
 const Ctx = createContext<{ draft: SosDraft; set: (p: Partial<SosDraft>) => void; reset: () => void }>({ draft: initial, set: () => {}, reset: () => {} })
 

@@ -34,9 +34,15 @@ export default function Home() {
 
   return (
     <Screen>
-      <View>
-        <Txt variant="small">{t.hello} 🙏</Txt>
-        <Txt variant="title">{me?.user.name ?? t.appName}</Txt>
+      <View style={[s.row, { justifyContent: 'space-between' }]}>
+        <View style={{ flex: 1 }}>
+          <Txt variant="small">{t.hello} 🙏</Txt>
+          <Txt variant="title">{me?.user.name ?? t.appName}</Txt>
+        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel={t.notifications} onPress={() => router.push('/notifications')}
+          style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontSize: 24 }}>🔔</Text>
+        </Pressable>
       </View>
 
       <View style={{ alignItems: 'center', paddingVertical: 16 }}>

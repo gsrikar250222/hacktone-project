@@ -159,6 +159,8 @@ class AiGrade(BaseModel):
     model: str
     confidence: float = Field(ge=0, le=1)
     correctedByFarmer: bool = False
+    notes: str | None = Field(default=None, max_length=200)
+    suggested: dict[str, float] | None = None  # the model's own split, kept when the farmer corrects it
 
 
 class RescueCase(TimestampedDocument):
@@ -170,7 +172,8 @@ class RescueCase(TimestampedDocument):
     reason: CaseReason
     voiceNoteUrl: str | None = None
     transcript: str | None = None
-    photos: list[str] = Field(default_factory=list)
+    transcriptSource: dict[str, Any] | None = None  # provider, model, suggested text, editedByFarmer
+    photos: list[str] = Field(default_factory=list, max_length=8)  # storage keys, served as signed URLs
     aiGrade: AiGrade | None = None
     ripeness: Literal["green", "turning", "ripe", "overripe"] | None = None
     spoilageDeadline: datetime | None = None
@@ -445,6 +448,19 @@ class RateLimit(Document):
         indexes = [IndexModel([("expiresAt", ASCENDING)], expireAfterSeconds=0, name="ttl_expiresAt")]
 
 
+# ── realtime_events (cross-instance WebSocket relay via change streams) ───
+class RealtimeEvent(Document):
+    origin: str  # API instance id that published it
+    rooms: list[str]
+    event: str
+    data: dict[str, Any]
+    at: datetime = Field(default_factory=utcnow)
+
+    class Settings:
+        name = "realtime_events"
+        indexes = [IndexModel([("at", ASCENDING)], expireAfterSeconds=24 * 3600, name="ttl_1d")]
+
+
 # ── counters (atomic case numbers HR-xxxx) ────────────────────────────────
 class Counter(Document):
     id: str  # type: ignore[assignment]
@@ -456,5 +472,5 @@ class Counter(Document):
 
 ALL_DOCUMENTS: list[type[Document]] = [
     User, Farmer, Buyer, BuyerOffer, Fpo, RescueCase, RescuePlan, Shipment, Payment, Transporter,
-    MandiPrice, Notification, AuditLog, OtpSession, AuthSession, RateLimit, Counter,
+    MandiPrice, Notification, AuditLog, OtpSession, AuthSession, RateLimit, RealtimeEvent, Counter,
 ]

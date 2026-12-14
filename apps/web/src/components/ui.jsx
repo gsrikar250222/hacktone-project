@@ -203,6 +203,9 @@ export function Footer() {
             <li><Link to="/farmer" className="hover:text-white">Farmer app</Link></li>
             <li><Link to="/buyer" className="hover:text-white">Buyer app</Link></li>
             <li><Link to="/dashboard" className="hover:text-white">FPO dashboard</Link></li>
+            <li><Link to="/how-it-works" className="hover:text-white">How it works</Link></li>
+            <li><Link to="/fpos" className="hover:text-white">For FPOs</Link></li>
+            <li><Link to="/impact" className="hover:text-white">Impact</Link></li>
           </ul>
         </div>
         <div>
@@ -211,6 +214,13 @@ export function Footer() {
             <li>AGMARKNET / data.gov.in mandi prices</li>
             <li>OpenStreetMap routing</li>
             <li>NABCONS 2022 loss study</li>
+          </ul>
+          <div className="mb-3 mt-6 text-sm font-semibold text-white">Company</div>
+          <ul className="space-y-2 text-sm">
+            <li><Link to="/about" className="hover:text-white">About</Link></li>
+            <li><Link to="/contact" className="hover:text-white">Contact</Link></li>
+            <li><Link to="/privacy" className="hover:text-white">Privacy</Link></li>
+            <li><Link to="/terms" className="hover:text-white">Terms</Link></li>
           </ul>
         </div>
       </div>

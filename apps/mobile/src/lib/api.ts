@@ -100,3 +100,16 @@ export const toE164 = (s: string) => {
   if (d.length === 10) return '+91' + d
   return '+' + d
 }
+
+/** Multipart upload of a local file (recording or photo). Web gets a blob: URI, native a file:// URI. */
+export async function upload<T>(path: string, uri: string, name: string, type: string, fields: Record<string, string> = {}): Promise<T> {
+  const form = new FormData()
+  if (Platform.OS === 'web') {
+    const blob = await (await fetch(uri)).blob()
+    form.append('file', new File([blob], name, { type: blob.type || type }))
+  } else {
+    form.append('file', { uri, name, type } as unknown as Blob)
+  }
+  for (const [k, v] of Object.entries(fields)) form.append(k, v)
+  return api<T>(path, { method: 'POST', form })
+}

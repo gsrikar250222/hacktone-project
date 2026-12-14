@@ -50,3 +50,21 @@ async def test_prices_and_readyz(db, app):
     items = r.json()["items"]
     assert [i["modalPrice"] for i in items] == [1100, 1000, 800, 700, 600, 500, 400]
     assert r.json()["lastUpdated"]
+
+
+async def test_request_id_and_json_logs(caplog):
+    import json
+    import logging
+
+    import httpx
+
+    from app.main import create_app
+    from app.observability import JsonFormatter
+    app = create_app(with_lifespan=False)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="https://t") as c:
+        with caplog.at_level(logging.INFO, logger="harvest.access"):
+            r = await c.get("/api/v1/engine/preview", headers={"X-Request-ID": "abc-123"})
+    assert r.headers["X-Request-ID"] == "abc-123"
+    rec = next(x for x in caplog.records if x.name == "harvest.access")
+    line = json.loads(JsonFormatter().format(rec))
+    assert line["path"] == "/api/v1/engine/preview" and line["status"] == r.status_code and "ms" in line

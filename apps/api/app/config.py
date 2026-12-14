@@ -29,12 +29,71 @@ class Settings(BaseSettings):
     super_admin_phones: list[str] = []  # E.164 numbers promoted to super_admin on first login
     cookie_secure: bool = True
 
+    # SMS + WhatsApp (keys only in env vars)
+    msg91_auth_key: str | None = None
+    msg91_otp_template_id: str | None = None
+    msg91_flow_template_id: str | None = None
+    twilio_account_sid: str | None = None
+    twilio_auth_token: str | None = None
+    twilio_from: str | None = None
+    whatsapp_provider: str = "none"  # none | meta
+    whatsapp_phone_number_id: str | None = None
+    whatsapp_access_token: str | None = None
+    whatsapp_template_lang: str = "en"
+
+    # Mandi prices (AGMARKNET dataset on data.gov.in)
+    data_gov_api_key: str | None = None
+    agmarknet_resource_id: str = "9ef84268-d588-465a-a308-a864a43d0070"
+    agmarknet_states: list[str] = ["Andhra Pradesh", "Telangana", "Karnataka"]
+    agmarknet_commodities: list[str] = ["Tomato"]
+    price_sync_hour_utc: int = 1  # nightly run (06:30 IST ≈ 01:00 UTC)
+
+    # File storage (S3-compatible: AWS S3, Cloudflare R2, MinIO …)
+    storage_backend: str = "local"  # local | s3 | memory
+    local_storage_dir: str = "./.uploads"
+    public_api_url: str = "http://localhost:8000"
+    s3_bucket: str | None = None
+    s3_endpoint_url: str | None = None
+    s3_region: str = "auto"
+    s3_access_key_id: str | None = None
+    s3_secret_access_key: str | None = None
+    signed_url_seconds: int = 900
+    max_upload_mb: int = 10
+
+    # Speech-to-text (Telugu)
+    stt_provider: str = "none"  # none | whisper | bhashini
+    whisper_api_url: str | None = None  # any Whisper-compatible /audio/transcriptions endpoint
+    whisper_api_key: str | None = None
+    whisper_model: str = "whisper-1"
+    bhashini_inference_url: str = "https://dhruva-api.bhashini.gov.in/services/inference/pipeline"
+    bhashini_api_key: str | None = None
+    bhashini_asr_service_id: str | None = None
+
+    # Photo grading (hosted vision model). The Anthropic SDK reads ANTHROPIC_API_KEY itself.
+    grading_provider: str = "none"  # none | anthropic
+    grading_model: str = "claude-opus-5-5"
+
+    # Observability
+    sentry_dsn: str | None = None
+    log_json: bool = False  # true on Render: one JSON object per line
+    log_level: str = "INFO"
+    release: str = "dev"
+
+    # Road distance
+    routing_provider: str = "haversine"  # haversine | osrm | ors
+    osrm_url: str = "https://router.project-osrm.org"
+    ors_api_key: str | None = None
+
     def check_production(self) -> None:
         if self.env == "production":
             if self.jwt_secret.startswith("dev-only") or self.otp_pepper.startswith("dev-only"):
                 raise RuntimeError("Set JWT_SECRET and OTP_PEPPER in production")
             if self.otp_dev_echo or self.sms_provider == "console":
                 raise RuntimeError("OTP_DEV_ECHO / console SMS are not allowed in production")
+            if "*" in self.cors_origins:
+                raise RuntimeError("CORS_ORIGINS must list exact origins in production")
+            if self.storage_backend == "memory":
+                raise RuntimeError("STORAGE_BACKEND=memory is for tests only")
 
 
 @lru_cache

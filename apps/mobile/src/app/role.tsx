@@ -8,7 +8,7 @@ export default function RoleSelect() {
   const { t } = useI18n()
   const roles = [
     { emoji: '👨‍🌾', title: t.farmer, sub: t.farmerSub, to: '/onboarding/farmer' as const, bg: colors.leaf600 },
-    { emoji: '🏪', title: t.buyer, sub: t.buyerSub, to: '/pending' as const, bg: colors.violet600 },
+    { emoji: '🏪', title: t.buyer, sub: t.buyerSub, to: '/onboarding/buyer' as const, bg: colors.violet600 },
   ]
   return (
     <Screen>

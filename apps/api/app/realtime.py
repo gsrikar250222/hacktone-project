@@ -4,14 +4,16 @@ Clients connect to `WS /ws`, then send `{"type": "auth", "token": "<access token
 (browsers cannot set headers on a WebSocket). They join rooms: their user, their FPO, and their buyer
 account. Events: plan.updated, buyer.cancelled, offer.created, shipment.updated.
 
-Single instance: delivered in-process. Several instances: Phase 5 adds a MongoDB change-stream relay
-so an event published on one instance reaches sockets on every instance.
+Events are delivered to local sockets at once and also written to `realtime_events`; every other API
+instance follows that collection with a MongoDB change stream and delivers to its own sockets, so a
+farmer connected to instance B still gets a cancellation processed on instance A.
 """
 from __future__ import annotations
 
 import asyncio
 import json
 import logging
+import secrets
 from collections import defaultdict
 from typing import Any
 
@@ -19,7 +21,7 @@ import jwt
 from beanie import PydanticObjectId
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
-from .models import Buyer, Farmer, RescueCase, RescuePlan, Shipment, User, utcnow
+from .models import Buyer, Farmer, RealtimeEvent, RescueCase, RescuePlan, Shipment, User, utcnow
 from .security import decode_access
 
 log = logging.getLogger("harvest.realtime")
@@ -50,12 +52,36 @@ class Hub:
 
 hub = Hub()
 _listeners: list = []  # test hooks: callables (rooms, event, data)
+INSTANCE = secrets.token_hex(6)
 
 
 async def emit(rooms: list[str], event: str, data: dict[str, Any]) -> None:
     for fn in _listeners:
         fn(rooms, event, data)
     await hub.emit(rooms, event, data)
+    try:
+        await RealtimeEvent(origin=INSTANCE, rooms=rooms, event=event, data=json.loads(json.dumps(data, default=str))).insert()
+    except Exception as e:  # noqa: BLE001  (realtime must never break the request)
+        log.warning("relay insert failed: %s", e)
+
+
+async def relay_forever() -> None:
+    """Follow realtime_events with a change stream (needs a replica set, which Atlas always is)."""
+    backoff = 1
+    while True:
+        try:
+            coll = RealtimeEvent.get_pymongo_collection()
+            async with await coll.watch([{"$match": {"operationType": "insert", "fullDocument.origin": {"$ne": INSTANCE}}}]) as stream:
+                backoff = 1
+                async for change in stream:
+                    doc = change["fullDocument"]
+                    await hub.emit(doc["rooms"], doc["event"], doc["data"])
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:  # noqa: BLE001
+            log.info("realtime relay unavailable (%s); retrying in %ss", type(e).__name__, backoff)
+            await asyncio.sleep(backoff)
+            backoff = min(backoff * 2, 60)
 
 
 async def _case_rooms(case: RescueCase) -> list[str]:

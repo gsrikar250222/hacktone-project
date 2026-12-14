@@ -12,6 +12,6 @@ export default function Gate() {
   if (!user) return <Redirect href="/login" />
   if (!user.role) return <Redirect href="/role" />
   if (user.role === 'farmer') return me?.onboardingComplete ? <Redirect href="/home" /> : <Redirect href="/onboarding/farmer" />
-  if (user.role === 'buyer') return <Redirect href="/pending" />
+  if (user.role === 'buyer') return !me?.buyer ? <Redirect href="/onboarding/buyer" /> : me.buyer.verified ? <Redirect href="/loads" /> : <Redirect href="/pending" />
   return <Redirect href="/pending" />
 }

@@ -86,7 +86,7 @@ async def otp_request(body: OtpRequest, request: Request):
     await OtpSession.find(OtpSession.phone == body.phone).delete()
     await OtpSession(phone=body.phone, codeHash=hash_otp(body.phone, code),
                      expiresAt=utcnow() + timedelta(minutes=s.otp_ttl_minutes)).insert()
-    await get_sms().send(body.phone, OTP_TEXT[body.language].format(code=code, m=s.otp_ttl_minutes))
+    await get_sms().send(body.phone, OTP_TEXT[body.language].format(code=code, m=s.otp_ttl_minutes), otp=code)
     echo = code if (s.otp_dev_echo and s.env != "production") else None
     return OtpRequestOut(sent=True, expiresInSeconds=s.otp_ttl_minutes * 60, devCode=echo)
 

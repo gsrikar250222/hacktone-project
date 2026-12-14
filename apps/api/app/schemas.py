@@ -91,6 +91,7 @@ class CaseOut(Out):
     reason: CaseReason
     voiceNoteUrl: str | None
     transcript: str | None
+    transcriptSource: dict[str, Any] | None = None
     photos: list[str]
     aiGrade: AiGrade | None
     ripeness: str | None
