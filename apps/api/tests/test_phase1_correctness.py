@@ -22,7 +22,7 @@ from app.models import (
 from app.services import plans as svc
 
 from .conftest import needs_mongo
-from .helpers import DEMO_FPO_LOC, Api
+from .helpers import DEMO_FPO_LOC, Api, dispatch
 
 pytestmark = needs_mongo
 
@@ -195,16 +195,21 @@ async def test_concurrent_cancellations_release_capacity_once(db):
 
 
 async def test_concurrent_delivery_creates_one_payment(db, api):
-    async with api.client() as farmer, api.client() as fm:
+    async with api.client() as farmer, api.client() as fm, api.client() as staff:
         _, case = await _farmer_case(api, farmer, "+919822200030")
         await farmer.post(f"/api/v1/cases/{case['id']}/plan")
         await farmer.post(f"/api/v1/cases/{case['id']}/plans/1/accept")
         await _buyer_login(api, fm, "FreshMart Retail", "+919822200031")
+        await _fpo_user(api, staff, "+919822200032", PydanticObjectId(case["fpoId"]), "fpo_staff")
         load = (await fm.get("/api/v1/loads")).json()[0]
+        await dispatch(fm, staff, load["id"])
         rs = await asyncio.gather(*[fm.post(f"/api/v1/shipments/{load['id']}/deliver", json={"receivedKg": load["kg"]})
                                     for _ in range(4)])
         codes = sorted(r.status_code for r in rs)
         assert codes.count(200) == 1 and set(codes[1:]) == {409}
+        # ...and so does a concurrent double acknowledgement: one settlement, one payment
+        rs = await asyncio.gather(*[farmer.post(f"/api/v1/shipments/{load['id']}/acknowledge") for _ in range(4)])
+        assert all(r.status_code == 200 for r in rs), [r.text for r in rs]
     assert await Payment.find(Payment.shipmentId == PydanticObjectId(load["id"])).count() == 1
 
 

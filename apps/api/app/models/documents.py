@@ -160,6 +160,13 @@ class CostSettings(BaseModel):
     transitLossBpPerHour: int = Field(default=0, ge=0, le=1000)
     newBuyerReliabilityBp: int = Field(default=9000, ge=1000, le=10000)
     maxBuyerCancels30d: int = Field(default=2, ge=1, le=20)
+    # Workflow: buyers confirm each allocation within this time or it lapses; automatic re-plans before the
+    # FPO must step in; delivery dispute window; weight tolerance before a shortfall opens a dispute.
+    buyerConfirmMinutes: int = Field(default=30, ge=5, le=24 * 60)
+    maxAutoReplanRounds: int = Field(default=3, ge=0, le=10)
+    disputeWindowHours: int = Field(default=24, ge=1, le=24 * 7)
+    weightToleranceBp: int = Field(default=200, ge=0, le=2000)
+    requireQuotedTransport: bool = False  # pilot: True once 2-3 transporters per route have quoted
 
 
 class Fpo(TimestampedDocument):
@@ -332,7 +339,18 @@ class Shipment(TimestampedDocument):
     items: list[PlanItem] = Field(default_factory=list)
     pickupAt: datetime | None = None
     eta: datetime | None = None
-    status: Literal["assigned", "picked_up", "delivered", "rejected_at_delivery", "cancelled"] = "assigned"
+    status: Literal["assigned", "picked_up", "delivered", "rejected_at_delivery", "cancelled", "lapsed",
+                    "disputed"] = "assigned"
+    confirmBy: datetime | None = None          # buyer must confirm before this or the allocation lapses
+    buyerConfirmedAt: datetime | None = None
+    buyerConfirmedVia: Literal["app", "fpo_phone"] | None = None
+    quoteId: PydanticObjectId | None = None
+    bookedAt: datetime | None = None
+    bookedBy: PydanticObjectId | None = None
+    pickupWeighed: dict[str, int] | None = None  # kg per grade weighed at pickup by FPO staff
+    pickupWeighedBy: PydanticObjectId | None = None
+    pickupPhotos: list[str] = Field(default_factory=list)
+    handover: dict[str, Any] | None = None       # buyer receipt + farmer/FPO acknowledgement (two-party)
     # Booked trip cost from a transport quote (integer paise). When set it replaces the per-kg estimate.
     transportCostPaise: int | None = Field(default=None, ge=0)
     buyerConfirmed: bool = False
@@ -429,6 +447,76 @@ class LedgerJournal(Document):
             IndexModel([("fpoId", ASCENDING), ("postedAt", DESCENDING)], name="fpo_posted"),
             IndexModel([("caseId", ASCENDING)], name="case"),
             IndexModel([("lines.party", ASCENDING)], name="party"),
+        ]
+
+
+# ── disputes (delivery: weight, grade, non-delivery) ─────────────────────
+class Dispute(TimestampedDocument):
+    shipmentId: PydanticObjectId
+    caseId: PydanticObjectId
+    fpoId: PydanticObjectId | None = None
+    raisedBy: PydanticObjectId | None = None
+    raisedByRole: str
+    reason: Literal["short_weight", "grade", "not_delivered", "damaged", "other"]
+    note: str | None = Field(default=None, max_length=500)
+    buyerReceivedKg: dict[str, int] | None = None
+    pickupWeighedKg: dict[str, int] | None = None
+    evidence: list[str] = Field(default_factory=list, max_length=10)
+    status: Literal["open", "decided", "withdrawn"] = "open"
+    deadline: datetime
+    decision: dict[str, Any] | None = None  # acceptedKg per grade, note, decidedBy, decidedAt
+
+    class Settings(TimestampedDocument.Settings):
+        name = "disputes"
+        indexes = [
+            IndexModel([("shipmentId", ASCENDING)], unique=True, name="one_open_per_shipment",
+                       partialFilterExpression={"status": "open"}),
+            IndexModel([("fpoId", ASCENDING), ("status", ASCENDING), ("deadline", ASCENDING)], name="fpo_status_deadline"),
+        ]
+
+
+# ── transport_quotes (real per-trip prices from transporters) ─────────────
+class TransportQuote(TimestampedDocument):
+    fpoId: PydanticObjectId
+    transporterId: PydanticObjectId | None = None
+    transporterName: str = Field(max_length=120)
+    vehicleType: str = Field(max_length=40)
+    capacityKg: int = Field(gt=0)
+    tripCostPaise: int = Field(gt=0)
+    stops: list[PydanticObjectId] = Field(min_length=1, max_length=6)  # buyer ids, in route order
+    hoursToStop: list[float] = Field(min_length=1, max_length=6)
+    kmToStop: list[float] = Field(default_factory=list, max_length=6)
+    maxTrips: int = Field(default=1, ge=1, le=10)
+    validFrom: datetime
+    validUntil: datetime
+    source: Literal["phone", "written", "rate_card", "app"]
+    enteredBy: PydanticObjectId | None = None
+    status: Literal["open", "withdrawn", "expired"] = "open"
+
+    class Settings(TimestampedDocument.Settings):
+        name = "transport_quotes"
+        indexes = [IndexModel([("fpoId", ASCENDING), ("status", ASCENDING), ("validUntil", ASCENDING)],
+                              name="fpo_status_valid")]
+
+
+# ── outbox_events (durable background work, written in the same transaction) ──
+class OutboxEvent(Document):
+    type: str
+    payload: dict[str, Any] = Field(default_factory=dict)
+    dedupeKey: str
+    status: Literal["pending", "processing", "done", "failed"] = "pending"
+    attempts: int = 0
+    nextAttemptAt: datetime = Field(default_factory=utcnow)
+    lastError: str | None = None
+    createdAt: datetime = Field(default_factory=utcnow)
+    processedAt: datetime | None = None
+    lockedUntil: datetime | None = None
+
+    class Settings:
+        name = "outbox_events"
+        indexes = [
+            IndexModel([("dedupeKey", ASCENDING)], unique=True, name="dedupe_unique"),
+            IndexModel([("status", ASCENDING), ("nextAttemptAt", ASCENDING)], name="status_next"),
         ]
 
 
@@ -635,5 +723,5 @@ class Counter(Document):
 ALL_DOCUMENTS: list[type[Document]] = [
     User, Farmer, Buyer, BuyerOffer, Fpo, RescueCase, RescuePlan, Shipment, Payment, Transporter,
     MandiPrice, Notification, AuditLog, OtpSession, AuthSession, RateLimit, RealtimeEvent, Counter,
-    OrgBuyerLink, IdempotencyRecord, LedgerJournal,
+    OrgBuyerLink, IdempotencyRecord, LedgerJournal, Dispute, TransportQuote, OutboxEvent,
 ]

@@ -9,7 +9,7 @@ from app.integrations.push import MemoryPush, set_push
 from app.models import Buyer, Notification, OrgBuyerLink, User
 
 from .conftest import needs_mongo
-from .helpers import Api
+from .helpers import Api, dispatch, staff_login
 
 pytestmark = needs_mongo
 
@@ -85,13 +85,25 @@ async def test_cancel_replans_and_reaches_farmer_within_5s(db, api, events):
 
 
 async def test_delivery_partial_rejection_and_payment(db, api, events):
-    async with api.client() as farmer, api.client() as fm:
+    async with api.client() as farmer, api.client() as fm, api.client() as staff:
         case, _ = await _farmer_case(api, farmer)
         await _login_as_buyer(api, fm, "FreshMart Retail", "+919811100003")
+        await staff_login(api, staff, "+919811100013", PydanticObjectId(case["fpoId"]))
         load = (await fm.get("/api/v1/loads")).json()[0]
         assert load["kg"] == 500  # CP-SAT: all 500 kg of grade A to FreshMart (greedy gave it 200)
+        # Delivery before pickup is refused: the kg must be weighed by FPO staff first
+        r = await fm.post(f"/api/v1/shipments/{load['id']}/deliver", json={"receivedKg": 150})
+        assert r.status_code == 409 and r.json()["error"]["code"] == "not_deliverable"
+        await dispatch(fm, staff, load["id"])
         r = await fm.post(f"/api/v1/shipments/{load['id']}/deliver", json={"receivedKg": 150, "gradeOk": False, "note": "50 kg bruised"})
-        assert r.json()["status"] == "delivered" and r.json()["deliveryProof"]["receivedKg"] == 150
+        # Buyer's short receipt is not final: it opens a dispute for the FPO to decide
+        assert r.json()["status"] == "disputed" and r.json()["deliveryProof"]["receivedKg"] == 150
+        assert (await fm.get("/api/v1/payments")).json() == []
+        disputes = (await staff.get("/api/v1/fpo/disputes")).json()
+        assert len(disputes) == 1 and disputes[0]["reason"] == "grade"
+        r = await staff.post(f"/api/v1/fpo/disputes/{disputes[0]['id']}/decision",
+                             json={"acceptedKg": {"A": 150}, "note": "photos show 350 kg bruised in transit"})
+        assert r.status_code == 200, r.text
         pays = (await fm.get("/api/v1/payments")).json()
         assert pays[0]["amount"] == 1800  # 150 kg × ₹12 (pays only for accepted kg)
         claimed = (await fm.post(f"/api/v1/payments/{pays[0]['id']}/paid", json={"method": "upi", "reference": "UPI123456"})).json()

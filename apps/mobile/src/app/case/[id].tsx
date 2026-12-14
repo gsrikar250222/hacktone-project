@@ -4,7 +4,7 @@ import { View } from 'react-native'
 import type { CaseDetail } from '@harvest/shared'
 import { PlanHero, PlanLines } from '../../components/PlanView'
 import { Button, Card, ErrorView, GradeBar, Loading, Radar, Screen, Txt, s } from '../../components/ui'
-import { ApiError, api, inr } from '../../lib/api'
+import { ApiError, api, inr, newActionId } from '../../lib/api'
 import { useI18n } from '../../lib/i18n'
 import { cache, cachedGet } from '../../lib/offline'
 import { colors } from '../../lib/theme'
@@ -50,6 +50,13 @@ export default function CaseScreen() {
     setBusy(true)
     try { await api(`/api/v1/cases/${id}/plans/${version}/accept`, { method: 'POST' }); await cache.set(`/api/v1/cases/${id}`, null); await load() }
     catch (e) { setErr(e instanceof Error ? e.message : String(e)); await load() }
+    finally { setBusy(false) }
+  }
+  // Farmer-side handover and payment actions; each carries an Idempotency-Key so a retry on a bad network is safe.
+  const act = async (path: string, body?: Record<string, unknown>) => {
+    setBusy(true)
+    try { await api(path, { method: 'POST', body, idempotencyKey: newActionId() }); await cache.set(`/api/v1/cases/${id}`, null); await load() }
+    catch (e) { setErr(e instanceof Error ? e.message : String(e)) }
     finally { setBusy(false) }
   }
   const replan = async () => {
@@ -128,6 +135,20 @@ export default function CaseScreen() {
                   <Txt variant="bold" style={{ flex: 1 }}>{x.buyerName}</Txt><Txt variant="small">{x.status.replace(/_/g, ' ')}</Txt>
                 </View>
                 <Txt variant="small">{x.kg} {t.kg}{x.eta ? ` · ${t.eta} ${new Date(x.eta).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}{pay ? ` · ₹ ${pay.status}` : ''}</Txt>
+                {x.status === 'delivered' && x.handoverStatus === 'awaiting_ack' && (
+                  <>
+                    <Txt variant="small">{x.deliveryProof ? `${x.buyerName}: ${x.deliveryProof.receivedKg} ${t.kg}` : ''}</Txt>
+                    <Button title={`✓ ${t.agreeReceipt}`} variant="secondary" busy={busy} onPress={() => act(`/api/v1/shipments/${x.id}/acknowledge`)} />
+                    <Button title={t.reportProblem} variant="ghost" busy={busy}
+                      onPress={() => act(`/api/v1/shipments/${x.id}/disputes`, { reason: 'other', note: t.problemNote })} />
+                  </>
+                )}
+                {pay && pay.status === 'claimed' && (
+                  <>
+                    <Button title={`₹ ${t.moneyReceived}`} variant="secondary" busy={busy} onPress={() => act(`/api/v1/payments/${pay.id}/confirm-received`)} />
+                    <Button title={t.moneyNotReceived} variant="ghost" busy={busy} onPress={() => act(`/api/v1/payments/${pay.id}/not-received`, { note: t.moneyNotReceived })} />
+                  </>
+                )}
               </View>
             )
           })}

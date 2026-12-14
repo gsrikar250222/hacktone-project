@@ -1322,6 +1322,7 @@
      "buyer"
     ],
     "summary": "Confirm Load",
+    "description": "The buyer commits to take this load. Must happen before the confirmation deadline, or the allocation\nlapses and the farmer's residual is re-planned.",
     "operationId": "confirm_load_api_v1_loads__shipment_id__confirm_post",
     "security": [
      {
@@ -1425,7 +1426,7 @@
      "buyer"
     ],
     "summary": "Deliver",
-    "description": "Buyer receives the load and checks quality; partial rejection pays only for kg accepted.\n\nOne transaction: shipment status (conditional), the payment due (unique per shipment) and the case\nstatus. Two concurrent deliver calls cannot create two payments.",
+    "description": "The buyer records what it received (first half of a two-party handover). Nothing is settled yet: the\nfarmer or FPO acknowledges, or disputes within the window. A shortfall beyond the weight tolerance or a\ngrade rejection opens a dispute for the FPO straight away.",
     "operationId": "deliver_api_v1_shipments__shipment_id__deliver_post",
     "security": [
      {
@@ -1570,6 +1571,7 @@
      "fpo"
     ],
     "summary": "Shipment Status",
+    "description": "Pickup: FPO staff weigh each grade; those kg are frozen from then on. Needs the buyer's confirmation\nand a booked truck (vehicle number + driver).",
     "operationId": "shipment_status_api_v1_shipments__shipment_id__status_post",
     "security": [
      {
@@ -3051,6 +3053,540 @@
      }
     }
    }
+  },
+  "/api/v1/fpo/cases/{case_id}/triage": {
+   "post": {
+    "tags": [
+     "workflow",
+     "fpo"
+    ],
+    "summary": "Triage",
+    "description": "FPO staff confirm quantity (weighed if possible), grade and spoilage deadline before any plan.",
+    "operationId": "triage_api_v1_fpo_cases__case_id__triage_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TriageIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CaseOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/fpo/shipments/{shipment_id}/confirm-buyer": {
+   "post": {
+    "tags": [
+     "workflow",
+     "fpo"
+    ],
+    "summary": "Confirm Buyer By Phone",
+    "operationId": "confirm_buyer_by_phone_api_v1_fpo_shipments__shipment_id__confirm_buyer_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "shipment_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PhoneConfirmIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ShipmentOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/fpo/shipments/{shipment_id}/book": {
+   "post": {
+    "tags": [
+     "workflow",
+     "fpo"
+    ],
+    "summary": "Book Truck",
+    "operationId": "book_truck_api_v1_fpo_shipments__shipment_id__book_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "shipment_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BookIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ShipmentOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/shipments/{shipment_id}/acknowledge": {
+   "post": {
+    "tags": [
+     "workflow"
+    ],
+    "summary": "Acknowledge",
+    "description": "The farmer (or FPO staff for the farmer) agrees with what the buyer recorded \u2192 the sale is settled.",
+    "operationId": "acknowledge_api_v1_shipments__shipment_id__acknowledge_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "shipment_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ShipmentOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/shipments/{shipment_id}/disputes": {
+   "post": {
+    "tags": [
+     "workflow"
+    ],
+    "summary": "Raise Dispute",
+    "operationId": "raise_dispute_api_v1_shipments__shipment_id__disputes_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "shipment_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DisputeIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DisputeOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/fpo/disputes": {
+   "get": {
+    "tags": [
+     "workflow",
+     "fpo"
+    ],
+    "summary": "List Disputes",
+    "operationId": "list_disputes_api_v1_fpo_disputes_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "status_",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "open",
+          "decided",
+          "withdrawn"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status "
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/DisputeOut"
+         },
+         "title": "Response List Disputes Api V1 Fpo Disputes Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/fpo/disputes/{dispute_id}/decision": {
+   "post": {
+    "tags": [
+     "workflow",
+     "fpo"
+    ],
+    "summary": "Decide",
+    "operationId": "decide_api_v1_fpo_disputes__dispute_id__decision_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "dispute_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DecisionIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DisputeOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/fpo/transport-quotes": {
+   "get": {
+    "tags": [
+     "workflow",
+     "fpo"
+    ],
+    "summary": "List Quotes",
+    "operationId": "list_quotes_api_v1_fpo_transport_quotes_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "workflow",
+     "fpo"
+    ],
+    "summary": "Add Quote",
+    "operationId": "add_quote_api_v1_fpo_transport_quotes_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QuoteIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/fpo/transport-quotes/{quote_id}/withdraw": {
+   "post": {
+    "tags": [
+     "workflow",
+     "fpo"
+    ],
+    "summary": "Withdraw Quote",
+    "operationId": "withdraw_quote_api_v1_fpo_transport_quotes__quote_id__withdraw_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "quote_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/jobs/run": {
+   "post": {
+    "tags": [
+     "workflow",
+     "admin"
+    ],
+    "summary": "Run Jobs",
+    "operationId": "run_jobs_api_v1_admin_jobs_run_post",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
   }
  },
  "components": {
@@ -3264,6 +3800,49 @@
      "file"
     ],
     "title": "Body_upload_voice_api_v1_uploads_voice_post"
+   },
+   "BookIn": {
+    "properties": {
+     "vehicleNo": {
+      "type": "string",
+      "maxLength": 20,
+      "minLength": 4,
+      "title": "Vehicleno"
+     },
+     "driverPhone": {
+      "type": "string",
+      "pattern": "^\\+[1-9]\\d{6,14}$",
+      "title": "Driverphone"
+     },
+     "quoteId": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PydanticObjectId"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "tripCostPaise": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tripcostpaise"
+     }
+    },
+    "type": "object",
+    "required": [
+     "vehicleNo",
+     "driverPhone"
+    ],
+    "title": "BookIn"
    },
    "BuyerAction": {
     "properties": {
@@ -4354,6 +4933,39 @@
       "minimum": 1.0,
       "title": "Maxbuyercancels30D",
       "default": 2
+     },
+     "buyerConfirmMinutes": {
+      "type": "integer",
+      "maximum": 1440.0,
+      "minimum": 5.0,
+      "title": "Buyerconfirmminutes",
+      "default": 30
+     },
+     "maxAutoReplanRounds": {
+      "type": "integer",
+      "maximum": 10.0,
+      "minimum": 0.0,
+      "title": "Maxautoreplanrounds",
+      "default": 3
+     },
+     "disputeWindowHours": {
+      "type": "integer",
+      "maximum": 168.0,
+      "minimum": 1.0,
+      "title": "Disputewindowhours",
+      "default": 24
+     },
+     "weightToleranceBp": {
+      "type": "integer",
+      "maximum": 2000.0,
+      "minimum": 0.0,
+      "title": "Weighttolerancebp",
+      "default": 200
+     },
+     "requireQuotedTransport": {
+      "type": "boolean",
+      "title": "Requirequotedtransport",
+      "default": false
      }
     },
     "type": "object",
@@ -4388,12 +5000,70 @@
     ],
     "title": "DayPoint"
    },
+   "DecisionIn": {
+    "properties": {
+     "acceptedKg": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "propertyNames": {
+       "enum": [
+        "A",
+        "B",
+        "C"
+       ]
+      },
+      "type": "object",
+      "title": "Acceptedkg"
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 500,
+      "minLength": 5,
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "acceptedKg",
+     "note"
+    ],
+    "title": "DecisionIn"
+   },
    "DeliverIn": {
     "properties": {
      "receivedKg": {
-      "type": "number",
-      "minimum": 0.0,
+      "anyOf": [
+       {
+        "type": "number",
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
       "title": "Receivedkg"
+     },
+     "receivedByGrade": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "integer"
+        },
+        "propertyNames": {
+         "enum": [
+          "A",
+          "B",
+          "C"
+         ]
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Receivedbygrade"
      },
      "gradeOk": {
       "type": "boolean",
@@ -4422,9 +5092,6 @@
      }
     },
     "type": "object",
-    "required": [
-     "receivedKg"
-    ],
     "title": "DeliverIn"
    },
    "DeliveryProof": {
@@ -4473,6 +5140,123 @@
     },
     "type": "object",
     "title": "DeliveryProof"
+   },
+   "DisputeIn": {
+    "properties": {
+     "reason": {
+      "type": "string",
+      "enum": [
+       "short_weight",
+       "grade",
+       "not_delivered",
+       "damaged",
+       "other"
+      ],
+      "title": "Reason"
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 500,
+      "minLength": 3,
+      "title": "Note"
+     },
+     "evidence": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 10,
+      "title": "Evidence"
+     }
+    },
+    "type": "object",
+    "required": [
+     "reason",
+     "note"
+    ],
+    "title": "DisputeIn"
+   },
+   "DisputeOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "shipmentId": {
+      "type": "string",
+      "title": "Shipmentid"
+     },
+     "caseId": {
+      "type": "string",
+      "title": "Caseid"
+     },
+     "reason": {
+      "type": "string",
+      "title": "Reason"
+     },
+     "raisedByRole": {
+      "type": "string",
+      "title": "Raisedbyrole"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "deadline": {
+      "type": "string",
+      "title": "Deadline"
+     },
+     "buyerReceivedKg": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Buyerreceivedkg"
+     },
+     "pickupWeighedKg": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pickupweighedkg"
+     },
+     "decision": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decision"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "shipmentId",
+     "caseId",
+     "reason",
+     "raisedByRole",
+     "status",
+     "deadline",
+     "buyerReceivedKg",
+     "pickupWeighedKg",
+     "decision"
+    ],
+    "title": "DisputeOut"
    },
    "EngineBuyer": {
     "properties": {
@@ -4945,6 +5729,35 @@
     ],
     "title": "GradeSplit"
    },
+   "GradeSplitIn": {
+    "properties": {
+     "A": {
+      "type": "number",
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "A"
+     },
+     "B": {
+      "type": "number",
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "B"
+     },
+     "C": {
+      "type": "number",
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "C"
+     }
+    },
+    "type": "object",
+    "required": [
+     "A",
+     "B",
+     "C"
+    ],
+    "title": "GradeSplitIn"
+   },
    "GradeSuggestion": {
     "properties": {
      "A": {
@@ -5285,6 +6098,67 @@
        }
       ],
       "title": "Caseno"
+     },
+     "confirmBy": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confirmby"
+     },
+     "bookedAt": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Bookedat"
+     },
+     "pickupWeighed": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "integer"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pickupweighed"
+     },
+     "handoverStatus": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Handoverstatus"
+     },
+     "disputeWindowEndsAt": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Disputewindowendsat"
      },
      "crop": {
       "anyOf": [
@@ -6191,6 +7065,22 @@
     ],
     "title": "PaymentStatusOut"
    },
+   "PhoneConfirmIn": {
+    "properties": {
+     "note": {
+      "type": "string",
+      "maxLength": 300,
+      "minLength": 5,
+      "title": "Note",
+      "description": "who confirmed, when, on which number"
+     }
+    },
+    "type": "object",
+    "required": [
+     "note"
+    ],
+    "title": "PhoneConfirmIn"
+   },
    "PhotoUploadOut": {
     "properties": {
      "token": {
@@ -6619,6 +7509,105 @@
     "pattern": "^[0-9a-f]{24}$",
     "example": "5eb7cf5a86d9755df3a6c593"
    },
+   "QuoteIn": {
+    "properties": {
+     "transporterName": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 2,
+      "title": "Transportername"
+     },
+     "transporterId": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PydanticObjectId"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "vehicleType": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 2,
+      "title": "Vehicletype"
+     },
+     "capacityKg": {
+      "type": "integer",
+      "maximum": 40000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Capacitykg"
+     },
+     "tripCostPaise": {
+      "type": "integer",
+      "maximum": 10000000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Tripcostpaise"
+     },
+     "stops": {
+      "items": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      },
+      "type": "array",
+      "maxItems": 6,
+      "minItems": 1,
+      "title": "Stops"
+     },
+     "hoursToStop": {
+      "items": {
+       "type": "number"
+      },
+      "type": "array",
+      "maxItems": 6,
+      "minItems": 1,
+      "title": "Hourstostop"
+     },
+     "kmToStop": {
+      "items": {
+       "type": "number"
+      },
+      "type": "array",
+      "maxItems": 6,
+      "title": "Kmtostop"
+     },
+     "maxTrips": {
+      "type": "integer",
+      "maximum": 10.0,
+      "minimum": 1.0,
+      "title": "Maxtrips",
+      "default": 1
+     },
+     "validHours": {
+      "type": "number",
+      "maximum": 168.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Validhours"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "phone",
+       "written",
+       "rate_card",
+       "app"
+      ],
+      "title": "Source"
+     }
+    },
+    "type": "object",
+    "required": [
+     "transporterName",
+     "vehicleType",
+     "capacityKg",
+     "tripCostPaise",
+     "stops",
+     "hoursToStop",
+     "validHours",
+     "source"
+    ],
+    "title": "QuoteIn"
+   },
    "RefreshIn": {
     "properties": {
      "refreshToken": {
@@ -6831,6 +7820,67 @@
        }
       ],
       "title": "Caseno"
+     },
+     "confirmBy": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confirmby"
+     },
+     "bookedAt": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Bookedat"
+     },
+     "pickupWeighed": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "integer"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pickupweighed"
+     },
+     "handoverStatus": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Handoverstatus"
+     },
+     "disputeWindowEndsAt": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Disputewindowendsat"
      }
     },
     "type": "object",
@@ -6863,6 +7913,21 @@
       "const": "picked_up",
       "title": "Status"
      },
+     "weighedKg": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "propertyNames": {
+       "enum": [
+        "A",
+        "B",
+        "C"
+       ]
+      },
+      "type": "object",
+      "title": "Weighedkg",
+      "description": "kg per grade weighed at pickup by FPO staff"
+     },
      "vehicleNo": {
       "anyOf": [
        {
@@ -6886,6 +7951,14 @@
        }
       ],
       "title": "Driverphone"
+     },
+     "photos": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 6,
+      "title": "Photos"
      },
      "lat": {
       "anyOf": [
@@ -6916,7 +7989,8 @@
     },
     "type": "object",
     "required": [
-     "status"
+     "status",
+     "weighedKg"
     ],
     "title": "ShipmentStatusIn"
    },
@@ -7141,6 +8215,60 @@
      "reference"
     ],
     "title": "TransportPaidIn"
+   },
+   "TriageIn": {
+    "properties": {
+     "weighedKg": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 200000.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Weighedkg"
+     },
+     "grade": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/GradeSplitIn"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "hoursLeft": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 720.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hoursleft"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "title": "TriageIn"
    },
    "UserOut": {
     "properties": {

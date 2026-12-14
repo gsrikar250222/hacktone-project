@@ -19,7 +19,7 @@ def paise(rupees: float) -> int:
 def build_problem(lot: dict, buyers: list[dict], baseline_price: float, costs: CostParams = COSTS, *,
                   vehicle_capacity_kg: float = 1000, truck_fixed_cost: float = 0, quotes: list[dict] | None = None,
                   km_of=None, load_hours: float = 1.0, mandi_hours: float = 2.0, loss_bp_per_hour: int = 0,
-                  time_limit_s: float = 10.0) -> tuple[cpsat.Problem, dict]:
+                  time_limit_s: float = 10.0, allow_estimates: bool = True) -> tuple[cpsat.Problem, dict]:
     supply = ({g: int(lot["supply"].get(g, 0)) for g in cpsat.GRADES} if lot.get("supply") else
               {g: int(v) for g, v in grade_quantities(lot["qtyKg"], lot["gradeSplit"]).items()})
     offers, vehicles, meta = [], [], {}
@@ -34,6 +34,8 @@ def build_problem(lot: dict, buyers: list[dict], baseline_price: float, costs: C
         km = km_of(b) if km_of else distance_km(lot["location"], b["location"], costs)
         hours = km / costs.avgSpeedKmh
         excluded = "Cancelled by buyer" if b.get("status") == "cancelled" else b.get("excluded")
+        if not excluded and not allow_estimates and str(b["id"]) not in quoted_stops:
+            excluded = "No transport quote for this buyer (FPO requires quoted transport)"
         o = cpsat.Offer(
             id=str(b["id"]), buyer_id=str(b.get("buyerId", b["id"])), name=b["name"],
             price_paise={g: paise(p) for g, p in (b.get("prices") or {}).items() if p is not None},
@@ -44,7 +46,7 @@ def build_problem(lot: dict, buyers: list[dict], baseline_price: float, costs: C
             buyer_type=b.get("type", "retail"))
         offers.append(o)
         meta[o.id] = {"buyer": b, "km": km, "hours": hours}
-        if o.id not in quoted_stops:  # no real quote for this buyer: a labelled per-kg estimate
+        if o.id not in quoted_stops and allow_estimates:  # no real quote for this buyer: a labelled per-kg estimate
             cap = int(vehicle_capacity_kg)
             vehicles.append(cpsat.Vehicle(
                 id=f"est:{o.id}", stops=(o.id,), hours_to_stop=(hours,), capacity_kg=cap,

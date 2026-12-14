@@ -145,6 +145,18 @@ class ShipmentOut(Out):
     tracking: list[TrackPoint]
     buyerName: str | None = None
     caseNo: str | None = None
+    confirmBy: datetime | None = None
+    bookedAt: datetime | None = None
+    pickupWeighed: dict[str, int] | None = None
+    handoverStatus: str | None = None              # awaiting_ack | acknowledged | auto_acknowledged | disputed | decided
+    disputeWindowEndsAt: datetime | None = None
+
+    @classmethod
+    def of(cls, doc: Document, **extra: Any):
+        h = getattr(doc, "handover", None) or {}
+        extra.setdefault("handoverStatus", h.get("status"))
+        extra.setdefault("disputeWindowEndsAt", h.get("windowEndsAt"))
+        return super().of(doc, **extra)
 
 
 class FpoSettingsOut(BaseModel):

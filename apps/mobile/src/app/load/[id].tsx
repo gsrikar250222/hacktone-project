@@ -55,9 +55,16 @@ export default function LoadDetail() {
 
       {activeLoad && mode === 'view' && (
         <>
-          {!l.buyerConfirmed && <Button variant="secondary" title={`✓ ${t.confirm}`} busy={busy} onPress={() => act(() => api(`/api/v1/loads/${l.id}/confirm`, { method: 'POST' }))} />}
-          <Button title={`📦 ${t.receive}`} variant="danger" onPress={() => setMode('receive')} />
-          <Button variant="ghost" title={t.cancelLoad} onPress={() => setMode('cancel')} />
+          {!l.buyerConfirmed && l.status === 'assigned' && (
+            <>
+              {l.confirmBy && <Txt variant="small">{t.confirmBy} {new Date(l.confirmBy).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Txt>}
+              <Button variant="secondary" title={`✓ ${t.confirm}`} busy={busy} onPress={() => act(() => api(`/api/v1/loads/${l.id}/confirm`, { method: 'POST' }))} />
+            </>
+          )}
+          {l.status === 'assigned' && l.buyerConfirmed && <Txt variant="small">{t.waitingPickup}</Txt>}
+          {/* Receipt is recorded only after FPO staff weighed the load at pickup */}
+          {l.status === 'picked_up' && <Button title={`📦 ${t.receive}`} variant="danger" onPress={() => setMode('receive')} />}
+          {l.status === 'assigned' && <Button variant="ghost" title={t.cancelLoad} onPress={() => setMode('cancel')} />}
         </>
       )}
       {mode === 'cancel' && (

@@ -259,13 +259,14 @@ async def _my_shipment(shipment_id: PydanticObjectId, buyer: Buyer) -> Shipment:
 
 @router.post("/loads/{shipment_id}/confirm", response_model=LoadOut)
 async def confirm_load(shipment_id: PydanticObjectId, request: Request, bu=Depends(current_buyer)):
+    """The buyer commits to take this load. Must happen before the confirmation deadline, or the allocation
+    lapses and the farmer's residual is re-planned."""
+    from ..services import workflow
     user, buyer = bu
     s = await _my_shipment(shipment_id, buyer)
-    if s.status not in ("assigned", "picked_up"):
-        raise HTTPException(409, f"Load is {s.status}")
-    if not s.buyerConfirmed:
-        s.buyerConfirmed = True
-        await s.save()
+    was = s.buyerConfirmed
+    s = await workflow.buyer_confirm(s, user.id, "app")
+    if not was:
         await audit(user.id, "load.confirmed", "shipments", s.id, ip=client_ip(request))
         await on_shipment(await RescueCase.get(s.caseId), s)
     return await _load_out(s, buyer.businessName)
@@ -303,52 +304,34 @@ async def cancel_load(shipment_id: PydanticObjectId, body: CancelIn, request: Re
 
 
 class DeliverIn(BaseModel):
-    receivedKg: float = Field(ge=0)
+    receivedKg: float | None = Field(default=None, ge=0)
+    receivedByGrade: dict[Literal["A", "B", "C"], int] | None = None
     gradeOk: bool = True
     note: str | None = Field(default=None, max_length=500)
     photos: list[str] = Field(default_factory=list, max_length=10)
 
+    @model_validator(mode="after")
+    def _one(self):
+        if self.receivedKg is None and self.receivedByGrade is None:
+            raise ValueError("Give receivedKg or receivedByGrade")
+        return self
+
 
 @router.post("/shipments/{shipment_id}/deliver", response_model=LoadOut)
 async def deliver(shipment_id: PydanticObjectId, body: DeliverIn, request: Request, bu=Depends(current_buyer)):
-    """Buyer receives the load and checks quality; partial rejection pays only for kg accepted.
-
-    One transaction: shipment status (conditional), the payment due (unique per shipment) and the case
-    status. Two concurrent deliver calls cannot create two payments."""
+    """The buyer records what it received (first half of a two-party handover). Nothing is settled yet: the
+    farmer or FPO acknowledges, or disputes within the window. A shortfall beyond the weight tolerance or a
+    grade rejection opens a dispute for the FPO straight away."""
+    from ..services import workflow
     user, buyer = bu
     s = await _my_shipment(shipment_id, buyer)
-    if body.receivedKg > s.kg:
-        raise HTTPException(422, f"Received more than the {s.kg:g} kg shipped")
-    from ..models import DeliveryProof
-    from ..services.tx import TxAbort, run_in_transaction
-
-    async def tx(session):
-        cur = await Shipment.get(s.id, session=session)
-        proof = DeliveryProof(photos=body.photos, receivedKg=body.receivedKg, gradeOk=body.gradeOk, note=body.note)
-        new_status = "delivered" if body.receivedKg > 0 else "rejected_at_delivery"
-        res = await Shipment.get_pymongo_collection().update_one(
-            {"_id": s.id, "status": {"$in": ["assigned", "picked_up"]}},
-            {"$set": {"status": new_status, "deliveryProof": proof.model_dump(), "updatedAt": utcnow()}},
-            session=session)
-        if res.modified_count == 0:
-            raise TxAbort(HTTPException(409, f"Load is {cur.status}"))
-        case = await RescueCase.get(s.caseId, session=session)
-        from ..services.settlement import settle_shipment, split_received
-        accepted = split_received(s.items, int(round(body.receivedKg)))
-        pay = await settle_shipment(s, accepted, actor=user.id, actor_role="buyer", session=session)
-        amount = pay.amount if pay else 0
-        others = await Shipment.find(Shipment.planId == s.planId, {"status": {"$in": ["assigned", "picked_up"]}},
-                                     session=session).count()
-        if others == 0:
-            await RescueCase.get_pymongo_collection().update_one(
-                {"_id": case.id}, {"$set": {"status": "rescued", "updatedAt": utcnow()}}, session=session)
-        return amount
-
-    amount = await run_in_transaction(tx)
-    s = await Shipment.get(s.id)
+    s, dispute = await workflow.deliver(
+        s, user.id, received={k: int(v) for k, v in body.receivedByGrade.items()} if body.receivedByGrade else None,
+        received_total=int(round(body.receivedKg)) if body.receivedKg is not None else None, grade_ok=body.gradeOk,
+        photos=body.photos, note=body.note)
     case = await RescueCase.get(s.caseId)
-    await audit(user.id, "shipment.delivered", "shipments", s.id, after={"receivedKg": body.receivedKg, "gradeOk": body.gradeOk,
-                                                                         "paymentDue": amount}, ip=client_ip(request))
+    await audit(user.id, "shipment.delivered", "shipments", s.id,
+                after={"handover": s.handover, "disputeId": str(dispute.id) if dispute else None}, ip=client_ip(request))
     await on_shipment(case, s)
     return await _load_out(s, buyer.businessName)
 
@@ -422,8 +405,10 @@ async def mark_paid(payment_id: PydanticObjectId, body: PaymentMark, request: Re
 # ── FPO / transport: pickup + tracking ─────────────────────────────────────
 class ShipmentStatusIn(BaseModel):
     status: Literal["picked_up"]
+    weighedKg: dict[Literal["A", "B", "C"], int] = Field(description="kg per grade weighed at pickup by FPO staff")
     vehicleNo: str | None = Field(default=None, max_length=20)
     driverPhone: str | None = Field(default=None, pattern=r"^\+[1-9]\d{6,14}$")
+    photos: list[str] = Field(default_factory=list, max_length=6)
     lat: float | None = Field(default=None, ge=-90, le=90)
     lng: float | None = Field(default=None, ge=-180, le=180)
 
@@ -431,19 +416,17 @@ class ShipmentStatusIn(BaseModel):
 @router.post("/shipments/{shipment_id}/status", response_model=ShipmentOut, tags=["fpo"])
 async def shipment_status(shipment_id: PydanticObjectId, body: ShipmentStatusIn, request: Request,
                           user: User = Depends(require_roles(*FPO_ROLES))):
+    """Pickup: FPO staff weigh each grade; those kg are frozen from then on. Needs the buyer's confirmation
+    and a booked truck (vehicle number + driver)."""
+    from ..services import workflow
     s = await Shipment.get(shipment_id)
     case = await RescueCase.get(s.caseId) if s else None
     if s is None or (user.role != "super_admin" and case.fpoId != user.fpoId):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Shipment not found")
-    if s.status != "assigned":
-        raise HTTPException(409, f"Shipment is {s.status}")
-    s.status = "picked_up"
-    s.vehicleNo, s.driverPhone = body.vehicleNo or s.vehicleNo, body.driverPhone or s.driverPhone
-    if body.lat is not None and body.lng is not None:
-        s.tracking.append(TrackPoint(at=utcnow(), location=GeoPoint.of(body.lat, body.lng)))
-    await s.save()
-    case.status = "in_transit"
-    await case.save()
-    await audit(user.id, "shipment.picked_up", "shipments", s.id, ip=client_ip(request))
+    tp = TrackPoint(at=utcnow(), location=GeoPoint.of(body.lat, body.lng)) if body.lat is not None and body.lng is not None else None
+    s = await workflow.pickup(s, user.id, weighed=dict(body.weighedKg), photos=body.photos, vehicle_no=body.vehicleNo,
+                              driver_phone=body.driverPhone, track_point=tp)
+    case = await RescueCase.get(s.caseId)
+    await audit(user.id, "shipment.picked_up", "shipments", s.id, after={"weighedKg": s.pickupWeighed}, ip=client_ip(request))
     await on_shipment(case, s)
     return ShipmentOut.of(s, caseNo=case.caseNo)

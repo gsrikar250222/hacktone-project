@@ -181,6 +181,8 @@ async def check_can_plan(case: RescueCase) -> None:
         farmer = await Farmer.get(case.farmerId)
         if farmer is None or farmer.fpoId != case.fpoId or farmer.membershipStatus != "approved":
             raise PlanError("membership_pending", "The FPO has not approved this farmer's membership yet", 409)
+        if case.triagedAt is None:
+            raise PlanError("triage_pending", "FPO staff must confirm quantity, grade and deadline first", 409)
 
 
 async def road_distances(origin: dict, candidates: list[dict], costs) -> tuple[dict, dict]:
@@ -236,7 +238,8 @@ async def compute_plan(case: RescueCase, trigger: Trigger = "initial", solver: s
         from .transport import quotes_for
         quotes = await quotes_for(case, candidates, distances, settings)
         extra = {"quotes": quotes, "load_hours": settings.loadHours, "mandi_hours": settings.mandiTravelHours,
-                 "loss_bp_per_hour": settings.transitLossBpPerHour}
+                 "loss_bp_per_hour": settings.transitLossBpPerHour,
+                 "allow_estimates": not settings.requireQuotedTransport}
     result = engine.solve(lot, candidates, case.baselinePricePerKg, costs, solver=solver, trucks=trucks,
                           km_of=lambda b: distances[b["offerId"]], **extra)
     if solver == "cpsat" and result["lines"] and not result["validation"]["ok"]:
@@ -305,6 +308,8 @@ async def accept_plan(case: RescueCase, version: int) -> tuple[RescuePlan, list[
     loads from older plans, reserve capacity for every line and create the shipments. Either all of it
     happens or none of it does. Idempotent: accepting an accepted plan returns the same shipments."""
 
+    settings = await cost_settings_for(case)
+
     async def tx(session):
         plan = await RescuePlan.find_one(RescuePlan.caseId == case.id, RescuePlan.version == version, session=session)
         if plan is None:
@@ -351,9 +356,14 @@ async def accept_plan(case: RescueCase, version: int) -> tuple[RescuePlan, list[
             if ok.modified_count == 0:
                 raise TxAbort(PlanError("capacity_changed",
                                         f"{ln.buyerName} no longer has {ln.kg:g} kg free; re-plan", 409))
+            quote = next((v[2:] for v in ln.vehicles if v.startswith("q:")), None)
             s = Shipment(planId=plan.id, caseId=case.id, buyerId=ln.buyerId, offerId=ln.offerId, kg=ln.kg,
                          items=ln.items, pickupAt=now + timedelta(hours=1),
-                         eta=now + timedelta(hours=1 + math.ceil(ln.travelH)), isDemo=case.isDemo)
+                         eta=now + timedelta(hours=1 + math.ceil(ln.travelH)), isDemo=case.isDemo,
+                         confirmBy=now + timedelta(minutes=settings.buyerConfirmMinutes),
+                         quoteId=PydanticObjectId(quote) if quote else None,
+                         transportCostPaise=(sum(i.transportPaise or 0 for i in ln.items)
+                                             if ln.transportBasis == "quoted" else None))
             await s.insert(session=session)
             shipments.append(s)
         await RescueCase.get_pymongo_collection().update_one(
