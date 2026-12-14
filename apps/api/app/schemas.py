@@ -105,6 +105,9 @@ class CaseOut(Out):
     farmerName: str | None = None
     village: str | None = None
     activePlan: PlanOut | None = None
+    triagedAt: datetime | None = None
+    qtyWeighedKg: float | None = None
+    needsFpoAttention: str | None = None
 
 
 class PlanOut(Out):
