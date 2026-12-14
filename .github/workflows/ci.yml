@@ -19,10 +19,6 @@ jobs:
 
   api:
     runs-on: ubuntu-latest
-    services:
-      mongo:
-        image: mongo:8
-        ports: ["27017:27017"]
     defaults:
       run:
         working-directory: apps/api
@@ -33,6 +29,10 @@ jobs:
       - uses: actions/setup-node@v4   # engine parity test runs the JS engine too
         with: { node-version: 22 }
       - uses: astral-sh/setup-uv@v6
+      - name: MongoDB replica set (the realtime relay test needs change streams)
+        run: |
+          docker run -d --name mongo -p 27017:27017 mongo:8 --replSet rs0
+          for i in $(seq 30); do docker exec mongo mongosh --quiet --eval 'rs.initiate()' && break; sleep 2; done
       - run: uv sync --frozen
       - run: uv run ruff check .
       - run: uv run pytest -q
