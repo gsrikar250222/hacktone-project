@@ -35,6 +35,12 @@ try {
   }
   await p.getByRole('link', { name: 'Today', exact: true }).click()
   await p.getByText(/Triage \(/).waitFor()
+  if (await p.getByRole('button', { name: 'Check listing' }).count()) {
+    await p.getByRole('button', { name: 'Check listing' }).first().click()
+    await p.getByRole('radio', { name: 'Ask the farmer to correct' }).first().click()
+    await p.getByRole('checkbox', { name: 'Quantity' }).first().waitFor()
+    await p.getByRole('button', { name: 'Close' }).first().click()
+  }
   // rescue map: nearby lots, member farmers by village, ranked matches (tiles may not load offline; lists must)
   await p.getByRole('link', { name: 'Map', exact: true }).click()
   await p.getByRole('heading', { level: 1, name: 'Rescue map' }).waitFor()

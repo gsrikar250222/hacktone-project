@@ -1,13 +1,14 @@
 import * as Location from 'expo-location'
 import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { View } from 'react-native'
-import { Button, Chip, Field, Screen, Txt } from '../../components/ui'
+import { Pressable, Text, View } from 'react-native'
+import { Button, Card, Chip, Field, Screen, Txt } from '../../components/ui'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { useI18n } from '../../lib/i18n'
 import { CROPS } from '../../lib/sos'
 import { colors } from '../../lib/theme'
+import { extractFields, speak, useVoiceRecorder } from '../../lib/voice'
 
 export default function FarmerOnboarding() {
   const { t, lang } = useI18n()
@@ -21,6 +22,31 @@ export default function FarmerOnboarding() {
   const [err, setErr] = useState('')
 
   useEffect(() => { api<{ id: string; name: string }[]>('/api/v1/fpos', { auth: false }).then(setFpos).catch(() => {}) }, [])
+
+  // Speak instead of typing: fills only empty fields, never the phone number (already verified by OTP).
+  const [heard, setHeard] = useState<Record<string, true>>({})
+  const [voiceMsg, setVoiceMsg] = useState('')
+  const rec = useVoiceRecorder(lang, async (text) => {
+    if (!text) return setVoiceMsg(t.nothingHeard)
+    try {
+      const r = await extractFields('registration', text, lang)
+      const got: Record<string, true> = {}
+      setF((x) => {
+        const n = { ...x }
+        for (const k of ['name', 'village', 'mandal', 'district'] as const) {
+          const v = r.fields[k]?.value
+          if (v && !x[k]) { n[k] = String(v); got[k] = true }
+        }
+        return n
+      })
+      if (r.fields.fpoId && fpoId === null) { setFpoId(String(r.fields.fpoId.value)); got.fpoId = true }
+      setHeard((h) => ({ ...h, ...got }))
+      const ask = r.prompts.map((p) => (lang === 'en' ? p.en : p.te)).join(' ')
+      const head = Object.keys(r.fields).length ? t.filled.replace('{n}', String(Object.keys(r.fields).length)) : t.nothingHeard
+      setVoiceMsg(`${head} ${ask}`.trim()); speak(`${head} ${ask}`.trim(), lang)
+    } catch { setVoiceMsg(t.nothingHeard) }
+  })
+  const tag = (k: string) => (heard[k] ? ` · 🎙️ ${t.fromVoice}` : '')
 
   const gps = async () => {
     setErr('')
@@ -48,17 +74,32 @@ export default function FarmerOnboarding() {
   return (
     <Screen>
       <Txt variant="title">{t.farmer}</Txt>
-      <Field label={t.yourName} value={f.name} onChangeText={(v) => setF({ ...f, name: v })} autoComplete="name" />
+      <Card>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={rec.recording ? t.stop : t.speakToFill} onPress={rec.toggle}
+            style={{ width: 84, height: 84, borderRadius: 42, alignItems: 'center', justifyContent: 'center', backgroundColor: rec.recording ? colors.tomato500 : colors.soil900 }}>
+            <Text style={{ fontSize: 36 }}>{rec.recording ? '⏹' : '🎙️'}</Text>
+          </Pressable>
+          <View style={{ flex: 1 }}>
+            <Txt variant="bold">{rec.recording ? `${t.listening} ${rec.seconds}s` : rec.busy ? t.transcribing : t.speakToFill}</Txt>
+            <Txt variant="small">{t.speakToFillHint}</Txt>
+          </View>
+        </View>
+        {!!voiceMsg && <View accessibilityLiveRegion="polite"><Txt variant="small" style={{ color: colors.leaf700 }}>{voiceMsg}</Txt></View>}
+        {rec.error === 'mic' && <Txt variant="small" style={{ color: colors.tomato700 }}>{t.micDenied}</Txt>}
+        {rec.error === 'upload' && <Txt variant="small" style={{ color: colors.tomato700 }}>{t.uploadFailed}</Txt>}
+      </Card>
+      <Field label={`${t.yourName}${tag('name')}`} value={f.name} onChangeText={(v) => setF({ ...f, name: v })} autoComplete="name" />
       <Button variant={loc ? 'secondary' : 'ghost'} title={loc ? `✓ ${t.gpsFound}` : `📍 ${t.useGps}`} onPress={gps} />
-      <Field label={t.village} value={f.village} onChangeText={(v) => setF({ ...f, village: v })} />
-      <Field label={t.mandal} value={f.mandal} onChangeText={(v) => setF({ ...f, mandal: v })} />
-      <Field label={t.district} value={f.district} onChangeText={(v) => setF({ ...f, district: v })} />
+      <Field label={`${t.village}${tag('village')}`} value={f.village} onChangeText={(v) => setF({ ...f, village: v })} />
+      <Field label={`${t.mandal}${tag('mandal')}`} value={f.mandal} onChangeText={(v) => setF({ ...f, mandal: v })} />
+      <Field label={`${t.district}${tag('district')}`} value={f.district} onChangeText={(v) => setF({ ...f, district: v })} />
       <Txt variant="label">{t.crops}</Txt>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {CROPS.map((c) => <Chip key={c.id} label={`${c.emoji} ${lang === 'te' ? c.te : c.id}`} selected={crops.includes(c.id)}
           onPress={() => setCrops((xs) => (xs.includes(c.id) ? xs.filter((x) => x !== c.id) : [...xs, c.id]))} />)}
       </View>
-      <Txt variant="label">{t.fpo}</Txt>
+      <Txt variant="label">{t.fpo}{tag('fpoId')}</Txt>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <Chip label={t.noFpo} selected={fpoId === null} onPress={() => setFpoId(null)} />
         {fpos.map((x) => <Chip key={x.id} label={x.name} selected={fpoId === x.id} onPress={() => setFpoId(x.id)} />)}

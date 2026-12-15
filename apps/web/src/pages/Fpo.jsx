@@ -5,6 +5,7 @@ import { ArrowLeft, CheckCircle2, RefreshCw, Save, ShieldOff, WifiOff } from 'lu
 import { api, apiEnabled, fmtINR } from '../lib/api'
 import { isFpoRole, useAuth } from '../lib/auth'
 import { LotCard, ReliabilityBadge } from './Trust'
+import { ListingFacts, VerifyLabel } from './Listing'
 
 /* FPO staff screens on the live API: case detail, buyer network, analytics, settings. */
 
@@ -103,12 +104,14 @@ function CaseDetail({ id }) {
           <dl className="grid grid-cols-2 gap-y-2 text-sm">
             <dt className="text-stone-500">Farmer</dt><dd>{c.farmerName || '—'} · {c.village || '—'}</dd>
             <dt className="text-stone-500">Status</dt><dd className="font-semibold">{c.status}</dd>
+            {c.verification && <><dt className="text-stone-500">FPO check</dt><dd><VerifyLabel v={c.verification} /></dd></>}
             <dt className="text-stone-500">Spoils by</dt><dd>{c.spoilageDeadline ? new Date(c.spoilageDeadline).toLocaleString('en-IN') : '—'}</dd>
             <dt className="text-stone-500">Mandi baseline</dt><dd>{c.baselinePricePerKg != null ? `₹${c.baselinePricePerKg}/kg` : 'No stored price'}</dd>
           </dl>
           {c.baselineSource && <p className="mt-2 text-xs text-stone-500">From {c.baselineSource.market} modal price ₹{c.baselineSource.modalPricePerQuintal}/quintal on {c.baselineSource.date?.slice(0, 10)} ({c.baselineSource.source}), minus ₹{c.baselineSource.deductionPerKg}/kg.</p>}
           {c.transcript && <blockquote className="mt-3 rounded-xl bg-stone-50 p-3 text-sm">“{c.transcript}”{c.transcriptSource && <span className="mt-1 block text-xs text-stone-500">Speech-to-text: {c.transcriptSource.provider}{c.transcriptSource.editedByFarmer ? ', edited by farmer' : ''}</span>}</blockquote>}
           {c.voiceNoteUrl && <audio className="mt-3 w-full" controls src={c.voiceNoteUrl} />}
+          <div className="mt-3"><ListingFacts c={c} /></div>
         </Card>
         <Card title="Quality">
           {c.aiGrade ? <>

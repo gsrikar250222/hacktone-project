@@ -2603,6 +2603,7 @@
      "uploads"
     ],
     "summary": "Upload Voice",
+    "description": "Any farmer account, also one still registering (voice registration fills the sign-up form).",
     "operationId": "upload_voice_api_v1_uploads_voice_post",
     "requestBody": {
      "content": {

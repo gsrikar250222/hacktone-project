@@ -810,7 +810,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Upload Voice */
+        /**
+         * Upload Voice
+         * @description Any farmer account, also one still registering (voice registration fills the sign-up form).
+         */
         post: operations["upload_voice_api_v1_uploads_voice_post"];
         delete?: never;
         options?: never;

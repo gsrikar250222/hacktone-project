@@ -79,6 +79,26 @@ Alerts never block or penalise anyone automatically; a person decides.
 | 4 | AI, demand prediction, national expansion | ⬜ after a measured pilot |
 
 
+## Farmer portal: voice + photo (P0)
+
+Design and decisions: the "DARE farmer portal: voice + photo review and design" doc.
+
+✅ Speak-to-fill registration (name, village, mandal, district, FPO) and listing (crop, kg, reason, variety,
+harvest and pickup dates, packaging, prices). Rule-based extractor for English and Telugu (script or romanised):
+it fills only values whose words are in the transcript, records those words, and lists what is still missing,
+which the phone reads aloud (expo-speech). Typing always works.
+✅ Listing review screen; the API refuses a listing without the farmer's confirmation.
+✅ Up to 6 tagged photos per listing (whole lot required unless the farmer has no camera), each uploaded and
+retried on its own; only lot photos are AI-graded, and the grade stays "AI suggestion" until FPO triage.
+✅ Private minimum price: a floor in the planner, never shown to buyers or transporters.
+✅ FPO decision: approve (weigh and grade), ask the farmer to correct named details, or reject, with a reason the
+farmer reads; the farmer can change only the named details, confirms and resends.
+✅ Buyers see a lot's exact pickup point only after confirming a load on it.
+⬜ P1: farmer profile photo with consent, LLM extraction provider, draft saved across app restarts.
+⬜ P2: map-pin picker on the phone, STT provider evaluation on real Telugu recordings.
+⚠️ Extraction quality on real farmer speech is untested: it depends on the speech-to-text provider (none is
+configured by default) and has only been tested on written sample sentences.
+
 ## Rescue map (web `/map`)
 
 ✅ Pick a place on the map (or use GPS) → DARE lists stuck lots, member farmers by village, buyers with open
