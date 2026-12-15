@@ -255,20 +255,11 @@ export function Splash() {
       {show && (
         <motion.div className="fixed inset-0 z-[100] grid place-items-center bg-soil-900" exit={{ clipPath: 'circle(0% at 50% 50%)' }} initial={{ clipPath: 'circle(150% at 50% 50%)' }} transition={{ duration: 0.7, ease: [0.7, 0, 0.3, 1] }}>
           <div className="flex flex-col items-center">
-            <svg width="140" height="160" viewBox="0 0 140 160">
-              <motion.path d="M20 150 H120" stroke="#5b4a32" strokeWidth="6" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.4 }} />
-              <motion.path d="M70 150 C 70 120, 64 100, 70 70" stroke="#4cb56f" strokeWidth="5" fill="none" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.3, duration: 0.6 }} />
-              <motion.path d="M68 112 q -26 -6 -34 -26 q 22 0 34 20z" fill="#4cb56f" initial={{ scale: 0 }} animate={{ scale: 1 }} style={{ transformOrigin: '68px 112px' }} transition={{ delay: 0.7, type: 'spring' }} />
-              <motion.path d="M70 95 q 26 -6 34 -26 q -22 0 -34 20z" fill="#7fd198" initial={{ scale: 0 }} animate={{ scale: 1 }} style={{ transformOrigin: '70px 95px' }} transition={{ delay: 0.85, type: 'spring' }} />
-              <motion.g initial={{ scale: 0 }} animate={{ scale: 1 }} style={{ transformOrigin: '70px 50px' }} transition={{ delay: 1.05, type: 'spring', bounce: 0.6 }}>
-                <circle cx="70" cy="50" r="24" fill="#f4432a" /><ellipse cx="62" cy="42" rx="6" ry="4" fill="#fff" opacity=".4" />
-                <path d="M70 28l4-6 1 6 6-1-4 5 5 3-7 0-1 5-4-4-4 4-1-5-7 0 5-3-4-5 6 1 1-6z" fill="#2a9853" />
-              </motion.g>
-            </svg>
-            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.3 }} className="mt-4 font-display text-3xl font-extrabold text-white">
-              Harvest Rescue <span className="text-tomato-500">AI</span>
+            <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', bounce: 0.35, duration: 0.9 }}
+              className="rounded-[2rem] bg-white p-5 shadow-2xl">
+              <img src="/brand/panta-mitra-logo.webp" alt="Panta Mitra – పంట మిత్ర – Your Friend for Every Harvest" width="300" height="245" className="h-auto w-[260px] sm:w-[300px]" />
             </motion.div>
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.6 }} className="mt-2 text-sm text-stone-400">Save food · Protect farmers · Recover value</motion.div>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.9 }} className="mt-4 text-sm text-stone-300">Powered by DARE · Save food · Protect farmers · Recover value</motion.div>
           </div>
         </motion.div>
       )}

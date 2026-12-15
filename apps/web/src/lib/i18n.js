@@ -2,7 +2,7 @@
 // ⚠️ Have a native Telugu speaker on your team proof-read before the demo.
 export const STRINGS = {
   en: {
-    appName: 'Harvest Rescue',
+    appName: 'Panta Mitra',
     hello: 'Namaskaram',
     sos: 'My sale failed',
     sosSub: 'Tap for help — we find new buyers in minutes',
@@ -41,7 +41,7 @@ export const STRINGS = {
     notPicked: 'Not picked',
   },
   te: {
-    appName: 'హార్వెస్ట్ రెస్క్యూ',
+    appName: 'పంట మిత్ర',
     hello: 'నమస్కారం',
     sos: 'నా అమ్మకం విఫలమైంది',
     sosSub: 'సహాయం కోసం నొక్కండి — నిమిషాల్లో కొత్త కొనుగోలుదారులు',

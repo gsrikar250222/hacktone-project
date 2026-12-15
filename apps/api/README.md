@@ -1,4 +1,4 @@
-# Harvest Rescue AI — API (apps/api)
+# Panta Mitra — API (apps/api), with the DARE recovery engine
 
 Python 3.12+ · FastAPI · Beanie 2 (async ODM on PyMongo's async driver, the successor to Motor) ·
 Pydantic v2 · MongoDB (Atlas in staging/production) · Google OR-Tools.

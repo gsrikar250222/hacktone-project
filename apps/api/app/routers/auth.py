@@ -70,8 +70,8 @@ class TokenOut(BaseModel):
 
 
 OTP_TEXT = {
-    "en": "{code} is your Harvest Rescue login code. It expires in {m} minutes. Never share it.",
-    "te": "{code} మీ హార్వెస్ట్ రెస్క్యూ లాగిన్ కోడ్. {m} నిమిషాల్లో గడువు ముగుస్తుంది. ఎవరికీ చెప్పకండి.",
+    "en": "{code} is your Panta Mitra login code. It expires in {m} minutes. Never share it.",
+    "te": "{code} మీ పంట మిత్ర లాగిన్ కోడ్. {m} నిమిషాల్లో గడువు ముగుస్తుంది. ఎవరికీ చెప్పకండి.",
 }
 
 

@@ -2,7 +2,7 @@
   "name": "harvest-rescue-ai",
   "private": true,
   "version": "0.1.0",
-  "description": "Harvest Rescue AI monorepo: web (apps/web), API (apps/api), mobile (apps/mobile), shared types (packages/shared)",
+  "description": "Panta Mitra (DARE engine) monorepo: web (apps/web), API (apps/api), mobile (apps/mobile), shared types (packages/shared)",
   "workspaces": [
     "apps/web",
     "packages/*"

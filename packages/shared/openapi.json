@@ -1,7 +1,7 @@
 {
  "openapi": "3.1.0",
  "info": {
-  "title": "Harvest Rescue AI API",
+  "title": "Panta Mitra API",
   "version": "0.2.0"
  },
  "paths": {

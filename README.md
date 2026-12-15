@@ -1,4 +1,10 @@
-# Harvest Rescue AI
+# Panta Mitra (పంట మిత్ర)
+
+<img src="apps/web/public/brand/panta-mitra-logo-360.webp" alt="Panta Mitra – Your Friend for Every Harvest" width="220" />
+
+*Your Friend for Every Harvest.* Panta Mitra is the product (formerly "Harvest Rescue AI"); DARE is the recovery
+engine inside it. Brand assets live in `apps/web/public/brand/` and `apps/mobile/assets/images/`, cut from the
+supplied print PDF without redrawing; small icons use a round crop of the logo's field-and-sun scene.
 
 SOS platform for farmers whose produce sale has failed. A farmer reports the lot by voice and photo. The
 DARE engine (Dynamic Agricultural Recovery Engine) then splits the lot across verified buyers to get the

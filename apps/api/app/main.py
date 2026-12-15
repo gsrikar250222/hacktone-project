@@ -1,4 +1,4 @@
-"""Harvest Rescue AI API. OpenAPI docs at /docs."""
+"""Panta Mitra API (DARE recovery engine). OpenAPI docs at /docs."""
 from __future__ import annotations
 
 import asyncio
@@ -61,7 +61,7 @@ def create_app(*, with_lifespan: bool = True) -> FastAPI:
     s = get_settings()
     observability.setup_logging(s.log_json, s.log_level)
     observability.setup_sentry(s.sentry_dsn, s.env, s.release)
-    app = FastAPI(title="Harvest Rescue AI API", version="0.2.0", lifespan=lifespan if with_lifespan else None,
+    app = FastAPI(title="Panta Mitra API", version="0.2.0", lifespan=lifespan if with_lifespan else None,
                   docs_url="/docs", openapi_url="/openapi.json")
     app.add_middleware(CORSMiddleware, allow_origins=s.cors_origins, allow_credentials=True,
                        allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],

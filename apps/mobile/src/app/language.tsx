@@ -1,4 +1,5 @@
 import { router } from 'expo-router'
+import { Image } from 'expo-image'
 import { Pressable, Text, View } from 'react-native'
 import { Screen, Txt } from '../components/ui'
 import { useI18n, type Lang } from '../lib/i18n'
@@ -9,8 +10,10 @@ export default function LanguageSelect() {
   const pick = (l: Lang) => { setLang(l); router.replace('/') }
   return (
     <Screen dark scroll={false} style={{ flex: 1, justifyContent: 'center' }}>
-      <Text style={{ fontSize: 56, textAlign: 'center' }}>🍅</Text>
-      <Txt variant="title" style={{ color: colors.white, textAlign: 'center' }}>Harvest Rescue</Txt>
+      <View style={{ alignSelf: 'center', backgroundColor: colors.white, borderRadius: 28, padding: 14 }}>
+        <Image source={require('../../assets/images/panta-mitra-logo.png')} style={{ width: 220, height: 180 }} contentFit="contain"
+          accessibilityLabel="Panta Mitra – పంట మిత్ర – Your Friend for Every Harvest" />
+      </View>
       <Txt style={{ color: '#ffffffaa', textAlign: 'center' }}>Choose your language · మీ భాషను ఎంచుకోండి</Txt>
       <View style={{ gap: 14, marginTop: 24 }}>
         {([['te', 'తెలుగు', fonts.teluguBold], ['en', 'English', fonts.display]] as const).map(([l, label, f]) => (

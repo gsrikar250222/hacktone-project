@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 // Farmer-facing text in English + Telugu (shared wording with apps/web/src/lib/i18n.js).
 // Have a native Telugu speaker proof-read before launch.
 const en = {
-  appName: 'Harvest Rescue', hello: 'Namaskaram', sos: 'My sale failed', sosSub: 'Tap for help: we find new buyers in minutes',
+  appName: 'Panta Mitra', hello: 'Namaskaram', sos: 'My sale failed', sosSub: 'Tap for help: we find new buyers in minutes',
   todayPrices: "Today's mandi prices", myCases: 'My rescue cases', crop: 'Which crop?', qty: 'How much? (kg)',
   location: 'Where is it?', reason: 'What happened?', speak: 'Speak in Telugu', listening: 'Listening…',
   photo: 'Take a photo of the crop', grading: 'Checking quality…', gradeResult: 'Quality check', hoursLeft: 'hours before spoilage',
@@ -76,7 +76,7 @@ const en = {
 type Dict = typeof en
 const te: Dict = {
   ...en,
-  appName: 'హార్వెస్ట్ రెస్క్యూ', hello: 'నమస్కారం', sos: 'నా అమ్మకం విఫలమైంది', sosSub: 'సహాయం కోసం నొక్కండి — నిమిషాల్లో కొత్త కొనుగోలుదారులు',
+  appName: 'పంట మిత్ర', hello: 'నమస్కారం', sos: 'నా అమ్మకం విఫలమైంది', sosSub: 'సహాయం కోసం నొక్కండి — నిమిషాల్లో కొత్త కొనుగోలుదారులు',
   todayPrices: 'నేటి మండి ధరలు', myCases: 'నా కేసులు', crop: 'ఏ పంట?', qty: 'ఎంత? (కిలోలు)', location: 'ఎక్కడ ఉంది?',
   reason: 'ఏమి జరిగింది?', speak: 'తెలుగులో మాట్లాడండి', listening: 'వింటున్నాం…', photo: 'పంట ఫోటో తీయండి',
   grading: 'నాణ్యత తనిఖీ చేస్తోంది…', gradeResult: 'నాణ్యత తనిఖీ', hoursLeft: 'గంటల్లో పాడవుతుంది', findPlan: 'రక్షణ ప్రణాళిక కనుగొనండి',
