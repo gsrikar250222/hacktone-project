@@ -37,6 +37,7 @@ export function Shell({ title, children, actions }) {
       <nav aria-label="FPO" className="flex flex-wrap gap-2">
         <NavLink to="/dashboard" end className={tab}>Overview</NavLink>
         <NavLink to="/fpo/ops" className={tab}>Today</NavLink>
+        <NavLink to="/map" className={tab}>Map</NavLink>
         <NavLink to="/fpo/disputes" className={tab}>Disputes</NavLink>
         <NavLink to="/fpo/money" className={tab}>Payments</NavLink>
         <NavLink to="/fpo/quotes" className={tab}>Transport</NavLink>

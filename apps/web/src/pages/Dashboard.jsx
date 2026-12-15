@@ -81,6 +81,7 @@ function LiveDashboard({ user }) {
       title={data.fpoName || 'All FPOs'} badge={err ? 'Offline · showing last data' : 'Live'} offline={Boolean(err)}
       actions={<>
         <Link to="/fpo/ops" className="rounded-full bg-soil-900 px-3 py-1.5 text-xs font-semibold text-white shadow-sm">Today</Link>
+        <Link to="/map" className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold shadow-sm">Map</Link>
         {user.role === 'super_admin' && <Link to="/admin" className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold shadow-sm">DARE admin</Link>}
         <Link to="/fpo/buyers" className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold shadow-sm">Buyers</Link>
         <Link to="/fpo/analytics" className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold shadow-sm">Analytics</Link>

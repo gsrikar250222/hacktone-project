@@ -77,3 +77,14 @@ Alerts never block or penalise anyone automatically; a person decides.
 | 2 | FPO admin and transporter portals | ✅ both built (small gaps listed above) |
 | 3 | Super admin and all 11 features | 🟡 super admin console built; 8 of 11 features complete, 3 partial |
 | 4 | AI, demand prediction, national expansion | ⬜ after a measured pilot |
+
+
+## Rescue map (web `/map`)
+
+✅ Pick a place on the map (or use GPS) → DARE lists stuck lots, member farmers by village, buyers with open
+capacity and available trucks within a radius, then ranks lot → buyer matches by estimated farmer earnings,
+urgency or trip length, with the nearest free truck. Map tiles: OpenFreeMap (OpenStreetMap data, no API key).
+Privacy: farmers appear only as village counts and only to their FPO; lot pins are rounded to about 1 km outside
+the lot's FPO; buyers don't see competitors; transporters don't see prices; matches use only buyers the lot's FPO
+verified. Matches are estimates; the planner still makes the plan and the farmer approves it.
+⬜ Mobile map screen (needs a custom Expo build for MapLibre).

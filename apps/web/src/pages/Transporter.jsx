@@ -21,7 +21,7 @@ function Btn({ children, busy, tone = 'dark', ...p }) {
 function Layout({ title, children }) {
   return (
     <section className="mx-auto max-w-3xl px-4 pb-24 pt-28">
-      <div className="flex items-center gap-2 text-leaf-700"><Truck size={18} /><span className="text-sm font-semibold uppercase tracking-widest">Transporter</span></div>
+      <div className="flex items-center gap-2 text-leaf-700"><Truck size={18} /><span className="text-sm font-semibold uppercase tracking-widest">Transporter</span><Link to="/map" className="ml-auto text-sm font-semibold underline">Map</Link></div>
       <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight">{title}</h1>
       <div className="mt-6 space-y-4">{children}</div>
     </section>

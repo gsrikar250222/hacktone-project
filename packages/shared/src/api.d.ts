@@ -1766,6 +1766,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/map/nearby": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Nearby */
+        get: operations["nearby_api_v1_map_nearby_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2007,6 +2024,31 @@ export interface components {
             status: string;
             /** Documents */
             documents: components["schemas"]["BuyerDocument"][];
+        };
+        /** BuyerPin */
+        BuyerPin: {
+            /** Id */
+            id: string;
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            /** Distancekm */
+            distanceKm: number;
+            /** Businessname */
+            businessName: string;
+            /** Type */
+            type: string;
+            /** Crop */
+            crop: string;
+            /** Pricesperkg */
+            pricesPerKg: {
+                [key: string]: number | null;
+            };
+            /** Remainingkg */
+            remainingKg: number;
+            /** Reliability */
+            reliability: string;
         };
         /** BuyerRow */
         BuyerRow: {
@@ -2832,6 +2874,63 @@ export interface components {
             /** Planupdated */
             planUpdated: boolean;
         };
+        /** LotPin */
+        LotPin: {
+            /** Id */
+            id: string;
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            /** Distancekm */
+            distanceKm: number;
+            /** Caseno */
+            caseNo: string;
+            /** Crop */
+            crop: string;
+            /** Qtykg */
+            qtyKg: number;
+            /** Grade */
+            grade: {
+                [key: string]: number;
+            } | null;
+            /** Hoursleft */
+            hoursLeft: number | null;
+            /** Village */
+            village: string | null;
+            /** Status */
+            status: string;
+            /** Approximate */
+            approximate: boolean;
+        };
+        /** Match */
+        Match: {
+            /** Rank */
+            rank: number;
+            /** Lotid */
+            lotId: string;
+            /** Caseno */
+            caseNo: string;
+            /** Buyerid */
+            buyerId: string;
+            /** Buyername */
+            buyerName: string;
+            /** Offerid */
+            offerId: string;
+            /** Kg */
+            kg: number;
+            /** Lottobuyerkm */
+            lotToBuyerKm: number;
+            /** Estnetperkg */
+            estNetPerKg: number | null;
+            /** Estnet */
+            estNet: number | null;
+            /** Hoursleft */
+            hoursLeft: number | null;
+            truck: components["schemas"]["TruckPin"] | null;
+            /** Why */
+            why: string;
+        };
         /** MeOut */
         MeOut: {
             user: components["schemas"]["UserOut"];
@@ -2858,6 +2957,31 @@ export interface components {
             action: "approve" | "reject";
             /** Note */
             note?: string | null;
+        };
+        /** NearbyOut */
+        NearbyOut: {
+            /** Center */
+            center: {
+                [key: string]: number;
+            };
+            /** Radiuskm */
+            radiusKm: number;
+            /** Lots */
+            lots: components["schemas"]["LotPin"][];
+            /** Farmercount */
+            farmerCount: number;
+            /** Villages */
+            villages: components["schemas"]["VillagePin"][];
+            /** Buyers */
+            buyers: components["schemas"]["BuyerPin"][];
+            /** Buyercount */
+            buyerCount: number;
+            /** Transporters */
+            transporters: components["schemas"]["TruckPin"][];
+            /** Matches */
+            matches: components["schemas"]["Match"][];
+            /** Note */
+            note: string;
         };
         /** NotReceivedIn */
         NotReceivedIn: {
@@ -3781,6 +3905,25 @@ export interface components {
             /** Note */
             note?: string | null;
         };
+        /** TruckPin */
+        TruckPin: {
+            /** Id */
+            id: string;
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            /** Distancekm */
+            distanceKm: number;
+            /** Name */
+            name: string;
+            /** Vehicletype */
+            vehicleType: string;
+            /** Capacitykg */
+            capacityKg: number;
+            /** Rateperkm */
+            ratePerKm: number;
+        };
         /** UserOut */
         UserOut: {
             /** Id */
@@ -3827,6 +3970,17 @@ export interface components {
              * @enum {string}
              */
             action: "verify" | "suspend";
+        };
+        /** VillagePin */
+        VillagePin: {
+            /** Village */
+            village: string;
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            /** Farmers */
+            farmers: number;
         };
         /** VoiceUploadOut */
         VoiceUploadOut: {
@@ -7125,6 +7279,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OfferOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    nearby_api_v1_map_nearby_get: {
+        parameters: {
+            query: {
+                lat: number;
+                lng: number;
+                radiusKm?: number;
+                crop?: string | null;
+                sort?: "net" | "urgency" | "distance";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NearbyOut"];
                 };
             };
             /** @description Validation Error */

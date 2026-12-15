@@ -5334,6 +5334,110 @@
      }
     }
    }
+  },
+  "/api/v1/map/nearby": {
+   "get": {
+    "tags": [
+     "map"
+    ],
+    "summary": "Nearby",
+    "operationId": "nearby_api_v1_map_nearby_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "lat",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "number",
+       "maximum": 90,
+       "minimum": -90,
+       "title": "Lat"
+      }
+     },
+     {
+      "name": "lng",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "number",
+       "maximum": 180,
+       "minimum": -180,
+       "title": "Lng"
+      }
+     },
+     {
+      "name": "radiusKm",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "number",
+       "maximum": 300,
+       "exclusiveMinimum": 0,
+       "default": 50,
+       "title": "Radiuskm"
+      }
+     },
+     {
+      "name": "crop",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 40
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Crop"
+      }
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "net",
+        "urgency",
+        "distance"
+       ],
+       "type": "string",
+       "default": "net",
+       "title": "Sort"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NearbyOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -6000,6 +6104,74 @@
      "documents"
     ],
     "title": "BuyerOut"
+   },
+   "BuyerPin": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "lat": {
+      "type": "number",
+      "title": "Lat"
+     },
+     "lng": {
+      "type": "number",
+      "title": "Lng"
+     },
+     "distanceKm": {
+      "type": "number",
+      "title": "Distancekm"
+     },
+     "businessName": {
+      "type": "string",
+      "title": "Businessname"
+     },
+     "type": {
+      "type": "string",
+      "title": "Type"
+     },
+     "crop": {
+      "type": "string",
+      "title": "Crop"
+     },
+     "pricesPerKg": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "object",
+      "title": "Pricesperkg"
+     },
+     "remainingKg": {
+      "type": "number",
+      "title": "Remainingkg"
+     },
+     "reliability": {
+      "type": "string",
+      "title": "Reliability"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "lat",
+     "lng",
+     "distanceKm",
+     "businessName",
+     "type",
+     "crop",
+     "pricesPerKg",
+     "remainingKg",
+     "reliability"
+    ],
+    "title": "BuyerPin"
    },
    "BuyerRow": {
     "properties": {
@@ -8364,6 +8536,198 @@
     ],
     "title": "LotOfferOut"
    },
+   "LotPin": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "lat": {
+      "type": "number",
+      "title": "Lat"
+     },
+     "lng": {
+      "type": "number",
+      "title": "Lng"
+     },
+     "distanceKm": {
+      "type": "number",
+      "title": "Distancekm"
+     },
+     "caseNo": {
+      "type": "string",
+      "title": "Caseno"
+     },
+     "crop": {
+      "type": "string",
+      "title": "Crop"
+     },
+     "qtyKg": {
+      "type": "number",
+      "title": "Qtykg"
+     },
+     "grade": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "number"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Grade"
+     },
+     "hoursLeft": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hoursleft"
+     },
+     "village": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Village"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "approximate": {
+      "type": "boolean",
+      "title": "Approximate"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "lat",
+     "lng",
+     "distanceKm",
+     "caseNo",
+     "crop",
+     "qtyKg",
+     "grade",
+     "hoursLeft",
+     "village",
+     "status",
+     "approximate"
+    ],
+    "title": "LotPin"
+   },
+   "Match": {
+    "properties": {
+     "rank": {
+      "type": "integer",
+      "title": "Rank"
+     },
+     "lotId": {
+      "type": "string",
+      "title": "Lotid"
+     },
+     "caseNo": {
+      "type": "string",
+      "title": "Caseno"
+     },
+     "buyerId": {
+      "type": "string",
+      "title": "Buyerid"
+     },
+     "buyerName": {
+      "type": "string",
+      "title": "Buyername"
+     },
+     "offerId": {
+      "type": "string",
+      "title": "Offerid"
+     },
+     "kg": {
+      "type": "number",
+      "title": "Kg"
+     },
+     "lotToBuyerKm": {
+      "type": "number",
+      "title": "Lottobuyerkm"
+     },
+     "estNetPerKg": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Estnetperkg"
+     },
+     "estNet": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Estnet"
+     },
+     "hoursLeft": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hoursleft"
+     },
+     "truck": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TruckPin"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "why": {
+      "type": "string",
+      "title": "Why"
+     }
+    },
+    "type": "object",
+    "required": [
+     "rank",
+     "lotId",
+     "caseNo",
+     "buyerId",
+     "buyerName",
+     "offerId",
+     "kg",
+     "lotToBuyerKm",
+     "estNetPerKg",
+     "estNet",
+     "hoursLeft",
+     "truck",
+     "why"
+    ],
+    "title": "Match"
+   },
    "MeOut": {
     "properties": {
      "user": {
@@ -8475,6 +8839,82 @@
      "action"
     ],
     "title": "MembershipAction"
+   },
+   "NearbyOut": {
+    "properties": {
+     "center": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "type": "object",
+      "title": "Center"
+     },
+     "radiusKm": {
+      "type": "number",
+      "title": "Radiuskm"
+     },
+     "lots": {
+      "items": {
+       "$ref": "#/components/schemas/LotPin"
+      },
+      "type": "array",
+      "title": "Lots"
+     },
+     "farmerCount": {
+      "type": "integer",
+      "title": "Farmercount"
+     },
+     "villages": {
+      "items": {
+       "$ref": "#/components/schemas/VillagePin"
+      },
+      "type": "array",
+      "title": "Villages"
+     },
+     "buyers": {
+      "items": {
+       "$ref": "#/components/schemas/BuyerPin"
+      },
+      "type": "array",
+      "title": "Buyers"
+     },
+     "buyerCount": {
+      "type": "integer",
+      "title": "Buyercount"
+     },
+     "transporters": {
+      "items": {
+       "$ref": "#/components/schemas/TruckPin"
+      },
+      "type": "array",
+      "title": "Transporters"
+     },
+     "matches": {
+      "items": {
+       "$ref": "#/components/schemas/Match"
+      },
+      "type": "array",
+      "title": "Matches"
+     },
+     "note": {
+      "type": "string",
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "center",
+     "radiusKm",
+     "lots",
+     "farmerCount",
+     "villages",
+     "buyers",
+     "buyerCount",
+     "transporters",
+     "matches",
+     "note"
+    ],
+    "title": "NearbyOut"
    },
    "NotReceivedIn": {
     "properties": {
@@ -11457,6 +11897,54 @@
     ],
     "title": "TripEventIn"
    },
+   "TruckPin": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "lat": {
+      "type": "number",
+      "title": "Lat"
+     },
+     "lng": {
+      "type": "number",
+      "title": "Lng"
+     },
+     "distanceKm": {
+      "type": "number",
+      "title": "Distancekm"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "vehicleType": {
+      "type": "string",
+      "title": "Vehicletype"
+     },
+     "capacityKg": {
+      "type": "number",
+      "title": "Capacitykg"
+     },
+     "ratePerKm": {
+      "type": "number",
+      "title": "Rateperkm"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "lat",
+     "lng",
+     "distanceKm",
+     "name",
+     "vehicleType",
+     "capacityKg",
+     "ratePerKm"
+    ],
+    "title": "TruckPin"
+   },
    "UserOut": {
     "properties": {
      "id": {
@@ -11604,6 +12092,34 @@
      "action"
     ],
     "title": "VerifyIn"
+   },
+   "VillagePin": {
+    "properties": {
+     "village": {
+      "type": "string",
+      "title": "Village"
+     },
+     "lat": {
+      "type": "number",
+      "title": "Lat"
+     },
+     "lng": {
+      "type": "number",
+      "title": "Lng"
+     },
+     "farmers": {
+      "type": "integer",
+      "title": "Farmers"
+     }
+    },
+    "type": "object",
+    "required": [
+     "village",
+     "lat",
+     "lng",
+     "farmers"
+    ],
+    "title": "VillagePin"
    },
    "VoiceUploadOut": {
     "properties": {
