@@ -47,8 +47,10 @@ services:
       - fromGroup: harvest-api
       - key: CORS_ORIGINS
         value: '["https://dare-harvest-rescue.vercel.app", "https://harvest-rescue-ai.onrender.com"]'
-      - key: PUBLIC_API_URL
+      - key: PUBLIC_API_URL       # this API's own URL, e.g. https://harvest-rescue-api.onrender.com
         sync: false
+      - key: PUBLIC_WEB_URL       # printed in lot QR codes
+        value: https://dare-harvest-rescue.vercel.app
       - key: SMS_PROVIDER         # msg91 | twilio
         sync: false
       - key: MSG91_AUTH_KEY
