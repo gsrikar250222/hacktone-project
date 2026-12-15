@@ -52,11 +52,16 @@ and the planner · ✅ accept or reject a booked trip (rejecting alerts the FPO)
 FPO staff still weigh at pickup and the buyer still confirms receipt, so a transporter cannot change quantities or money.
 ⬜ Editing vehicles after registration · ⬜ live GPS tracking.
 
-### 5. Super admin portal ⬜
-The `super_admin` role exists and can see every FPO's data through the APIs. Not built: a dedicated web console
-for approvals, account suspension, cross-FPO monitoring, fraud signals, notification management, national analytics,
-audit-log viewer and system health page. Platform fees and subscriptions are deliberately out of scope until
-there is a legal and commercial basis for them.
+### 5. Super admin portal (web, /admin) 🟡
+✅ Platform overview and system health (database, ledger reconciliation across all FPOs, failed and stuck jobs,
+last price sync) · ✅ FPO registration and per-FPO health · ✅ account search, suspend/reactivate with a reason
+(signs the person out everywhere) · ✅ assign FPO admin/staff roles · ✅ disputes past their deadline (escalations) ·
+✅ alerts for review (token reuse, repeated buyer cancellations, payments mostly confirmed by staff instead of
+farmers, repeated short-weight claims, failed jobs, transporters waiting) · ✅ in-app announcements by role and FPO ·
+✅ audit log viewer.
+⬜ National analytics beyond the overview counts · ⬜ editing FPO details after registration.
+Platform fees and subscriptions are deliberately out of scope until there is a legal and commercial basis for them.
+Alerts never block or penalise anyone automatically; a person decides.
 
 ## Part 3: shared services
 ✅ OTP auth, refresh rotation, role-based access, per-user write limits · ✅ farmers and FPOs · ✅ surplus listing ·
@@ -70,5 +75,5 @@ there is a legal and commercial basis for them.
 |---|---|---|
 | 1 | Farmer and buyer portals, core marketplace | 🟡 core done; negotiation and search filters left |
 | 2 | FPO admin and transporter portals | ✅ both built (small gaps listed above) |
-| 3 | Super admin and all 11 features | 🟡 8 of 11 features complete, 3 partial; super admin console not built |
+| 3 | Super admin and all 11 features | 🟡 super admin console built; 8 of 11 features complete, 3 partial |
 | 4 | AI, demand prediction, national expansion | ⬜ after a measured pilot |

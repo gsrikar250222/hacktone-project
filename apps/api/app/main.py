@@ -12,6 +12,7 @@ from . import observability, realtime
 from .config import get_settings
 from .errors import plan_error_handler
 from .routers import (
+    admin,
     auth,
     buyer,
     cases,
@@ -75,7 +76,8 @@ def create_app(*, with_lifespan: bool = True) -> FastAPI:
     app.add_middleware(IdempotencyMiddleware)
     app.add_exception_handler(PlanError, plan_error_handler)
     for r in (public.router, auth.router, me.router, cases.router, buyer.router, notifications.router, fpo.router,
-              uploads.router, finance.router, workflow.router, fpo_ops.router, trust.router, transporter.router, realtime.router):
+              uploads.router, finance.router, workflow.router, fpo_ops.router, trust.router, transporter.router,
+              admin.router, realtime.router):
         app.include_router(r)
     return app
 

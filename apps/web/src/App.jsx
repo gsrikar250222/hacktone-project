@@ -29,6 +29,7 @@ const ops = (name) => lazy(() => import('./pages/FpoOps').then((m) => ({ default
 const trust = (name) => lazy(() => import('./pages/Trust').then((m) => ({ default: m[name] })))
 const LotPublicPage = trust('LotPublicPage')
 const TransporterPage = lazy(() => import('./pages/Transporter'))
+const AdminPage = lazy(() => import('./pages/Admin').then((m) => ({ default: m.AdminPage })))
 const ReceiptPage = trust('ReceiptPage')
 const FpoOpsPage = ops('FpoOpsPage')
 const FpoDisputesPage = ops('FpoDisputesPage')
@@ -86,6 +87,7 @@ function AnimatedRoutes() {
           <Route path="/fpo/money" element={<FpoMoneyPage />} />
           <Route path="/fpo/quotes" element={<FpoQuotesPage />} />
           <Route path="/fpo/farmers" element={<FpoFarmersPage />} />
+          <Route path="/admin" element={<AdminPage />} />
           <Route path="/transporter" element={<TransporterPage />} />
           <Route path="/lot/:caseNo" element={<LotPublicPage />} />
           <Route path="/receipt/:id" element={<ReceiptPage />} />

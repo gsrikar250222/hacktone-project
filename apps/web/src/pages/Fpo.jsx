@@ -30,6 +30,7 @@ export function Guard({ children, adminOnly = false }) {
 }
 
 export function Shell({ title, children, actions }) {
+  const { user } = useAuth()
   const tab = ({ isActive }) => `rounded-full px-3 py-1.5 text-sm font-semibold ${isActive ? 'bg-soil-900 text-white' : 'bg-white text-stone-600 hover:text-soil-900'}`
   return (
     <section className="mx-auto max-w-7xl px-6 pb-24 pt-28">
@@ -43,6 +44,7 @@ export function Shell({ title, children, actions }) {
         <NavLink to="/fpo/buyers" className={tab}>Buyers</NavLink>
         <NavLink to="/fpo/analytics" className={tab}>Analytics</NavLink>
         <NavLink to="/fpo/settings" className={tab}>Settings</NavLink>
+        {user?.role === 'super_admin' && <NavLink to="/admin" className={tab}>DARE admin</NavLink>}
       </nav>
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-extrabold text-soil-900">{title}</h1>
