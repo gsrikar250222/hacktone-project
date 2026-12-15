@@ -1,4 +1,7 @@
-# Full-stack Render Blueprint: API (Docker) + background worker + web.
+# Render Blueprint for the back end on Render's FREE plan: one API service that also runs the lifecycle jobs.
+# Free services sleep after ~15 idle minutes; .github/workflows/keep-awake.yml pings /healthz to keep jobs running.
+# To move to paid hosting later: plan starter, RUN_JOBS_IN_API false, and add a worker running `python -m app.worker run`.
+# The web app is deployed on Vercel (vercel.json); set VITE_API_URL there to this API's URL.
 #
 # This file is NOT the live site's render.yaml (that one stays a static site so merging never creates or
 # bills new services). To deploy the full stack: Render Dashboard → New → Blueprint → this repo →
@@ -21,16 +24,10 @@ envVarGroups:
         value: "true"
       - key: SENTRY_DSN
         sync: false
-      - key: STORAGE_BACKEND
-        value: s3
-      - key: S3_BUCKET
-        sync: false
-      - key: S3_ENDPOINT_URL      # e.g. https://<account>.r2.cloudflarestorage.com (empty for AWS)
-        sync: false
-      - key: S3_ACCESS_KEY_ID
-        sync: false
-      - key: S3_SECRET_ACCESS_KEY
-        sync: false
+      - key: STORAGE_BACKEND      # photos and voice notes in GridFS (Atlas free tier: 512 MB in all)
+        value: mongo
+      - key: RUN_JOBS_IN_API      # no separate worker on the free plan
+        value: "true"
       - key: DATA_GOV_API_KEY
         sync: false
 
@@ -41,17 +38,19 @@ services:
     rootDir: apps/api
     dockerfilePath: ./Dockerfile
     dockerContext: .
-    plan: starter
+    plan: free
     region: singapore
     healthCheckPath: /healthz
-    preDeployCommand: python -m scripts.setup_db   # idempotent: validators + indexes
+    dockerCommand: sh -c "python -m scripts.setup_db && exec uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'"
     autoDeploy: true
     envVars:
       - fromGroup: harvest-api
       - key: CORS_ORIGINS
-        value: '["https://harvest-rescue-web.onrender.com", "https://harvest-rescue-ai.onrender.com"]'
-      - key: PUBLIC_API_URL
+        value: '["https://dare-harvest-rescue.vercel.app", "https://harvest-rescue-ai.onrender.com"]'
+      - key: PUBLIC_API_URL       # this API's own URL, e.g. https://harvest-rescue-api.onrender.com
         sync: false
+      - key: PUBLIC_WEB_URL       # printed in lot QR codes
+        value: https://dare-harvest-rescue.vercel.app
       - key: SMS_PROVIDER         # msg91 | twilio
         sync: false
       - key: MSG91_AUTH_KEY
@@ -72,39 +71,3 @@ services:
         value: haversine
       - key: SUPER_ADMIN_PHONES
         sync: false
-
-  - type: worker
-    name: harvest-rescue-worker
-    runtime: docker
-    rootDir: apps/api
-    dockerfilePath: ./Dockerfile
-    dockerContext: .
-    dockerCommand: python -m app.worker run
-    plan: starter
-    region: singapore
-    autoDeploy: true
-    envVars:
-      - fromGroup: harvest-api
-
-  - type: web
-    name: harvest-rescue-web
-    runtime: static
-    buildCommand: npm ci && npm run build
-    staticPublishPath: ./dist
-    envVars:
-      - key: VITE_API_URL         # the API's public URL, e.g. https://harvest-rescue-api.onrender.com
-        sync: false
-    headers:
-      - path: /assets/*
-        name: Cache-Control
-        value: public, max-age=31536000, immutable
-      - path: /*
-        name: X-Frame-Options
-        value: DENY
-      - path: /*
-        name: Referrer-Policy
-        value: strict-origin-when-cross-origin
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html

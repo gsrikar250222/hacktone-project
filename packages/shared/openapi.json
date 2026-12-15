@@ -3727,6 +3727,226 @@
      }
     }
    }
+  },
+  "/api/v1/lots/{case_id}/history": {
+   "get": {
+    "tags": [
+     "trust"
+    ],
+    "summary": "Lot History",
+    "operationId": "lot_history_api_v1_lots__case_id__history_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LotHistory"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/public/lots/{case_no}": {
+   "get": {
+    "tags": [
+     "trust",
+     "public"
+    ],
+    "summary": "Public Lot",
+    "description": "What anyone holding the lot's QR code may see. No people, prices or places.",
+    "operationId": "public_lot_api_v1_public_lots__case_no__get",
+    "parameters": [
+     {
+      "name": "case_no",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Case No"
+      }
+     },
+     {
+      "name": "t",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "minLength": 8,
+       "maxLength": 64,
+       "title": "T"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PublicLot"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/buyer/reliability": {
+   "get": {
+    "tags": [
+     "trust"
+    ],
+    "summary": "My Reliability",
+    "operationId": "my_reliability_api_v1_buyer_reliability_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Reliability"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/fpo/buyers/{buyer_id}/reliability": {
+   "get": {
+    "tags": [
+     "trust",
+     "fpo"
+    ],
+    "summary": "Buyer Reliability For Fpo",
+    "operationId": "buyer_reliability_for_fpo_api_v1_fpo_buyers__buyer_id__reliability_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "buyer_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Reliability"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/payments/{payment_id}/receipt": {
+   "get": {
+    "tags": [
+     "trust"
+    ],
+    "summary": "Receipt",
+    "operationId": "receipt_api_v1_payments__payment_id__receipt_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "payment_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Receipt"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -6446,6 +6666,97 @@
     ],
     "title": "Lot"
    },
+   "LotHistory": {
+    "properties": {
+     "caseId": {
+      "type": "string",
+      "title": "Caseid"
+     },
+     "caseNo": {
+      "type": "string",
+      "title": "Caseno"
+     },
+     "crop": {
+      "type": "string",
+      "title": "Crop"
+     },
+     "qtyKg": {
+      "type": "number",
+      "title": "Qtykg"
+     },
+     "qtyWeighedKg": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Qtyweighedkg"
+     },
+     "grade": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "number"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Grade"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "reportedAt": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Reportedat"
+     },
+     "fpoName": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fponame"
+     },
+     "qrUrl": {
+      "type": "string",
+      "title": "Qrurl"
+     },
+     "timeline": {
+      "items": {
+       "$ref": "#/components/schemas/TimelineEvent"
+      },
+      "type": "array",
+      "title": "Timeline"
+     }
+    },
+    "type": "object",
+    "required": [
+     "caseId",
+     "caseNo",
+     "crop",
+     "qtyKg",
+     "qtyWeighedKg",
+     "grade",
+     "status",
+     "reportedAt",
+     "fpoName",
+     "qrUrl",
+     "timeline"
+    ],
+    "title": "LotHistory"
+   },
    "LotOfferIn": {
     "properties": {
      "pricesPerKg": {
@@ -8057,6 +8368,87 @@
     ],
     "title": "PreviewRequest"
    },
+   "PublicLot": {
+    "properties": {
+     "caseNo": {
+      "type": "string",
+      "title": "Caseno"
+     },
+     "crop": {
+      "type": "string",
+      "title": "Crop"
+     },
+     "qtyKg": {
+      "type": "number",
+      "title": "Qtykg"
+     },
+     "qtyWeighedKg": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Qtyweighedkg"
+     },
+     "grade": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "number"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Grade"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "reportedAt": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Reportedat"
+     },
+     "fpoName": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fponame"
+     },
+     "milestones": {
+      "items": {
+       "$ref": "#/components/schemas/TimelineEvent"
+      },
+      "type": "array",
+      "title": "Milestones"
+     }
+    },
+    "type": "object",
+    "required": [
+     "caseNo",
+     "crop",
+     "qtyKg",
+     "qtyWeighedKg",
+     "grade",
+     "status",
+     "reportedAt",
+     "fpoName",
+     "milestones"
+    ],
+    "title": "PublicLot"
+   },
    "PydanticObjectId": {
     "type": "string",
     "maxLength": 24,
@@ -8163,6 +8555,191 @@
     ],
     "title": "QuoteIn"
    },
+   "Receipt": {
+    "properties": {
+     "receiptNo": {
+      "type": "string",
+      "title": "Receiptno"
+     },
+     "paymentId": {
+      "type": "string",
+      "title": "Paymentid"
+     },
+     "caseNo": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Caseno"
+     },
+     "crop": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Crop"
+     },
+     "farmerName": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Farmername"
+     },
+     "buyerName": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Buyername"
+     },
+     "fpoName": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fponame"
+     },
+     "kg": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Kg"
+     },
+     "amountPaise": {
+      "type": "integer",
+      "title": "Amountpaise"
+     },
+     "receivedPaise": {
+      "type": "integer",
+      "title": "Receivedpaise"
+     },
+     "method": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Method"
+     },
+     "reference": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reference"
+     },
+     "dueAt": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dueat"
+     },
+     "paidAt": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Paidat"
+     },
+     "confirmedByRole": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confirmedbyrole"
+     },
+     "ledgerJournalId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ledgerjournalid"
+     },
+     "issuedAt": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Issuedat"
+     },
+     "note": {
+      "type": "string",
+      "title": "Note",
+      "default": "Record of a payment made directly by the buyer to the farmer and confirmed by the farmer or the FPO. DARE does not hold or transfer money."
+     }
+    },
+    "type": "object",
+    "required": [
+     "receiptNo",
+     "paymentId",
+     "caseNo",
+     "crop",
+     "farmerName",
+     "buyerName",
+     "fpoName",
+     "kg",
+     "amountPaise",
+     "receivedPaise",
+     "method",
+     "reference",
+     "dueAt",
+     "paidAt",
+     "confirmedByRole",
+     "ledgerJournalId",
+     "issuedAt"
+    ],
+    "title": "Receipt"
+   },
    "RefreshIn": {
     "properties": {
      "refreshToken": {
@@ -8201,6 +8778,101 @@
      "reason"
     ],
     "title": "RejectedBuyer"
+   },
+   "Reliability": {
+    "properties": {
+     "buyerId": {
+      "type": "string",
+      "title": "Buyerid"
+     },
+     "windowDays": {
+      "type": "integer",
+      "title": "Windowdays",
+      "default": 180
+     },
+     "score": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score"
+     },
+     "band": {
+      "type": "string",
+      "title": "Band"
+     },
+     "loadsAssigned": {
+      "type": "integer",
+      "title": "Loadsassigned"
+     },
+     "loadsCancelled": {
+      "type": "integer",
+      "title": "Loadscancelled"
+     },
+     "loadsLapsed": {
+      "type": "integer",
+      "title": "Loadslapsed"
+     },
+     "loadsDelivered": {
+      "type": "integer",
+      "title": "Loadsdelivered"
+     },
+     "loadsDisputed": {
+      "type": "integer",
+      "title": "Loadsdisputed"
+     },
+     "paymentsDue": {
+      "type": "integer",
+      "title": "Paymentsdue"
+     },
+     "paymentsOnTime": {
+      "type": "integer",
+      "title": "Paymentsontime"
+     },
+     "paymentsLate": {
+      "type": "integer",
+      "title": "Paymentslate"
+     },
+     "avgDaysToPay": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Avgdaystopay"
+     },
+     "explain": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Explain"
+     }
+    },
+    "type": "object",
+    "required": [
+     "buyerId",
+     "score",
+     "band",
+     "loadsAssigned",
+     "loadsCancelled",
+     "loadsLapsed",
+     "loadsDelivered",
+     "loadsDisputed",
+     "paymentsDue",
+     "paymentsOnTime",
+     "paymentsLate",
+     "avgDaysToPay",
+     "explain"
+    ],
+    "title": "Reliability"
    },
    "ReverseIn": {
     "properties": {
@@ -8665,6 +9337,35 @@
      "lng"
     ],
     "title": "SurplusLot"
+   },
+   "TimelineEvent": {
+    "properties": {
+     "at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "At"
+     },
+     "action": {
+      "type": "string",
+      "title": "Action"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "entity": {
+      "type": "string",
+      "title": "Entity"
+     }
+    },
+    "type": "object",
+    "required": [
+     "at",
+     "action",
+     "label",
+     "entity"
+    ],
+    "title": "TimelineEvent"
    },
    "TokenOut": {
     "properties": {

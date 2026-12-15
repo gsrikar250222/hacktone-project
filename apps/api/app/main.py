@@ -11,7 +11,7 @@ from . import db as dbmod
 from . import observability, realtime
 from .config import get_settings
 from .errors import plan_error_handler
-from .routers import auth, buyer, cases, finance, fpo, fpo_ops, me, notifications, public, uploads, workflow
+from .routers import auth, buyer, cases, finance, fpo, fpo_ops, me, notifications, public, trust, uploads, workflow
 from .services.idempotency import IdempotencyMiddleware
 from .services.plans import PlanError
 
@@ -29,9 +29,13 @@ SECURITY_HEADERS = {
 async def lifespan(_: FastAPI):
     get_settings().check_production()
     await dbmod.connect()
-    relay = asyncio.create_task(realtime.relay_forever())
+    tasks = [asyncio.create_task(realtime.relay_forever())]
+    if get_settings().run_jobs_in_api:
+        from . import worker  # same idempotent, conditional jobs the separate worker runs
+        tasks.append(asyncio.create_task(worker.run_forever()))
     yield
-    relay.cancel()
+    for t in tasks:
+        t.cancel()
     await dbmod.disconnect()
 
 
@@ -57,7 +61,7 @@ def create_app(*, with_lifespan: bool = True) -> FastAPI:
     app.add_middleware(IdempotencyMiddleware)
     app.add_exception_handler(PlanError, plan_error_handler)
     for r in (public.router, auth.router, me.router, cases.router, buyer.router, notifications.router, fpo.router,
-              uploads.router, finance.router, workflow.router, fpo_ops.router, realtime.router):
+              uploads.router, finance.router, workflow.router, fpo_ops.router, trust.router, realtime.router):
         app.include_router(r)
     return app
 

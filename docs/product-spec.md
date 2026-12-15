@@ -1,0 +1,70 @@
+# DARE – Digital Agriculture Rescue Ecosystem: product spec and build status
+
+**Vision.** An agricultural surplus rescue platform that connects farmers, buyers, FPOs and transporters,
+reduces food waste and raises farmer income.
+
+**Pilot.** One FPO, tomatoes, Madanapalle cluster, staff-assisted operations. Expand crop by crop and FPO by FPO.
+
+Status key: ✅ built and tested · 🟡 partly built (gap noted) · ⬜ not built yet.
+"Where" names the surface: **M** = mobile app (farmer and buyer portals), **W** = web (FPO admin portal), **API** = shared services.
+
+## Part 1: 11 high-impact features
+
+| # | Feature | Status | Where | Notes |
+|---|---|---|---|---|
+| 1 | Voice-based surplus listing (Telugu/English) | 🟡 | M, API | Voice notes are recorded and stored, and the farmer can edit the text. Automatic transcription needs a speech-to-text provider key (`STT_PROVIDER`); the free deploy runs without one. |
+| 2 | One-click crop upload (photos, kg, location, pickup) | ✅ | M | Photos, quantity, GPS/village location, hours left. Offline queue. |
+| 3 | Smart expiry countdown | ✅ | M, W | Spoilage deadline per lot, urgent alerts, lots expire automatically. |
+| 4 | Mandi price comparison | ✅ | M, API | Stored AGMARKNET modal prices vs DARE plan per kg. |
+| 5 | QR-based lot tracking | ✅ | W, M, API | QR per lot; public scan page shows crop, kg, grade, status and dated milestones, never people, prices or places. Signed-in parties see the full timeline. |
+| 6 | Digital weight proof | 🟡 | M, W | Pickup weight per grade by FPO staff, buyer's received kg, delivery photos. Pickup photos are stored but the FPO screen does not upload them yet. |
+| 7 | Live shipment status | ✅ | M, W | assigned → confirmed → booked → picked up → delivered → acknowledged, with realtime push. No GPS tracking of the truck. |
+| 8 | Farmer payment tracker + receipts | ✅ | M, W | Pending / claimed / paid / disputed, overdue flags, receipts once the farmer or FPO confirms the money arrived. DARE never holds money. "Partial" is shown as received vs due. |
+| 9 | Buyer reliability score | ✅ | M, W, API | Kept commitments, on-time payments, dispute-free deliveries over 180 days; "new" below 3 loads. Shown to buyers and FPOs; does not change the planner by itself. |
+| 10 | One-tap dispute reporting | 🟡 | M, W | Short weight, grade, damaged, not delivered, with FPO decision. Delayed payment is reported via "not received yet", not a separate dispute type. |
+| 11 | Food waste impact counter | ✅ | W, API | Kg rescued, farmer earnings vs mandi, public impact page. |
+
+## Part 2: five portals
+
+### 1. Farmer portal (mobile) 🟡
+✅ OTP registration, FPO membership request and approval · ✅ Telugu/English · ✅ voice + photo listing · ✅ my lots ·
+✅ mandi comparison · ✅ plans with buyer offers (accept a plan) · ✅ pickup and delivery status · ✅ weight proof ·
+✅ payment tracking and receipts · ✅ dispute reporting · ✅ earnings per lot · ✅ lot history.
+⬜ Negotiation (counter-offers) · ⬜ farmer-side impact statistics screen.
+
+### 2. Buyer portal (mobile) 🟡
+✅ Registration with GSTIN/FSSAI, per-FPO verification · ✅ browse surplus near a location · ✅ post daily capacity
+(standing procurement offers) · ✅ offer on a specific lot · ✅ confirm/cancel loads · ✅ receive and check quality ·
+✅ payments and receipts · ✅ reliability profile.
+⬜ Search filters by grade and quantity · ⬜ price negotiation · ⬜ delivery-time scheduling by the buyer · ⬜ GST invoices.
+
+### 3. FPO admin portal (web) 🟡
+✅ Farmer membership approval · ✅ triage (verify kg, grade, deadline) · ✅ buyer verification with reliability ·
+✅ offers and plans · ✅ transport quotes and truck booking · ✅ pickup weighing and delivery monitoring ·
+✅ dispute decisions · ✅ payment confirmation and ledger reconciliation · ✅ analytics and CSV reports · ✅ lot QR.
+⬜ FPO self-registration (FPOs are created by an administrator) · ⬜ farmer performance reports.
+
+### 4. Transporter portal ⬜
+Today FPO staff enter transport quotes and bookings on the transporter's behalf (phone or rate card).
+Not built: transporter accounts, vehicles, request inbox, quoting, trip updates with photos, earnings, performance score.
+
+### 5. Super admin portal ⬜
+The `super_admin` role exists and can see every FPO's data through the APIs. Not built: a dedicated web console
+for approvals, account suspension, cross-FPO monitoring, fraud signals, notification management, national analytics,
+audit-log viewer and system health page. Platform fees and subscriptions are deliberately out of scope until
+there is a legal and commercial basis for them.
+
+## Part 3: shared services
+✅ OTP auth, refresh rotation, role-based access, per-user write limits · ✅ farmers and FPOs · ✅ surplus listing ·
+✅ CP-SAT planner with independent validator · ✅ orders and allocations with transactions · ✅ shipments ·
+✅ double-entry ledger and reconciliation · ✅ SMS/WhatsApp/push notifications · ✅ disputes · ✅ analytics ·
+✅ append-only audit log, phone masking in logs, restore drill.
+
+## Part 4: roadmap
+
+| Phase | Scope | Status |
+|---|---|---|
+| 1 | Farmer and buyer portals, core marketplace | 🟡 core done; negotiation and search filters left |
+| 2 | FPO admin and transporter portals | 🟡 FPO done; transporter portal next |
+| 3 | Super admin and all 11 features | 🟡 8 of 11 features complete, 3 partial; super admin console not built |
+| 4 | AI, demand prediction, national expansion | ⬜ after a measured pilot |
