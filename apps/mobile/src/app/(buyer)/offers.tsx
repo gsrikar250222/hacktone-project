@@ -28,6 +28,9 @@ export default function Offers() {
       setForm({ ...form, A: '', B: '', C: '', cap: '' }); await load()
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)) } finally { setBusy(false) }
   }
+  const reply = async (o: Offer, accept: boolean) => {
+    try { await api(`/api/v1/offers/${o.id}/counter/reply`, { method: 'POST', body: { accept } }); await load() } catch (e) { setErr(e instanceof Error ? e.message : String(e)) }
+  }
   const setStatus = async (o: Offer, status: string) => {
     try { await api(`/api/v1/offers/${o.id}`, { method: 'PATCH', body: { status } }); await load() } catch (e) { setErr(e instanceof Error ? e.message : String(e)) }
   }
@@ -54,6 +57,7 @@ export default function Offers() {
           </View>
           <Txt>{(['A', 'B', 'C'] as const).filter((g) => o.pricesPerKg[g] != null).map((g) => `${g} ₹${o.pricesPerKg[g]}`).join(' · ')}</Txt>
           <Txt variant="small">{o.remainingKg} / {o.capacityKg} {t.kg} {t.remaining}</Txt>
+          {o.counter?.status === 'open' && <CounterBox o={o} onReply={(a) => reply(o, a)} />}
           {o.status !== 'closed' && (
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Button variant="ghost" title={o.status === 'open' ? t.pause : t.resume} onPress={() => setStatus(o, o.status === 'open' ? 'paused' : 'open')} style={{ flex: 1 }} />
@@ -63,5 +67,23 @@ export default function Offers() {
         </Card>
       ))}
     </Screen>
+  )
+}
+
+type Counter = { status: string; caseNo?: string; note?: string | null; pricesPerKg: Record<string, number | null> }
+
+function CounterBox({ o, onReply }: { o: Offer; onReply: (accept: boolean) => void }) {
+  const { t } = useI18n()
+  const c = o.counter as unknown as Counter
+  return (
+    <View style={{ gap: 6, padding: 12, borderRadius: 16, backgroundColor: colors.leaf50 }}>
+      <Txt variant="bold">{t.counterAsk}{c.caseNo ? ` · ${c.caseNo}` : ''}</Txt>
+      <Txt>{Object.entries(c.pricesPerKg).filter(([, v]) => v != null).map(([g, v]) => `${g} ₹${v}`).join(' · ')}</Txt>
+      {!!c.note && <Txt variant="small">“{c.note}”</Txt>}
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Button title={t.acceptCounter} onPress={() => onReply(true)} style={{ flex: 1 }} />
+        <Button variant="ghost" title={t.declineCounter} onPress={() => onReply(false)} style={{ flex: 1 }} />
+      </View>
+    </View>
   )
 }

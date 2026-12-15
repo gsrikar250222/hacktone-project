@@ -371,6 +371,9 @@ export interface paths {
         /**
          * Surplus
          * @description Stuck lots near the buyer. Farmer identity and phone are never shown, only village and district.
+         *
+         *     Filters: quantity range, a grade the lot must hold at least `minGradePct`% of (graded lots only), and
+         *     sort by distance, urgency (fewest hours left first) or quantity (largest first).
          */
         get: operations["surplus_api_v1_surplus_get"];
         put?: never;
@@ -513,6 +516,27 @@ export interface paths {
          *     with evidence) confirms the money arrived. One UPI/bank reference can settle one payment only.
          */
         post: operations["mark_paid_api_v1_payments__payment_id__paid_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipments/{shipment_id}/pickup-photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pickup Photo
+         * @description Digital weight proof: a photo of the scale / loaded crates, taken at the weigh step. Pass the returned
+         *     key in `photos` when recording pickup.
+         */
+        post: operations["pickup_photo_api_v1_shipments__shipment_id__pickup_photos_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1708,6 +1732,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/offers/{offer_id}/counter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Counter */
+        post: operations["counter_api_v1_offers__offer_id__counter_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/offers/{offer_id}/counter/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reply */
+        post: operations["reply_api_v1_offers__offer_id__counter_reply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1777,6 +1835,14 @@ export interface components {
              * @default te
              */
             language: string;
+        };
+        /** Body_pickup_photo_api_v1_shipments__shipment_id__pickup_photos_post */
+        Body_pickup_photo_api_v1_shipments__shipment_id__pickup_photos_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
         };
         /** Body_trip_photo_api_v1_transporter_photos_post */
         Body_trip_photo_api_v1_transporter_photos_post: {
@@ -2271,6 +2337,13 @@ export interface components {
              */
             requireQuotedTransport: boolean;
         };
+        /** CounterIn */
+        CounterIn: {
+            caseId: components["schemas"]["PydanticObjectId"];
+            pricesPerKg: components["schemas"]["GradePrices"];
+            /** Note */
+            note?: string | null;
+        };
         /** DayPoint */
         DayPoint: {
             /** Day */
@@ -2677,6 +2750,11 @@ export interface components {
             handoverStatus?: string | null;
             /** Disputewindowendsat */
             disputeWindowEndsAt?: string | null;
+            /**
+             * Pickupphotos
+             * @default []
+             */
+            pickupPhotos: string[];
             /** Crop */
             crop?: string | null;
             /** Aigrade */
@@ -2858,6 +2936,10 @@ export interface components {
             validUntil: string;
             /** Status */
             status: string;
+            /** Counter */
+            counter?: {
+                [key: string]: unknown;
+            } | null;
         };
         /** OfferPatch */
         OfferPatch: {
@@ -3368,6 +3450,11 @@ export interface components {
             /** Explain */
             explain: string[];
         };
+        /** ReplyIn */
+        ReplyIn: {
+            /** Accept */
+            accept: boolean;
+        };
         /** ReverseIn */
         ReverseIn: {
             /** Reason */
@@ -3446,6 +3533,11 @@ export interface components {
             handoverStatus?: string | null;
             /** Disputewindowendsat */
             disputeWindowEndsAt?: string | null;
+            /**
+             * Pickupphotos
+             * @default []
+             */
+            pickupPhotos: string[];
         };
         /** ShipmentStatusIn */
         ShipmentStatusIn: {
@@ -4533,6 +4625,11 @@ export interface operations {
                 near?: string | null;
                 radiusKm?: number;
                 crop?: string | null;
+                minKg?: number | null;
+                maxKg?: number | null;
+                grade?: ("A" | "B" | "C") | null;
+                minGradePct?: number;
+                sort?: "distance" | "urgency" | "qty";
             };
             header?: never;
             path?: never;
@@ -4769,6 +4866,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaymentRow"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pickup_photo_api_v1_shipments__shipment_id__pickup_photos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_pickup_photo_api_v1_shipments__shipment_id__pickup_photos_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -6923,6 +7055,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    counter_api_v1_offers__offer_id__counter_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CounterIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reply_api_v1_offers__offer_id__counter_reply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferOut"];
                 };
             };
             /** @description Validation Error */

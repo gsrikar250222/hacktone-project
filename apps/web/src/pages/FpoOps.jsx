@@ -172,6 +172,19 @@ function LoadRow({ r, now, onDone }) {
 
 function LoadForm({ kind, r, busy, submit, close }) {
   const [f, setF] = useState({ note: '', vehicleNo: r.vehicleNo || '', driverPhone: r.driverPhone || '+91', trip: '', weighed: { ...r.plannedKg }, reason: 'other' })
+  const [photos, setPhotos] = useState([])
+  const [upErr, setUpErr] = useState('')
+  const addPhoto = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setUpErr('')
+    try {
+      const fd = new FormData(); fd.append('file', file)
+      const up = await api(`/api/v1/shipments/${r.id}/pickup-photos`, { method: 'POST', body: fd })
+      setPhotos((p) => [...p, up])
+    } catch (err) { setUpErr(err.message) }
+  }
   const on = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const go = (e) => {
     e.preventDefault()
@@ -182,7 +195,7 @@ function LoadForm({ kind, r, busy, submit, close }) {
       if (r.quoteId) body.quoteId = r.quoteId
       return submit(`/api/v1/fpo/shipments/${r.id}/book`, body)
     }
-    if (kind === 'weigh') return submit(`/api/v1/shipments/${r.id}/status`, { status: 'picked_up', weighedKg: toInts(f.weighed) })
+    if (kind === 'weigh') return submit(`/api/v1/shipments/${r.id}/status`, { status: 'picked_up', weighedKg: toInts(f.weighed), photos: photos.map((p) => p.key) })
     if (kind === 'dispute') return submit(`/api/v1/shipments/${r.id}/disputes`, { reason: f.reason, note: f.note })
     if (kind === 'lost') return submit(`/api/v1/shipments/${r.id}/disputes`, { reason: 'not_delivered', note: f.note })
   }
@@ -196,6 +209,13 @@ function LoadForm({ kind, r, busy, submit, close }) {
       </div>}
       {kind === 'book' && <p className="text-xs text-stone-500">If the truck costs more than 5% over the plan, booking is refused: re-plan so the farmer sees the new net first.</p>}
       {kind === 'weigh' && <GradeInputs value={f.weighed} max={r.plannedKg} onChange={(w) => setF({ ...f, weighed: w })} />}
+      {kind === 'weigh' && <div className="grid gap-2">
+        <label className="grid gap-1 text-xs font-semibold text-stone-600">Weight proof photo (scale reading, loaded crates)
+          <input type="file" accept="image/*" capture="environment" onChange={addPhoto} disabled={photos.length >= 6} className="text-sm" />
+        </label>
+        {photos.length > 0 && <div className="flex gap-2">{photos.map((p) => <img key={p.key} src={p.url} alt="Pickup weight proof" className="h-16 w-16 rounded-lg object-cover" />)}</div>}
+        {upErr && <p role="alert" className="text-sm text-tomato-700">{upErr}</p>}
+      </div>}
       {kind === 'dispute' && <div className="flex flex-wrap gap-2">
         <label className="grid gap-1 text-xs font-semibold text-stone-600">Reason
           <select value={f.reason} onChange={on('reason')} className="rounded-lg border border-stone-300 px-2 py-1.5 text-sm">

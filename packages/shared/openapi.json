@@ -1119,7 +1119,7 @@
      "buyer"
     ],
     "summary": "Surplus",
-    "description": "Stuck lots near the buyer. Farmer identity and phone are never shown, only village and district.",
+    "description": "Stuck lots near the buyer. Farmer identity and phone are never shown, only village and district.\n\nFilters: quantity range, a grade the lot must hold at least `minGradePct`% of (graded lots only), and\nsort by distance, urgency (fewest hours left first) or quantity (largest first).",
     "operationId": "surplus_api_v1_surplus_get",
     "security": [
      {
@@ -1170,6 +1170,88 @@
         }
        ],
        "title": "Crop"
+      }
+     },
+     {
+      "name": "minKg",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "number",
+         "minimum": 0
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Minkg"
+      }
+     },
+     {
+      "name": "maxKg",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "number",
+         "exclusiveMinimum": 0
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Maxkg"
+      }
+     },
+     {
+      "name": "grade",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "A",
+          "B",
+          "C"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Grade"
+      }
+     },
+     {
+      "name": "minGradePct",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "number",
+       "maximum": 100,
+       "minimum": 0,
+       "default": 30,
+       "title": "Mingradepct"
+      }
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "distance",
+        "urgency",
+        "qty"
+       ],
+       "type": "string",
+       "default": "distance",
+       "title": "Sort"
       }
      }
     ],
@@ -1548,6 +1630,62 @@
         "schema": {
          "$ref": "#/components/schemas/PaymentRow"
         }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/shipments/{shipment_id}/pickup-photos": {
+   "post": {
+    "tags": [
+     "buyer",
+     "fpo"
+    ],
+    "summary": "Pickup Photo",
+    "description": "Digital weight proof: a photo of the scale / loaded crates, taken at the weigh step. Pass the returned\nkey in `photos` when recording pickup.",
+    "operationId": "pickup_photo_api_v1_shipments__shipment_id__pickup_photos_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "shipment_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_pickup_photo_api_v1_shipments__shipment_id__pickup_photos_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
        }
       }
      },
@@ -5084,6 +5222,118 @@
      }
     ]
    }
+  },
+  "/api/v1/offers/{offer_id}/counter": {
+   "post": {
+    "tags": [
+     "negotiation"
+    ],
+    "summary": "Counter",
+    "operationId": "counter_api_v1_offers__offer_id__counter_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "offer_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CounterIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OfferOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/offers/{offer_id}/counter/reply": {
+   "post": {
+    "tags": [
+     "negotiation"
+    ],
+    "summary": "Reply",
+    "operationId": "reply_api_v1_offers__offer_id__counter_reply_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "offer_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReplyIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OfferOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -5269,6 +5519,21 @@
      "file"
     ],
     "title": "Body_case_voice_api_v1_cases__case_id__voice_post"
+   },
+   "Body_pickup_photo_api_v1_shipments__shipment_id__pickup_photos_post": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "format": "binary",
+      "contentMediaType": "application/octet-stream",
+      "title": "File"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file"
+    ],
+    "title": "Body_pickup_photo_api_v1_shipments__shipment_id__pickup_photos_post"
    },
    "Body_trip_photo_api_v1_transporter_photos_post": {
     "properties": {
@@ -6575,6 +6840,34 @@
     "title": "CostSettings",
     "description": "Per-FPO engine parameters (dashboard \u2192 Settings). Snapshotted into every plan."
    },
+   "CounterIn": {
+    "properties": {
+     "caseId": {
+      "$ref": "#/components/schemas/PydanticObjectId"
+     },
+     "pricesPerKg": {
+      "$ref": "#/components/schemas/GradePrices"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "caseId",
+     "pricesPerKg"
+    ],
+    "title": "CounterIn"
+   },
    "DayPoint": {
     "properties": {
      "day": {
@@ -7817,6 +8110,14 @@
       ],
       "title": "Disputewindowendsat"
      },
+     "pickupPhotos": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Pickupphotos",
+      "default": []
+     },
      "crop": {
       "anyOf": [
        {
@@ -8327,6 +8628,18 @@
      "status": {
       "type": "string",
       "title": "Status"
+     },
+     "counter": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Counter"
      }
     },
     "type": "object",
@@ -10053,6 +10366,19 @@
     ],
     "title": "Reliability"
    },
+   "ReplyIn": {
+    "properties": {
+     "accept": {
+      "type": "boolean",
+      "title": "Accept"
+     }
+    },
+    "type": "object",
+    "required": [
+     "accept"
+    ],
+    "title": "ReplyIn"
+   },
    "ReverseIn": {
     "properties": {
      "reason": {
@@ -10308,6 +10634,14 @@
        }
       ],
       "title": "Disputewindowendsat"
+     },
+     "pickupPhotos": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Pickupphotos",
+      "default": []
      }
     },
     "type": "object",

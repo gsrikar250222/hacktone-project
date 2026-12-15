@@ -14,11 +14,13 @@ export default function Surplus() {
   const { t } = useI18n()
   const { me } = useAuth()
   const [radius, setRadius] = useState(150)
+  const [filter, setFilter] = useState<'all' | 'urgent' | 'big' | 'gradeA'>('all')
+  const query = { all: '', urgent: '&sort=urgency', big: '&minKg=1000&sort=qty', gradeA: '&grade=A&minGradePct=50' }[filter]
   const [lots, setLots] = useState<Lot[] | null>(null)
   const [err, setErr] = useState('')
   const load = useCallback(async () => {
-    try { setLots((await cachedGet<Lot[]>(`/api/v1/surplus?radiusKm=${radius}`)).data); setErr('') } catch (e) { setErr(e instanceof Error ? e.message : String(e)) }
-  }, [radius])
+    try { setLots((await cachedGet<Lot[]>(`/api/v1/surplus?radiusKm=${radius}${query}`)).data); setErr('') } catch (e) { setErr(e instanceof Error ? e.message : String(e)) }
+  }, [radius, query])
   useFocusEffect(useCallback(() => { load() }, [load]))
   useRealtime((e) => { if (e.event === 'plan.updated') load() })
   const home = me?.buyer?.location.coordinates
@@ -26,6 +28,10 @@ export default function Surplus() {
     <Screen>
       <Txt variant="title">{t.surplusNear}</Txt>
       <View style={{ flexDirection: 'row', gap: 8 }}>{[50, 150, 300].map((r) => <Chip key={r} label={`${r} ${t.km}`} selected={radius === r} onPress={() => setRadius(r)} />)}</View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {([['all', t.allLots], ['urgent', t.urgentFirst], ['big', t.bigLots], ['gradeA', t.gradeAOnly]] as const).map(([k, label]) => (
+          <Chip key={k} label={label} selected={filter === k} onPress={() => setFilter(k)} />))}
+      </View>
       {home && lots && lots.length > 0 && <MiniMap home={{ lng: home[0], lat: home[1] }} lots={lots} radius={radius} />}
       {err && !lots ? <ErrorView message={err} onRetry={load} /> : !lots ? <Loading /> : lots.length === 0 ? <Empty text={t.noSurplus} /> : lots.map((l, i) => (
         <Pressable key={l.caseId} accessibilityRole="button" onPress={() => router.push({ pathname: '/lot/[id]', params: { id: l.caseId, lot: JSON.stringify(l) } })}>

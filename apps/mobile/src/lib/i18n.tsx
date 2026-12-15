@@ -55,6 +55,8 @@ const en = {
   planChanged: 'Your plan changed', away: 'away',
   receipt: 'Receipt', lotHistory: 'Lot history', reliability: 'Your reliability score', newBuyer: 'New buyer',
   amountReceived: 'Amount received',
+  counterAsk: 'Farmer asks for a better price', acceptCounter: 'Accept price', declineCounter: 'Decline',
+  urgentFirst: 'Urgent first', bigLots: '1,000+ kg', gradeAOnly: 'Mostly grade A', allLots: 'All',
   micDenied: 'Microphone permission denied.', notBuyer: 'Buyer app arrives in the next update.', pendingVerification: 'Thanks! Your FPO will verify your business before loads are sent to you.',
 }
 type Dict = typeof en
@@ -103,6 +105,8 @@ const te: Dict = {
   pricePerKg: 'ధర ₹/కిలో', capacity: 'సామర్థ్యం (కిలోలు)', postCapacity: 'రోజువారీ సామర్థ్యం పోస్ట్ చేయండి', markPaid: 'చెల్లించినట్లు గుర్తించండి',
   receipt: 'రసీదు', lotHistory: 'లాట్ చరిత్ర', reliability: 'మీ నమ్మకత్వ స్కోరు', newBuyer: 'కొత్త కొనుగోలుదారు',
   amountReceived: 'అందిన మొత్తం',
+  counterAsk: 'రైతు మంచి ధర అడుగుతున్నారు', acceptCounter: 'ధర అంగీకరించండి', declineCounter: 'తిరస్కరించండి',
+  urgentFirst: 'అత్యవసరం ముందు', bigLots: '1,000+ కిలోలు', gradeAOnly: 'ఎక్కువగా గ్రేడ్ A', allLots: 'అన్నీ',
   paid: 'చెల్లించారు', pending: 'పెండింగ్', planChanged: 'మీ ప్రణాళిక మారింది', verified: 'FPO ధృవీకరించింది', notVerified: 'FPO ధృవీకరణ కోసం వేచి ఉంది',
   locationDenied: 'స్థానం అనుమతి లేదు. మీ గ్రామ స్థానం ఉపయోగించబడుతుంది.', cameraDenied: 'కెమెరా అనుమతి లేదు.', micDenied: 'మైక్ అనుమతి లేదు.',
   notBuyer: 'కొనుగోలుదారు యాప్ తదుపరి అప్‌డేట్‌లో వస్తుంది.', pendingVerification: 'ధన్యవాదాలు! మీ వ్యాపారాన్ని FPO ధృవీకరించిన తర్వాత లోడ్లు పంపబడతాయి.',

@@ -122,6 +122,9 @@ class BuyerOffer(TimestampedDocument):
     paymentTermsDays: int | None = Field(default=None, ge=0, le=90)
     # Offers are never deleted (plans, disputes and audits reference them): they move to "expired".
     status: Literal["open", "paused", "closed", "expired"] = "open"
+    # Negotiation: the farmer (or FPO staff for the farmer) can ask for a better price once; the buyer accepts
+    # (the offer's prices become the counter prices and DARE re-plans) or declines. History is in the audit log.
+    counter: dict[str, Any] | None = None  # pricesPerKg, note, caseId, byRole, at, status: open|accepted|declined
 
     class Settings(TimestampedDocument.Settings):
         name = "buyer_offers"

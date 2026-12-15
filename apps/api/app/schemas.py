@@ -81,6 +81,7 @@ class OfferOut(Out):
     validFrom: datetime
     validUntil: datetime
     status: str
+    counter: dict[str, Any] | None = None
 
 
 class CaseOut(Out):
@@ -153,10 +154,13 @@ class ShipmentOut(Out):
     pickupWeighed: dict[str, int] | None = None
     handoverStatus: str | None = None              # awaiting_ack | acknowledged | auto_acknowledged | disputed | decided
     disputeWindowEndsAt: datetime | None = None
+    pickupPhotos: list[str] = []                   # signed URLs of the weigh-step photos
 
     @classmethod
     def of(cls, doc: Document, **extra: Any):
+        from .integrations.storage import sign_key
         h = getattr(doc, "handover", None) or {}
+        extra.setdefault("pickupPhotos", [u for u in (sign_key(k) for k in (getattr(doc, "pickupPhotos", None) or [])) if u])
         extra.setdefault("handoverStatus", h.get("status"))
         extra.setdefault("disputeWindowEndsAt", h.get("windowEndsAt"))
         return super().of(doc, **extra)

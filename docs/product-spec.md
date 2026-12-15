@@ -17,7 +17,7 @@ Status key: ✅ built and tested · 🟡 partly built (gap noted) · ⬜ not bui
 | 3 | Smart expiry countdown | ✅ | M, W | Spoilage deadline per lot, urgent alerts, lots expire automatically. |
 | 4 | Mandi price comparison | ✅ | M, API | Stored AGMARKNET modal prices vs DARE plan per kg. |
 | 5 | QR-based lot tracking | ✅ | W, M, API | QR per lot; public scan page shows crop, kg, grade, status and dated milestones, never people, prices or places. Signed-in parties see the full timeline. |
-| 6 | Digital weight proof | 🟡 | M, W | Pickup weight per grade by FPO staff, buyer's received kg, delivery photos. Pickup photos are stored but the FPO screen does not upload them yet. |
+| 6 | Digital weight proof | ✅ | M, W, API | Pickup weight per grade by FPO staff with scale/crate photos uploaded at the weigh step (only photos uploaded for that load are accepted), buyer's received kg, delivery photos. Buyers see the pickup photos on the load. |
 | 7 | Live shipment status | ✅ | M, W | assigned → confirmed → booked → picked up → delivered → acknowledged, with realtime push. No GPS tracking of the truck. |
 | 8 | Farmer payment tracker + receipts | ✅ | M, W | Pending / claimed / paid / disputed, overdue flags, receipts once the farmer or FPO confirms the money arrived. DARE never holds money. "Partial" is shown as received vs due. |
 | 9 | Buyer reliability score | ✅ | M, W, API | Kept commitments, on-time payments, dispute-free deliveries over 180 days; "new" below 3 loads. Shown to buyers and FPOs; does not change the planner by itself. |
@@ -30,13 +30,13 @@ Status key: ✅ built and tested · 🟡 partly built (gap noted) · ⬜ not bui
 ✅ OTP registration, FPO membership request and approval · ✅ Telugu/English · ✅ voice + photo listing · ✅ my lots ·
 ✅ mandi comparison · ✅ plans with buyer offers (accept a plan) · ✅ pickup and delivery status · ✅ weight proof ·
 ✅ payment tracking and receipts · ✅ dispute reporting · ✅ earnings per lot · ✅ lot history.
-⬜ Negotiation (counter-offers) · ⬜ farmer-side impact statistics screen.
+🟡 Negotiation: the farmer (API) or FPO staff (web, case page) asks a buyer on the plan for a higher price; mobile farmer screen not built yet · ⬜ farmer-side impact statistics screen.
 
 ### 2. Buyer portal (mobile) 🟡
 ✅ Registration with GSTIN/FSSAI, per-FPO verification · ✅ browse surplus near a location · ✅ post daily capacity
 (standing procurement offers) · ✅ offer on a specific lot · ✅ confirm/cancel loads · ✅ receive and check quality ·
 ✅ payments and receipts · ✅ reliability profile.
-⬜ Search filters by grade and quantity · ⬜ price negotiation · ⬜ delivery-time scheduling by the buyer · ⬜ GST invoices.
+✅ Search filters (quantity range, minimum share of a grade, sort by distance, urgency or size) · ✅ answer a counter-offer (accept re-plans the lot; decline keeps the price) · ⬜ delivery-time scheduling by the buyer · ⬜ GST invoices.
 
 ### 3. FPO admin portal (web) 🟡
 ✅ Farmer membership approval · ✅ triage (verify kg, grade, deadline) · ✅ buyer verification with reliability ·
@@ -73,7 +73,7 @@ Alerts never block or penalise anyone automatically; a person decides.
 
 | Phase | Scope | Status |
 |---|---|---|
-| 1 | Farmer and buyer portals, core marketplace | 🟡 core done; negotiation and search filters left |
+| 1 | Farmer and buyer portals, core marketplace | 🟡 core done, negotiation and filters built; farmer-side counter screen on mobile left |
 | 2 | FPO admin and transporter portals | ✅ both built (small gaps listed above) |
 | 3 | Super admin and all 11 features | 🟡 super admin console built; 8 of 11 features complete, 3 partial |
 | 4 | AI, demand prediction, national expansion | ⬜ after a measured pilot |
