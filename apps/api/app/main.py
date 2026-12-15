@@ -28,6 +28,7 @@ from .routers import (
     transporter,
     trust,
     uploads,
+    whatsapp,
     workflow,
 )
 from .services.idempotency import IdempotencyMiddleware
@@ -80,8 +81,10 @@ def create_app(*, with_lifespan: bool = True) -> FastAPI:
     app.add_exception_handler(PlanError, plan_error_handler)
     for r in (public.router, auth.router, me.router, cases.router, buyer.router, notifications.router, fpo.router,
               uploads.router, finance.router, workflow.router, fpo_ops.router, trust.router, transporter.router,
-              admin.router, negotiation.router, map.router, extract.router, realtime.router):
+              admin.router, negotiation.router, map.router, extract.router, whatsapp.router, realtime.router):
         app.include_router(r)
+    from .whatsapp.api import bind_app
+    bind_app(app)  # the WhatsApp channel calls this same app in-process, as the linked user
     return app
 
 

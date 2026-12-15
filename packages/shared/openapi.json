@@ -625,6 +625,53 @@
     }
    }
   },
+  "/api/v1/me/photo": {
+   "post": {
+    "tags": [
+     "me"
+    ],
+    "summary": "Upload Profile Photo",
+    "description": "The user's own profile photo (farmers send it during registration, also from WhatsApp). Replaces the old one.",
+    "operationId": "upload_profile_photo_api_v1_me_photo_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_upload_profile_photo_api_v1_me_photo_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PhotoOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
   "/api/v1/cases": {
    "post": {
     "tags": [
@@ -5540,6 +5587,77 @@
      }
     ]
    }
+  },
+  "/api/v1/whatsapp/link-code": {
+   "post": {
+    "tags": [
+     "whatsapp"
+    ],
+    "summary": "Link Code",
+    "description": "Send `LINK <code>` from the WhatsApp account on this same phone number to link it without an SMS.",
+    "operationId": "link_code_api_v1_whatsapp_link_code_post",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LinkCodeOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/whatsapp/link": {
+   "delete": {
+    "tags": [
+     "whatsapp"
+    ],
+    "summary": "Unlink",
+    "description": "Disconnect WhatsApp from this account (the number must link again with a code to use it).",
+    "operationId": "unlink_api_v1_whatsapp_link_delete",
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/whatsapp/status": {
+   "get": {
+    "tags": [
+     "whatsapp"
+    ],
+    "summary": "Channel Status",
+    "operationId": "channel_status_api_v1_whatsapp_status_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
   }
  },
  "components": {
@@ -5789,6 +5907,21 @@
      "file"
     ],
     "title": "Body_upload_photo_api_v1_uploads_photo_post"
+   },
+   "Body_upload_profile_photo_api_v1_me_photo_post": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "format": "binary",
+      "contentMediaType": "application/octet-stream",
+      "title": "File"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file"
+    ],
+    "title": "Body_upload_profile_photo_api_v1_me_photo_post"
    },
    "Body_upload_voice_api_v1_uploads_voice_post": {
     "properties": {
@@ -8079,6 +8212,19 @@
       "maxItems": 20,
       "title": "Crops"
      },
+     "experienceYears": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 80.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Experienceyears"
+     },
      "fpoId": {
       "anyOf": [
        {
@@ -8191,6 +8337,17 @@
       },
       "type": "array",
       "title": "Crops"
+     },
+     "experienceYears": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Experienceyears"
      },
      "upiId": {
       "anyOf": [
@@ -8660,6 +8817,46 @@
      "lng"
     ],
     "title": "LatLngIn"
+   },
+   "LinkCodeOut": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     },
+     "expiresInSeconds": {
+      "type": "integer",
+      "title": "Expiresinseconds"
+     },
+     "businessNumber": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Businessnumber"
+     },
+     "linked": {
+      "type": "boolean",
+      "title": "Linked"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "message",
+     "expiresInSeconds",
+     "businessNumber",
+     "linked"
+    ],
+    "title": "LinkCodeOut"
    },
    "LiveBuyer": {
     "properties": {
@@ -10599,6 +10796,24 @@
      "note"
     ],
     "title": "PhoneConfirmIn"
+   },
+   "PhotoOut": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "url": {
+      "type": "string",
+      "title": "Url"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "url"
+    ],
+    "title": "PhotoOut"
    },
    "PhotoUploadOut": {
     "properties": {

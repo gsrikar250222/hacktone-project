@@ -178,6 +178,12 @@ async def make_plan(case_id: PydanticObjectId, request: Request, solver: Literal
                 ip=client_ip(request))
     from ..realtime import publish_plan
     await publish_plan(case, plan)
+    if plan.feasible and user.role != "farmer":  # staff found buyers: tell the farmer (app, push, WhatsApp)
+        from ..services.events import farmer_user_id
+        from ..services.notify import notify
+        await notify(await farmer_user_id(case), "plan.ready", "Buyers found",
+                     f"{case.caseNo}: ₹{plan.net:,.0f} for you. Review and accept.", {"caseId": str(case.id),
+                                                                                    "version": plan.version})
     return PlanOut.of(plan)
 
 

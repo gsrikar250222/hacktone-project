@@ -30,6 +30,7 @@ class User(TimestampedDocument):
     status: Literal["active", "suspended"] = "active"
     lastLoginAt: datetime | None = None
     deviceTokens: list[str] = Field(default_factory=list)
+    photoKey: str | None = Field(default=None, max_length=200)  # profile photo (storage key, served signed)
 
     class Settings(TimestampedDocument.Settings):
         name = "users"
@@ -50,6 +51,7 @@ class Farmer(TimestampedDocument):
     location: GeoPoint
     landAcres: float | None = Field(default=None, ge=0)
     crops: list[str] = Field(default_factory=list)
+    experienceYears: int | None = Field(default=None, ge=0, le=80)
     # Joining an FPO is a request: the FPO approves it before the farmer's lots are planned with the FPO's
     # buyers (only enforced when the FPO runs staff-assisted mode, CostSettings.requireTriage).
     membershipStatus: MembershipStatus = "pending"
@@ -772,8 +774,80 @@ class Counter(Document):
         name = "counters"
 
 
+# ── WhatsApp channel (docs/whatsapp.md) ───────────────────────────────────
+class WaContact(TimestampedDocument):
+    """One WhatsApp number talking to Panta Mitra. Linking it to a user needs proof of the phone (an SMS code or
+    a code from the signed-in app); choosing a role in the chat never grants one. `flow`/`step`/`data` hold the
+    conversation in progress (a draft listing, an action waiting for confirmation)."""
+
+    waId: str = Field(pattern=r"^[1-9]\d{6,14}$")  # sender number as WhatsApp sends it (digits, no +)
+    phone: E164
+    userId: PydanticObjectId | None = None
+    linkedAt: datetime | None = None
+    linkMethod: Literal["sms_otp", "app_code", "whatsapp_number"] | None = None
+    language: Literal["en", "te"] | None = None
+    profileName: str | None = Field(default=None, max_length=80)
+    optedOut: bool = False  # STOP: no business-initiated messages until START
+    optedOutAt: datetime | None = None
+    lastInboundAt: datetime | None = None  # the 24-hour customer-service window starts here
+    flow: str | None = Field(default=None, max_length=40)
+    step: str | None = Field(default=None, max_length=40)
+    data: dict[str, Any] = Field(default_factory=dict)
+    stepUpUntil: datetime | None = None  # FPO high-risk actions allowed until (fresh SMS code)
+
+    class Settings(TimestampedDocument.Settings):
+        name = "wa_contacts"
+        indexes = [IndexModel([("waId", ASCENDING)], unique=True, name="waId_unique"),
+                   IndexModel([("userId", ASCENDING)], name="user")]
+
+
+class WaMessage(Document):
+    """Message log for delivery status, idempotency (one row per inbound wamid) and support. Bodies are kept
+    as a short summary only, never codes, prices the user typed as private, or media."""
+
+    direction: Literal["in", "out"]
+    wamid: str | None = Field(default=None, max_length=200)
+    waId: str
+    userId: PydanticObjectId | None = None
+    type: str = Field(max_length=40)
+    summary: str | None = Field(default=None, max_length=200)
+    # inbound only, until processed: the raw webhook message, so a message caught by a restart is not lost
+    payload: dict[str, Any] | None = None
+    status: Literal["received", "processing", "processed", "failed", "sent", "delivered", "read", "skipped"] = "received"
+    error: str | None = Field(default=None, max_length=300)
+    at: datetime = Field(default_factory=utcnow)
+    statusAt: datetime | None = None
+
+    class Settings:
+        name = "wa_messages"
+        indexes = [
+            IndexModel([("wamid", ASCENDING)], unique=True, name="wamid_unique",
+                       partialFilterExpression={"wamid": {"$type": "string"}}),
+            IndexModel([("waId", ASCENDING), ("at", DESCENDING)], name="wa_at"),
+            IndexModel([("status", ASCENDING), ("at", ASCENDING)], name="status_at"),
+            IndexModel([("at", ASCENDING)], expireAfterSeconds=90 * 24 * 3600, name="ttl_90d"),
+        ]
+
+
+class WaCode(Document):
+    """One-time codes for the WhatsApp channel: linking a number (sent by SMS, or shown in the signed-in app) and
+    step-up before FPO high-risk actions. Stored hashed; expire on their own."""
+
+    phone: E164
+    purpose: Literal["link_sms", "link_app", "step_up"]
+    codeHash: str
+    attempts: int = Field(default=0, ge=0)
+    expiresAt: datetime
+
+    class Settings:
+        name = "wa_codes"
+        indexes = [IndexModel([("phone", ASCENDING), ("purpose", ASCENDING)], unique=True, name="phone_purpose"),
+                   IndexModel([("expiresAt", ASCENDING)], expireAfterSeconds=0, name="ttl_expiresAt")]
+
+
 ALL_DOCUMENTS: list[type[Document]] = [
     User, Farmer, Buyer, BuyerOffer, Fpo, RescueCase, RescuePlan, Shipment, Payment, Transporter,
     MandiPrice, Notification, AuditLog, OtpSession, AuthSession, RateLimit, RealtimeEvent, Counter,
     OrgBuyerLink, IdempotencyRecord, LedgerJournal, Dispute, TransportQuote, OutboxEvent,
+    WaContact, WaMessage, WaCode,
 ]

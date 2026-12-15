@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Literal
 
 from beanie import PydanticObjectId
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
 from pydantic import BaseModel, Field
 
 from ..deps import client_ip, current_user
@@ -44,6 +44,7 @@ class FarmerOnboarding(BaseModel):
     location: LatLngIn
     landAcres: float | None = Field(default=None, ge=0, le=10000)
     crops: list[str] = Field(default_factory=list, max_length=20)
+    experienceYears: int | None = Field(default=None, ge=0, le=80)
     fpoId: PydanticObjectId | None = None
     upiId: str | None = Field(default=None, max_length=120, pattern=r"^[A-Za-z0-9._-]+@[A-Za-z]+$")
 
@@ -102,7 +103,7 @@ async def onboard_farmer(body: FarmerOnboarding, request: Request, user: User = 
     farmer = await Farmer.find_one(Farmer.userId == user.id)
     data = dict(fpoId=body.fpoId, village=body.village, mandal=body.mandal, district=body.district, state=body.state,
                 location=GeoPoint.of(body.location.lat, body.location.lng), landAcres=body.landAcres, crops=body.crops,
-                upiId=mask_upi(body.upiId))
+                upiId=mask_upi(body.upiId), experienceYears=body.experienceYears)
     before = farmer.model_dump(mode="json") if farmer else None
     # Joining (or switching to) an FPO is a request the FPO must approve.
     if body.fpoId is None:
@@ -145,3 +146,23 @@ async def onboard_buyer(body: BuyerOnboarding, request: Request, user: User = De
 async def list_fpos():
     """FPO picker for farmer onboarding."""
     return [{"id": str(f.id), "name": f.name, "district": f.district} for f in await Fpo.find_all().to_list()]
+
+
+class PhotoOut(BaseModel):
+    key: str
+    url: str
+
+
+@router.post("/me/photo", response_model=PhotoOut, status_code=201)
+async def upload_profile_photo(request: Request, file: UploadFile = File(...), user: User = Depends(current_user)):
+    """The user's own profile photo (farmers send it during registration, also from WhatsApp). Replaces the old one."""
+    from ..integrations.storage import get_storage, sign_key
+    from .uploads import _key, _read
+    data, ct = await _read(file, "image")
+    key = _key(f"profiles/{user.id}", "photo", ct)
+    await get_storage().put(key, data, ct)
+    before = {"photoKey": user.photoKey}
+    user.photoKey = key
+    await user.save()
+    await audit(user.id, "user.photo_updated", "users", user.id, before, {"photoKey": key}, client_ip(request))
+    return PhotoOut(key=key, url=sign_key(key) or "")

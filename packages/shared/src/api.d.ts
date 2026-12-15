@@ -236,6 +236,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Profile Photo
+         * @description The user's own profile photo (farmers send it during registration, also from WhatsApp). Replaces the old one.
+         */
+        post: operations["upload_profile_photo_api_v1_me_photo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cases": {
         parameters: {
             query?: never;
@@ -1807,6 +1827,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/whatsapp/link-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Link Code
+         * @description Send `LINK <code>` from the WhatsApp account on this same phone number to link it without an SMS.
+         */
+        post: operations["link_code_api_v1_whatsapp_link_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/whatsapp/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Unlink
+         * @description Disconnect WhatsApp from this account (the number must link again with a code to use it).
+         */
+        delete: operations["unlink_api_v1_whatsapp_link_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/whatsapp/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Channel Status */
+        get: operations["channel_status_api_v1_whatsapp_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1911,6 +1988,14 @@ export interface components {
              * @enum {string}
              */
             kind: "full_lot" | "close_up" | "damage" | "packaging" | "scale" | "other";
+        };
+        /** Body_upload_profile_photo_api_v1_me_photo_post */
+        Body_upload_profile_photo_api_v1_me_photo_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
         };
         /** Body_upload_voice_api_v1_uploads_voice_post */
         Body_upload_voice_api_v1_uploads_voice_post: {
@@ -2680,6 +2765,8 @@ export interface components {
             landAcres?: number | null;
             /** Crops */
             crops?: string[];
+            /** Experienceyears */
+            experienceYears?: number | null;
             fpoId?: components["schemas"]["PydanticObjectId"] | null;
             /** Upiid */
             upiId?: string | null;
@@ -2720,6 +2807,8 @@ export interface components {
             landAcres: number | null;
             /** Crops */
             crops: string[];
+            /** Experienceyears */
+            experienceYears?: number | null;
             /** Upiid */
             upiId: string | null;
             /** Bankverified */
@@ -2869,6 +2958,19 @@ export interface components {
             lat: number;
             /** Lng */
             lng: number;
+        };
+        /** LinkCodeOut */
+        LinkCodeOut: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+            /** Expiresinseconds */
+            expiresInSeconds: number;
+            /** Businessnumber */
+            businessNumber: string | null;
+            /** Linked */
+            linked: boolean;
         };
         /** LiveBuyer */
         LiveBuyer: {
@@ -3460,6 +3562,13 @@ export interface components {
              * @description who confirmed, when, on which number
              */
             note: string;
+        };
+        /** PhotoOut */
+        PhotoOut: {
+            /** Key */
+            key: string;
+            /** Url */
+            url: string;
         };
         /** PhotoUploadOut */
         PhotoUploadOut: {
@@ -4638,6 +4747,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    upload_profile_photo_api_v1_me_photo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_profile_photo_api_v1_me_photo_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -7572,6 +7714,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    link_code_api_v1_whatsapp_link_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkCodeOut"];
+                };
+            };
+        };
+    };
+    unlink_api_v1_whatsapp_link_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    channel_status_api_v1_whatsapp_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };
