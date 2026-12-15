@@ -30,3 +30,4 @@ done
 cd "$ROOT/e2e"
 node rescue-flow.mjs
 node fpo-web.mjs
+node transporter-web.mjs

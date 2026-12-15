@@ -44,9 +44,13 @@ Status key: ✅ built and tested · 🟡 partly built (gap noted) · ⬜ not bui
 ✅ dispute decisions · ✅ payment confirmation and ledger reconciliation · ✅ analytics and CSV reports · ✅ lot QR.
 ⬜ FPO self-registration (FPOs are created by an administrator) · ⬜ farmer performance reports.
 
-### 4. Transporter portal ⬜
-Today FPO staff enter transport quotes and bookings on the transporter's behalf (phone or rate card).
-Not built: transporter accounts, vehicles, request inbox, quoting, trip updates with photos, earnings, performance score.
+### 4. Transporter portal (web, phone-friendly) 🟡
+✅ Registration with an FPO and vehicle details · ✅ FPO admin verifies or suspends · ✅ loads needing a truck
+(villages, buyer city, kg, deadlines; no farmer names or phones) · ✅ quotations that feed the FPO's transport quotes
+and the planner · ✅ accept or reject a booked trip (rejecting alerts the FPO) · ✅ trip updates in order
+(at pickup → left → at buyer → handed over) with photos · ✅ earnings from the FPO ledger · ✅ performance score.
+FPO staff still weigh at pickup and the buyer still confirms receipt, so a transporter cannot change quantities or money.
+⬜ Editing vehicles after registration · ⬜ live GPS tracking.
 
 ### 5. Super admin portal ⬜
 The `super_admin` role exists and can see every FPO's data through the APIs. Not built: a dedicated web console
@@ -65,6 +69,6 @@ there is a legal and commercial basis for them.
 | Phase | Scope | Status |
 |---|---|---|
 | 1 | Farmer and buyer portals, core marketplace | 🟡 core done; negotiation and search filters left |
-| 2 | FPO admin and transporter portals | 🟡 FPO done; transporter portal next |
+| 2 | FPO admin and transporter portals | ✅ both built (small gaps listed above) |
 | 3 | Super admin and all 11 features | 🟡 8 of 11 features complete, 3 partial; super admin console not built |
 | 4 | AI, demand prediction, national expansion | ⬜ after a measured pilot |

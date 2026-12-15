@@ -12,7 +12,7 @@ from .base import GeoPoint, TimestampedDocument, utcnow
 
 E164 = Annotated[str, Field(pattern=r"^\+[1-9]\d{6,14}$")]
 Grade = Literal["A", "B", "C"]
-Role = Literal["farmer", "buyer", "fpo_admin", "fpo_staff", "super_admin"]
+Role = Literal["farmer", "buyer", "transporter", "fpo_admin", "fpo_staff", "super_admin"]
 BuyerType = Literal["retail", "hotel", "processor", "storage", "mandi", "exporter"]
 CaseReason = Literal["buyer_cancelled", "price_crash", "unsold", "truck_breakdown", "other"]
 CaseStatus = Literal["draft", "searching", "plan_ready", "accepted", "in_transit", "rescued",
@@ -357,6 +357,9 @@ class Shipment(TimestampedDocument):
     cancelReason: str | None = None
     deliveryProof: DeliveryProof | None = None
     tracking: list[TrackPoint] = Field(default_factory=list)
+    # Transporter portal: the transporter accepts the booked trip and posts trip updates with photos.
+    transporterAcceptedAt: datetime | None = None
+    tripEvents: list[dict[str, Any]] = Field(default_factory=list, max_length=20)
 
     class Settings(TimestampedDocument.Settings):
         name = "shipments"
@@ -521,6 +524,12 @@ class OutboxEvent(Document):
 
 
 # ── 10. transporters ──────────────────────────────────────────────────────
+class Vehicle(BaseModel):
+    vehicleNo: str = Field(pattern=r"^[A-Z]{2}\d{1,2}[A-Z]{0,3}\d{1,4}$")
+    vehicleType: str = Field(max_length=40)
+    capacityKg: int = Field(gt=0, le=40000)
+
+
 class Transporter(TimestampedDocument):
     name: str
     phone: E164
@@ -530,10 +539,19 @@ class Transporter(TimestampedDocument):
     baseLocation: GeoPoint
     available: bool = True
     fpoId: PydanticObjectId | None = None
+    # Self-registered transporters (transporter portal) have a user account and need the FPO's verification
+    # before they can quote or take trips. Records the FPO entered itself stay "verified".
+    userId: PydanticObjectId | None = None
+    status: Literal["pending", "verified", "suspended"] = "verified"
+    statusBy: PydanticObjectId | None = None
+    statusAt: datetime | None = None
+    vehicles: list[Vehicle] = Field(default_factory=list, max_length=20)
 
     class Settings(TimestampedDocument.Settings):
         name = "transporters"
-        indexes = [IndexModel([("baseLocation", GEOSPHERE)], name="baseLocation_2dsphere")]
+        indexes = [IndexModel([("baseLocation", GEOSPHERE)], name="baseLocation_2dsphere"),
+                   IndexModel([("userId", ASCENDING)], unique=True, name="user_unique",
+                              partialFilterExpression={"userId": {"$type": "objectId"}})]
 
 
 # ── 11. mandi_prices (time-series) ────────────────────────────────────────

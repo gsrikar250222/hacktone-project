@@ -138,6 +138,7 @@ def planned_transport_paise(s: Shipment) -> int:
 async def book(s: Shipment, actor, *, vehicle_no: str, driver_phone: str, quote_id: PydanticObjectId | None,
                trip_cost_paise: int | None) -> Shipment:
     case = await RescueCase.get(s.caseId)
+    q = None
     if quote_id:
         q = await TransportQuote.find_one({"_id": quote_id, "fpoId": case.fpoId, "status": "open",
                                            "validUntil": {"$gt": utcnow()}})
@@ -156,6 +157,8 @@ async def book(s: Shipment, actor, *, vehicle_no: str, driver_phone: str, quote_
         upd = {"vehicleNo": vehicle_no, "driverPhone": driver_phone, "bookedAt": utcnow(), "bookedBy": actor}
         if quote_id:
             upd["quoteId"] = quote_id
+            if q.transporterId:  # a quote from the transporter portal: the trip goes to that transporter
+                upd["transporterId"], upd["transporterAcceptedAt"] = q.transporterId, None
         if trip_cost_paise is not None:
             upd["transportCostPaise"] = trip_cost_paise
         if not await _set(cur.id, "assigned", upd, session):

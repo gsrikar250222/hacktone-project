@@ -338,6 +338,7 @@ function Quotes() {
     <Shell title="Transport quotes">
       <p className="mb-4 max-w-3xl text-sm text-stone-600">Record real per-trip prices from transporters. The planner uses a valid quote instead of its per-kg estimate, and one truck can serve several buyers in route order.</p>
       {(quotes.error || buyers.error) && <ErrorBox error={quotes.error || buyers.error} retry={quotes.reload} />}
+      <Transporters />
       <Card title="Add a quote" className="mb-4">
         <form onSubmit={submit} className="grid gap-3">
           <div className="flex flex-wrap gap-2">
@@ -424,5 +425,34 @@ function Farmers({ isAdmin }) {
         </div>
       )}
     </Shell>
+  )
+}
+
+
+// Transporters who registered in the transporter portal: the FPO admin verifies or suspends them.
+function Transporters() {
+  const { data, reload } = useLoad('/api/v1/fpo/transporters/registered')
+  const { busy, error, run } = useAction(reload)
+  const rows = (data || []).filter((t) => t.phone)
+  if (!rows.length) return null
+  return (
+    <Card title="Registered transporters" className="mb-4">
+      <table className="w-full text-left text-sm">
+        <thead className="text-stone-500"><tr><th className="py-2">Name</th><th>Phone</th><th>Vehicles</th><th>Performance</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
+        <tbody>{rows.map((t) => (
+          <tr key={t.id} className="border-t border-stone-100">
+            <td className="py-2 font-semibold">{t.name}</td><td>{t.phone}</td>
+            <td>{t.vehicles.map((v) => `${v.vehicleNo} · ${v.vehicleType} · ${v.capacityKg} kg`).join(', ')}</td>
+            <td>{t.score?.score == null ? 'New' : `${t.score.score}/100`}</td>
+            <td className={t.status === 'verified' ? 'text-leaf-700' : t.status === 'suspended' ? 'text-tomato-700' : ''}>{t.status}</td>
+            <td className="space-x-2 whitespace-nowrap py-2 text-right">
+              {t.status !== 'verified' && <Btn tone="green" busy={busy === t.id} onClick={() => run(t.id, `/api/v1/fpo/transporters/${t.id}/verify`, { action: 'verify' })}>Verify</Btn>}
+              {t.status !== 'suspended' && <Btn tone="light" busy={busy === t.id} onClick={() => run(t.id, `/api/v1/fpo/transporters/${t.id}/verify`, { action: 'suspend' })}>Suspend</Btn>}
+            </td>
+          </tr>))}</tbody>
+      </table>
+      {error && <p role="alert" className="mt-2 text-sm text-tomato-700">{error.text}</p>}
+      <p className="mt-2 text-xs text-stone-500">Only FPO admins can verify. Verify after checking the RC book, licence and a phone call. Suspending withdraws the transporter's open quotes.</p>
+    </Card>
   )
 }

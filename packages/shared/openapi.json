@@ -3485,7 +3485,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/QuoteIn"
+        "$ref": "#/components/schemas/app__routers__workflow__QuoteIn"
        }
       }
      },
@@ -3947,6 +3947,625 @@
      }
     }
    }
+  },
+  "/api/v1/me/onboarding/transporter": {
+   "post": {
+    "tags": [
+     "transporter",
+     "transporter"
+    ],
+    "summary": "Onboard Transporter",
+    "operationId": "onboard_transporter_api_v1_me_onboarding_transporter_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TransporterOnboarding"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TransporterOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/transporter/profile": {
+   "get": {
+    "tags": [
+     "transporter"
+    ],
+    "summary": "Profile",
+    "operationId": "profile_api_v1_transporter_profile_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TransporterOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/transporter/availability": {
+   "post": {
+    "tags": [
+     "transporter"
+    ],
+    "summary": "Availability",
+    "operationId": "availability_api_v1_transporter_availability_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AvailabilityIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TransporterOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/transporter/requests": {
+   "get": {
+    "tags": [
+     "transporter"
+    ],
+    "summary": "Requests",
+    "operationId": "requests_api_v1_transporter_requests_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/TransportRequest"
+         },
+         "type": "array",
+         "title": "Response Requests Api V1 Transporter Requests Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/transporter/quotes": {
+   "get": {
+    "tags": [
+     "transporter"
+    ],
+    "summary": "My Quotes",
+    "operationId": "my_quotes_api_v1_transporter_quotes_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "transporter"
+    ],
+    "summary": "Quote",
+    "operationId": "quote_api_v1_transporter_quotes_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/app__routers__transporter__QuoteIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/transporter/quotes/{quote_id}/withdraw": {
+   "post": {
+    "tags": [
+     "transporter"
+    ],
+    "summary": "Withdraw Quote",
+    "operationId": "withdraw_quote_api_v1_transporter_quotes__quote_id__withdraw_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "quote_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/transporter/trips": {
+   "get": {
+    "tags": [
+     "transporter"
+    ],
+    "summary": "Trips",
+    "operationId": "trips_api_v1_transporter_trips_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Trip"
+         },
+         "type": "array",
+         "title": "Response Trips Api V1 Transporter Trips Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/transporter/trips/{shipment_id}/accept": {
+   "post": {
+    "tags": [
+     "transporter"
+    ],
+    "summary": "Accept Trip",
+    "operationId": "accept_trip_api_v1_transporter_trips__shipment_id__accept_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "shipment_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Trip"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/transporter/trips/{shipment_id}/reject": {
+   "post": {
+    "tags": [
+     "transporter"
+    ],
+    "summary": "Reject Trip",
+    "description": "Before pickup only: the booking is undone and the FPO is alerted to book another truck.",
+    "operationId": "reject_trip_api_v1_transporter_trips__shipment_id__reject_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "shipment_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RejectIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/transporter/trips/{shipment_id}/events": {
+   "post": {
+    "tags": [
+     "transporter"
+    ],
+    "summary": "Trip Event",
+    "operationId": "trip_event_api_v1_transporter_trips__shipment_id__events_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "shipment_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TripEventIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Trip"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/transporter/photos": {
+   "post": {
+    "tags": [
+     "transporter"
+    ],
+    "summary": "Trip Photo",
+    "operationId": "trip_photo_api_v1_transporter_photos_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_trip_photo_api_v1_transporter_photos_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/transporter/earnings": {
+   "get": {
+    "tags": [
+     "transporter"
+    ],
+    "summary": "Earnings",
+    "description": "Trip costs owed to me per the FPO ledger, and what the FPO has recorded as paid. DARE moves no money.",
+    "operationId": "earnings_api_v1_transporter_earnings_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/transporter/score": {
+   "get": {
+    "tags": [
+     "transporter"
+    ],
+    "summary": "Score",
+    "operationId": "score_api_v1_transporter_score_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/fpo/transporters/registered": {
+   "get": {
+    "tags": [
+     "transporter",
+     "fpo"
+    ],
+    "summary": "Registered",
+    "operationId": "registered_api_v1_fpo_transporters_registered_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/fpo/transporters/{transporter_id}/verify": {
+   "post": {
+    "tags": [
+     "transporter",
+     "fpo"
+    ],
+    "summary": "Verify",
+    "operationId": "verify_api_v1_fpo_transporters__transporter_id__verify_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "transporter_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VerifyIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -4082,6 +4701,19 @@
     ],
     "title": "AiGrade"
    },
+   "AvailabilityIn": {
+    "properties": {
+     "available": {
+      "type": "boolean",
+      "title": "Available"
+     }
+    },
+    "type": "object",
+    "required": [
+     "available"
+    ],
+    "title": "AvailabilityIn"
+   },
    "Body_case_photos_api_v1_cases__case_id__photos_post": {
     "properties": {
      "files": {
@@ -4119,6 +4751,21 @@
      "file"
     ],
     "title": "Body_case_voice_api_v1_cases__case_id__voice_post"
+   },
+   "Body_trip_photo_api_v1_transporter_photos_post": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "format": "binary",
+      "contentMediaType": "application/octet-stream",
+      "title": "File"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file"
+    ],
+    "title": "Body_trip_photo_api_v1_transporter_photos_post"
    },
    "Body_upload_photo_api_v1_uploads_photo_post": {
     "properties": {
@@ -8456,105 +9103,6 @@
     "pattern": "^[0-9a-f]{24}$",
     "example": "5eb7cf5a86d9755df3a6c593"
    },
-   "QuoteIn": {
-    "properties": {
-     "transporterName": {
-      "type": "string",
-      "maxLength": 120,
-      "minLength": 2,
-      "title": "Transportername"
-     },
-     "transporterId": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/PydanticObjectId"
-       },
-       {
-        "type": "null"
-       }
-      ]
-     },
-     "vehicleType": {
-      "type": "string",
-      "maxLength": 40,
-      "minLength": 2,
-      "title": "Vehicletype"
-     },
-     "capacityKg": {
-      "type": "integer",
-      "maximum": 40000.0,
-      "exclusiveMinimum": 0.0,
-      "title": "Capacitykg"
-     },
-     "tripCostPaise": {
-      "type": "integer",
-      "maximum": 10000000.0,
-      "exclusiveMinimum": 0.0,
-      "title": "Tripcostpaise"
-     },
-     "stops": {
-      "items": {
-       "$ref": "#/components/schemas/PydanticObjectId"
-      },
-      "type": "array",
-      "maxItems": 6,
-      "minItems": 1,
-      "title": "Stops"
-     },
-     "hoursToStop": {
-      "items": {
-       "type": "number"
-      },
-      "type": "array",
-      "maxItems": 6,
-      "minItems": 1,
-      "title": "Hourstostop"
-     },
-     "kmToStop": {
-      "items": {
-       "type": "number"
-      },
-      "type": "array",
-      "maxItems": 6,
-      "title": "Kmtostop"
-     },
-     "maxTrips": {
-      "type": "integer",
-      "maximum": 10.0,
-      "minimum": 1.0,
-      "title": "Maxtrips",
-      "default": 1
-     },
-     "validHours": {
-      "type": "number",
-      "maximum": 168.0,
-      "exclusiveMinimum": 0.0,
-      "title": "Validhours"
-     },
-     "source": {
-      "type": "string",
-      "enum": [
-       "phone",
-       "written",
-       "rate_card",
-       "app"
-      ],
-      "title": "Source"
-     }
-    },
-    "type": "object",
-    "required": [
-     "transporterName",
-     "vehicleType",
-     "capacityKg",
-     "tripCostPaise",
-     "stops",
-     "hoursToStop",
-     "validHours",
-     "source"
-    ],
-    "title": "QuoteIn"
-   },
    "Receipt": {
     "properties": {
      "receiptNo": {
@@ -8756,6 +9304,21 @@
     },
     "type": "object",
     "title": "RefreshIn"
+   },
+   "RejectIn": {
+    "properties": {
+     "reason": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 3,
+      "title": "Reason"
+     }
+    },
+    "type": "object",
+    "required": [
+     "reason"
+    ],
+    "title": "RejectIn"
    },
    "RejectedBuyer": {
     "properties": {
@@ -9472,6 +10035,215 @@
     ],
     "title": "TransportPaidIn"
    },
+   "TransportRequest": {
+    "properties": {
+     "shipmentId": {
+      "type": "string",
+      "title": "Shipmentid"
+     },
+     "caseNo": {
+      "type": "string",
+      "title": "Caseno"
+     },
+     "crop": {
+      "type": "string",
+      "title": "Crop"
+     },
+     "kg": {
+      "type": "number",
+      "title": "Kg"
+     },
+     "pickupVillage": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pickupvillage"
+     },
+     "dropCity": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dropcity"
+     },
+     "readyBy": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Readyby"
+     },
+     "spoilsBy": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Spoilsby"
+     },
+     "plannedTripPaise": {
+      "type": "integer",
+      "title": "Plannedtrippaise"
+     },
+     "myOpenQuote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Myopenquote"
+     }
+    },
+    "type": "object",
+    "required": [
+     "shipmentId",
+     "caseNo",
+     "crop",
+     "kg",
+     "pickupVillage",
+     "dropCity",
+     "readyBy",
+     "spoilsBy",
+     "plannedTripPaise"
+    ],
+    "title": "TransportRequest"
+   },
+   "TransporterOnboarding": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 2,
+      "title": "Name"
+     },
+     "fpoId": {
+      "$ref": "#/components/schemas/PydanticObjectId"
+     },
+     "baseLocation": {
+      "$ref": "#/components/schemas/LatLng"
+     },
+     "ratePerKm": {
+      "type": "number",
+      "maximum": 1000.0,
+      "minimum": 0.0,
+      "title": "Rateperkm",
+      "default": 0
+     },
+     "vehicles": {
+      "items": {
+       "$ref": "#/components/schemas/Vehicle"
+      },
+      "type": "array",
+      "maxItems": 20,
+      "minItems": 1,
+      "title": "Vehicles"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "fpoId",
+     "baseLocation",
+     "vehicles"
+    ],
+    "title": "TransporterOnboarding"
+   },
+   "TransporterOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "phone": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone"
+     },
+     "fpoId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fpoid"
+     },
+     "fpoName": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fponame"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "available": {
+      "type": "boolean",
+      "title": "Available"
+     },
+     "ratePerKm": {
+      "type": "number",
+      "title": "Rateperkm"
+     },
+     "vehicles": {
+      "items": {
+       "$ref": "#/components/schemas/Vehicle"
+      },
+      "type": "array",
+      "title": "Vehicles"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "fpoId",
+     "status",
+     "available",
+     "ratePerKm",
+     "vehicles"
+    ],
+    "title": "TransporterOut"
+   },
    "TriageIn": {
     "properties": {
      "weighedKg": {
@@ -9525,6 +10297,170 @@
     },
     "type": "object",
     "title": "TriageIn"
+   },
+   "Trip": {
+    "properties": {
+     "shipmentId": {
+      "type": "string",
+      "title": "Shipmentid"
+     },
+     "caseNo": {
+      "type": "string",
+      "title": "Caseno"
+     },
+     "crop": {
+      "type": "string",
+      "title": "Crop"
+     },
+     "kg": {
+      "type": "number",
+      "title": "Kg"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "pickupVillage": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pickupvillage"
+     },
+     "buyerName": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Buyername"
+     },
+     "dropCity": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dropcity"
+     },
+     "vehicleNo": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vehicleno"
+     },
+     "tripCostPaise": {
+      "type": "integer",
+      "title": "Tripcostpaise"
+     },
+     "accepted": {
+      "type": "boolean",
+      "title": "Accepted"
+     },
+     "events": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Events"
+     },
+     "nextStep": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nextstep"
+     },
+     "bookedAt": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Bookedat"
+     }
+    },
+    "type": "object",
+    "required": [
+     "shipmentId",
+     "caseNo",
+     "crop",
+     "kg",
+     "status",
+     "pickupVillage",
+     "buyerName",
+     "dropCity",
+     "vehicleNo",
+     "tripCostPaise",
+     "accepted",
+     "events",
+     "nextStep",
+     "bookedAt"
+    ],
+    "title": "Trip"
+   },
+   "TripEventIn": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "at_pickup",
+       "departed",
+       "at_drop",
+       "handed_over"
+      ],
+      "title": "Kind"
+     },
+     "photos": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 6,
+      "title": "Photos"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind"
+    ],
+    "title": "TripEventIn"
    },
    "UserOut": {
     "properties": {
@@ -9630,6 +10566,50 @@
     ],
     "title": "ValidationError"
    },
+   "Vehicle": {
+    "properties": {
+     "vehicleNo": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}\\d{1,2}[A-Z]{0,3}\\d{1,4}$",
+      "title": "Vehicleno"
+     },
+     "vehicleType": {
+      "type": "string",
+      "maxLength": 40,
+      "title": "Vehicletype"
+     },
+     "capacityKg": {
+      "type": "integer",
+      "maximum": 40000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Capacitykg"
+     }
+    },
+    "type": "object",
+    "required": [
+     "vehicleNo",
+     "vehicleType",
+     "capacityKg"
+    ],
+    "title": "Vehicle"
+   },
+   "VerifyIn": {
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "verify",
+       "suspend"
+      ],
+      "title": "Action"
+     }
+    },
+    "type": "object",
+    "required": [
+     "action"
+    ],
+    "title": "VerifyIn"
+   },
    "VoiceUploadOut": {
     "properties": {
      "token": {
@@ -9664,6 +10644,143 @@
      "provider"
     ],
     "title": "VoiceUploadOut"
+   },
+   "app__routers__transporter__QuoteIn": {
+    "properties": {
+     "shipmentId": {
+      "$ref": "#/components/schemas/PydanticObjectId"
+     },
+     "vehicleNo": {
+      "type": "string",
+      "title": "Vehicleno"
+     },
+     "tripCostPaise": {
+      "type": "integer",
+      "maximum": 10000000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Tripcostpaise"
+     },
+     "hoursToDrop": {
+      "type": "number",
+      "maximum": 72.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Hourstodrop"
+     },
+     "validHours": {
+      "type": "number",
+      "maximum": 72.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Validhours",
+      "default": 12
+     }
+    },
+    "type": "object",
+    "required": [
+     "shipmentId",
+     "vehicleNo",
+     "tripCostPaise",
+     "hoursToDrop"
+    ],
+    "title": "QuoteIn"
+   },
+   "app__routers__workflow__QuoteIn": {
+    "properties": {
+     "transporterName": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 2,
+      "title": "Transportername"
+     },
+     "transporterId": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PydanticObjectId"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "vehicleType": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 2,
+      "title": "Vehicletype"
+     },
+     "capacityKg": {
+      "type": "integer",
+      "maximum": 40000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Capacitykg"
+     },
+     "tripCostPaise": {
+      "type": "integer",
+      "maximum": 10000000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Tripcostpaise"
+     },
+     "stops": {
+      "items": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      },
+      "type": "array",
+      "maxItems": 6,
+      "minItems": 1,
+      "title": "Stops"
+     },
+     "hoursToStop": {
+      "items": {
+       "type": "number"
+      },
+      "type": "array",
+      "maxItems": 6,
+      "minItems": 1,
+      "title": "Hourstostop"
+     },
+     "kmToStop": {
+      "items": {
+       "type": "number"
+      },
+      "type": "array",
+      "maxItems": 6,
+      "title": "Kmtostop"
+     },
+     "maxTrips": {
+      "type": "integer",
+      "maximum": 10.0,
+      "minimum": 1.0,
+      "title": "Maxtrips",
+      "default": 1
+     },
+     "validHours": {
+      "type": "number",
+      "maximum": 168.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Validhours"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "phone",
+       "written",
+       "rate_card",
+       "app"
+      ],
+      "title": "Source"
+     }
+    },
+    "type": "object",
+    "required": [
+     "transporterName",
+     "vehicleType",
+     "capacityKg",
+     "tripCostPaise",
+     "stops",
+     "hoursToStop",
+     "validHours",
+     "source"
+    ],
+    "title": "QuoteIn"
    }
   },
   "securitySchemes": {

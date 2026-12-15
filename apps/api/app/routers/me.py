@@ -64,7 +64,7 @@ class BuyerOnboarding(BaseModel):
 async def _me(user: User) -> MeOut:
     farmer = await Farmer.find_one(Farmer.userId == user.id)
     buyer = await Buyer.find_one(Buyer.userId == user.id)
-    done = user.role in ("fpo_admin", "fpo_staff", "super_admin") or bool(farmer or buyer)
+    done = user.role in ("fpo_admin", "fpo_staff", "super_admin", "transporter") or bool(farmer or buyer)
     return MeOut(user=UserOut.of(user), farmer=FarmerOut.of(farmer, name=user.name, phone=user.phone) if farmer else None,
                  buyer=BuyerOut.of(buyer) if buyer else None, onboardingComplete=done)
 
