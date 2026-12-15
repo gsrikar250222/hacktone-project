@@ -65,5 +65,5 @@ the same comparison against a point-in-time restore before the pilot starts.
 - The FPO web dashboard has no screens yet for triage, buyer phone confirmation, truck booking, pickup
   weighing, dispute decisions or transport quotes. The API supports them; staff need these screens (or a
   trained operator using the API docs) before an assisted pilot.
-- The public static website still shows the old greedy demo figures (₹7,656 for the demo lot; CP-SAT finds ₹7,836).
+- The public static website runs a simplified in-browser greedy engine, so its worked example shows ₹7,656 for the demo lot (CP-SAT on the live API finds ₹7,836). The figures are now labelled "example (demo data)".
 - Nothing here is deployed. No real buyers, farmers or transporters have used it.

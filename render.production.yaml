@@ -44,11 +44,12 @@ services:
     plan: starter
     region: singapore
     healthCheckPath: /healthz
+    preDeployCommand: python -m scripts.setup_db   # idempotent: validators + indexes
     autoDeploy: true
     envVars:
       - fromGroup: harvest-api
       - key: CORS_ORIGINS
-        value: '["https://harvest-rescue-ai.onrender.com"]'
+        value: '["https://harvest-rescue-web.onrender.com", "https://harvest-rescue-ai.onrender.com"]'
       - key: PUBLIC_API_URL
         sync: false
       - key: SMS_PROVIDER         # msg91 | twilio

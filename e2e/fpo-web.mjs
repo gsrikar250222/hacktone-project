@@ -27,6 +27,12 @@ try {
   await p.getByLabel('Handling (₹/kg)').fill('0.5')
   await p.getByRole('button', { name: 'Save' }).click()
   await p.getByText(/Saved/).waitFor()
+  for (const [link, h1] of [['Today', /Today/], ['Disputes', /Disputes/], ['Payments', /Payments/], ['Transport', /Transport quotes/], ['Farmers', /Farmers/]]) {
+    await p.getByRole('link', { name: link, exact: true }).click()
+    await p.getByRole('heading', { level: 1, name: h1 }).waitFor()
+  }
+  await p.getByRole('link', { name: 'Today', exact: true }).click()
+  await p.getByText(/Triage \(/).waitFor()
   for (const [path, h1] of [['how-it-works', /failed sale/], ['impact', /Live numbers/], ['privacy', /Privacy/], ['nope', /rolled away/]]) {
     await p.goto(`${WEB}/#/${path}`)
     await p.getByRole('heading', { level: 1, name: h1 }).waitFor()

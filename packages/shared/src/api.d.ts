@@ -1164,6 +1164,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fpo/shipments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Shipments */
+        get: operations["shipments_api_v1_fpo_shipments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fpo/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Payments */
+        get: operations["payments_api_v1_fpo_payments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1565,6 +1599,12 @@ export interface components {
             /** Village */
             village?: string | null;
             activePlan?: components["schemas"]["PlanOut"] | null;
+            /** Triagedat */
+            triagedAt?: string | null;
+            /** Qtyweighedkg */
+            qtyWeighedKg?: number | null;
+            /** Needsfpoattention */
+            needsFpoAttention?: string | null;
         };
         /** CasePage */
         CasePage: {
@@ -2244,6 +2284,100 @@ export interface components {
             status?: ("open" | "paused" | "closed") | null;
             /** Validhours */
             validHours?: number | null;
+        };
+        /** OpsPayment */
+        OpsPayment: {
+            /** Id */
+            id: string;
+            /** Shipmentid */
+            shipmentId: string;
+            /** Caseid */
+            caseId: string;
+            /** Caseno */
+            caseNo: string | null;
+            /** Buyername */
+            buyerName: string | null;
+            /** Farmername */
+            farmerName: string | null;
+            /** Amountpaise */
+            amountPaise: number;
+            /** Receivedpaise */
+            receivedPaise: number;
+            /** Status */
+            status: string;
+            /** Method */
+            method: string | null;
+            /** Reference */
+            reference: string | null;
+            /** Dueat */
+            dueAt: string | null;
+            /** Overdue */
+            overdue: boolean;
+            /** Isdemo */
+            isDemo: boolean;
+        };
+        /** OpsShipment */
+        OpsShipment: {
+            /** Id */
+            id: string;
+            /** Caseid */
+            caseId: string;
+            /** Caseno */
+            caseNo: string;
+            /** Crop */
+            crop: string;
+            /** Farmername */
+            farmerName: string | null;
+            /** Village */
+            village: string | null;
+            /** Buyerid */
+            buyerId: string;
+            /** Buyername */
+            buyerName: string | null;
+            /** Buyerphone */
+            buyerPhone: string | null;
+            /** Status */
+            status: string;
+            /** Stage */
+            stage: string;
+            /** Kg */
+            kg: number;
+            /** Plannedkg */
+            plannedKg: {
+                [key: string]: number;
+            };
+            /** Pickupweighed */
+            pickupWeighed: {
+                [key: string]: number;
+            } | null;
+            /** Receivedkg */
+            receivedKg: {
+                [key: string]: number;
+            } | null;
+            /** Plannedtransportpaise */
+            plannedTransportPaise: number;
+            /** Confirmby */
+            confirmBy: string | null;
+            /** Buyerconfirmed */
+            buyerConfirmed: boolean;
+            /** Buyerconfirmedvia */
+            buyerConfirmedVia: string | null;
+            /** Vehicleno */
+            vehicleNo: string | null;
+            /** Driverphone */
+            driverPhone: string | null;
+            /** Quoteid */
+            quoteId: string | null;
+            /** Handoverstatus */
+            handoverStatus: string | null;
+            /** Disputewindowendsat */
+            disputeWindowEndsAt: string | null;
+            /** Spoilagedeadline */
+            spoilageDeadline: string | null;
+            /** Paymentstatus */
+            paymentStatus: string | null;
+            /** Isdemo */
+            isDemo: boolean;
         };
         /** OtpRequest */
         OtpRequest: {
@@ -4982,6 +5116,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    shipments_api_v1_fpo_shipments_get: {
+        parameters: {
+            query?: {
+                state?: "open" | "all";
+                caseId?: components["schemas"]["PydanticObjectId"] | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsShipment"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payments_api_v1_fpo_payments_get: {
+        parameters: {
+            query?: {
+                status?: "open" | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsPayment"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

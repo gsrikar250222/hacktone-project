@@ -7,7 +7,7 @@ import { isFpoRole, useAuth } from '../lib/auth'
 
 /* FPO staff screens on the live API: case detail, buyer network, analytics, settings. */
 
-function useLoad(path) {
+export function useLoad(path) {
   const [state, setState] = useState({ data: null, error: null, loading: true })
   const load = useCallback(() => {
     setState((s) => ({ ...s, loading: true }))
@@ -18,7 +18,7 @@ function useLoad(path) {
   return { ...state, reload: load }
 }
 
-function Guard({ children, adminOnly = false }) {
+export function Guard({ children, adminOnly = false }) {
   const { user, ready } = useAuth()
   if (!apiEnabled) return <Shell title="Live FPO tools"><p className="text-stone-600">This site is the public demo and is not connected to the live platform. <Link className="underline" to="/dashboard">See the demo dashboard</Link>.</p></Shell>
   if (!ready) return <Shell title=""><Skeleton /></Shell>
@@ -28,12 +28,17 @@ function Guard({ children, adminOnly = false }) {
   return children(true)
 }
 
-function Shell({ title, children, actions }) {
+export function Shell({ title, children, actions }) {
   const tab = ({ isActive }) => `rounded-full px-3 py-1.5 text-sm font-semibold ${isActive ? 'bg-soil-900 text-white' : 'bg-white text-stone-600 hover:text-soil-900'}`
   return (
     <section className="mx-auto max-w-7xl px-6 pb-24 pt-28">
       <nav aria-label="FPO" className="flex flex-wrap gap-2">
         <NavLink to="/dashboard" end className={tab}>Overview</NavLink>
+        <NavLink to="/fpo/ops" className={tab}>Today</NavLink>
+        <NavLink to="/fpo/disputes" className={tab}>Disputes</NavLink>
+        <NavLink to="/fpo/money" className={tab}>Payments</NavLink>
+        <NavLink to="/fpo/quotes" className={tab}>Transport</NavLink>
+        <NavLink to="/fpo/farmers" className={tab}>Farmers</NavLink>
         <NavLink to="/fpo/buyers" className={tab}>Buyers</NavLink>
         <NavLink to="/fpo/analytics" className={tab}>Analytics</NavLink>
         <NavLink to="/fpo/settings" className={tab}>Settings</NavLink>
@@ -47,9 +52,9 @@ function Shell({ title, children, actions }) {
   )
 }
 
-const Skeleton = () => <div className="grid gap-4" role="status" aria-label="Loading">{[0, 1, 2].map((i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-stone-200" />)}</div>
+export const Skeleton = () => <div className="grid gap-4" role="status" aria-label="Loading">{[0, 1, 2].map((i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-stone-200" />)}</div>
 
-function ErrorBox({ error, retry }) {
+export function ErrorBox({ error, retry }) {
   return (
     <div role="alert" className="flex items-center gap-3 rounded-2xl border border-tomato-200 bg-tomato-50 p-4 text-tomato-800">
       <WifiOff size={18} /> <span className="flex-1">{error}</span>
@@ -58,7 +63,7 @@ function ErrorBox({ error, retry }) {
   )
 }
 
-const Card = ({ title, children, className = '' }) => (
+export const Card = ({ title, children, className = '' }) => (
   <div className={`rounded-2xl border border-stone-200 bg-white p-5 shadow-sm ${className}`}>
     {title && <h2 className="mb-3 text-lg font-bold text-soil-900">{title}</h2>}
     {children}

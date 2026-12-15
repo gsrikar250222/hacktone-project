@@ -3587,6 +3587,146 @@
      }
     ]
    }
+  },
+  "/api/v1/fpo/shipments": {
+   "get": {
+    "tags": [
+     "fpo"
+    ],
+    "summary": "Shipments",
+    "operationId": "shipments_api_v1_fpo_shipments_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "state",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "open",
+        "all"
+       ],
+       "type": "string",
+       "default": "open",
+       "title": "State"
+      }
+     },
+     {
+      "name": "caseId",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/PydanticObjectId"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Caseid"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 500,
+       "minimum": 1,
+       "default": 200,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/OpsShipment"
+         },
+         "title": "Response Shipments Api V1 Fpo Shipments Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/fpo/payments": {
+   "get": {
+    "tags": [
+     "fpo"
+    ],
+    "summary": "Payments",
+    "operationId": "payments_api_v1_fpo_payments_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "open",
+        "all"
+       ],
+       "type": "string",
+       "default": "open",
+       "title": "Status"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/OpsPayment"
+         },
+         "title": "Response Payments Api V1 Fpo Payments Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -4769,6 +4909,40 @@
         "type": "null"
        }
       ]
+     },
+     "triagedAt": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Triagedat"
+     },
+     "qtyWeighedKg": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Qtyweighedkg"
+     },
+     "needsFpoAttention": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Needsfpoattention"
      }
     },
     "type": "object",
@@ -6654,6 +6828,387 @@
     },
     "type": "object",
     "title": "OfferPatch"
+   },
+   "OpsPayment": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "shipmentId": {
+      "type": "string",
+      "title": "Shipmentid"
+     },
+     "caseId": {
+      "type": "string",
+      "title": "Caseid"
+     },
+     "caseNo": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Caseno"
+     },
+     "buyerName": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Buyername"
+     },
+     "farmerName": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Farmername"
+     },
+     "amountPaise": {
+      "type": "integer",
+      "title": "Amountpaise"
+     },
+     "receivedPaise": {
+      "type": "integer",
+      "title": "Receivedpaise"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "method": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Method"
+     },
+     "reference": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reference"
+     },
+     "dueAt": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dueat"
+     },
+     "overdue": {
+      "type": "boolean",
+      "title": "Overdue"
+     },
+     "isDemo": {
+      "type": "boolean",
+      "title": "Isdemo"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "shipmentId",
+     "caseId",
+     "caseNo",
+     "buyerName",
+     "farmerName",
+     "amountPaise",
+     "receivedPaise",
+     "status",
+     "method",
+     "reference",
+     "dueAt",
+     "overdue",
+     "isDemo"
+    ],
+    "title": "OpsPayment"
+   },
+   "OpsShipment": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "caseId": {
+      "type": "string",
+      "title": "Caseid"
+     },
+     "caseNo": {
+      "type": "string",
+      "title": "Caseno"
+     },
+     "crop": {
+      "type": "string",
+      "title": "Crop"
+     },
+     "farmerName": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Farmername"
+     },
+     "village": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Village"
+     },
+     "buyerId": {
+      "type": "string",
+      "title": "Buyerid"
+     },
+     "buyerName": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Buyername"
+     },
+     "buyerPhone": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Buyerphone"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "stage": {
+      "type": "string",
+      "title": "Stage"
+     },
+     "kg": {
+      "type": "number",
+      "title": "Kg"
+     },
+     "plannedKg": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Plannedkg"
+     },
+     "pickupWeighed": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "integer"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pickupweighed"
+     },
+     "receivedKg": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "integer"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Receivedkg"
+     },
+     "plannedTransportPaise": {
+      "type": "integer",
+      "title": "Plannedtransportpaise"
+     },
+     "confirmBy": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confirmby"
+     },
+     "buyerConfirmed": {
+      "type": "boolean",
+      "title": "Buyerconfirmed"
+     },
+     "buyerConfirmedVia": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Buyerconfirmedvia"
+     },
+     "vehicleNo": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Vehicleno"
+     },
+     "driverPhone": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Driverphone"
+     },
+     "quoteId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quoteid"
+     },
+     "handoverStatus": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Handoverstatus"
+     },
+     "disputeWindowEndsAt": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Disputewindowendsat"
+     },
+     "spoilageDeadline": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Spoilagedeadline"
+     },
+     "paymentStatus": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Paymentstatus"
+     },
+     "isDemo": {
+      "type": "boolean",
+      "title": "Isdemo"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "caseId",
+     "caseNo",
+     "crop",
+     "farmerName",
+     "village",
+     "buyerId",
+     "buyerName",
+     "buyerPhone",
+     "status",
+     "stage",
+     "kg",
+     "plannedKg",
+     "pickupWeighed",
+     "receivedKg",
+     "plannedTransportPaise",
+     "confirmBy",
+     "buyerConfirmed",
+     "buyerConfirmedVia",
+     "vehicleNo",
+     "driverPhone",
+     "quoteId",
+     "handoverStatus",
+     "disputeWindowEndsAt",
+     "spoilageDeadline",
+     "paymentStatus",
+     "isDemo"
+    ],
+    "title": "OpsShipment"
    },
    "OtpRequest": {
     "properties": {
