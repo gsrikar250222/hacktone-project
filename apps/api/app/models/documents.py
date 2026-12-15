@@ -188,6 +188,25 @@ class Fpo(TimestampedDocument):
 
 
 # ── 6. rescue_cases ───────────────────────────────────────────────────────
+PhotoKind = Literal["full_lot", "close_up", "damage", "packaging", "scale", "other"]
+Packaging = Literal["crates", "bags", "loose", "other"]
+VerificationStatus = Literal["pending", "approved", "correction_requested", "rejected"]
+
+
+class CasePhoto(BaseModel):
+    key: str
+    kind: PhotoKind = "other"
+
+
+class Verification(BaseModel):
+    """FPO decision on a listing. AI grades are suggestions; only this records an FPO check."""
+    status: VerificationStatus = "pending"
+    reason: str | None = Field(default=None, max_length=300)
+    fields: list[str] = Field(default_factory=list, max_length=20)  # what the farmer must correct
+    by: PydanticObjectId | None = None
+    at: datetime | None = None
+
+
 class AiGrade(BaseModel):
     A: float = Field(ge=0, le=100)
     B: float = Field(ge=0, le=100)
@@ -228,6 +247,18 @@ class RescueCase(TimestampedDocument):
     expiredAt: datetime | None = None
     autoReplanRounds: int = Field(default=0, ge=0)
     needsFpoAttention: str | None = Field(default=None, max_length=200)
+    # Listing details (all optional; never invented by voice extraction)
+    variety: str | None = Field(default=None, max_length=60)
+    harvestDate: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")  # YYYY-MM-DD
+    readyFrom: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")    # ready for pickup from
+    packaging: Packaging | None = None
+    expectedPricePerKg: float | None = Field(default=None, ge=0, le=1000)
+    minPricePerKg: float | None = Field(default=None, ge=0, le=1000)  # private: farmer + own FPO only; planner floor
+    notes: str | None = Field(default=None, max_length=500)
+    photoMeta: list[CasePhoto] = Field(default_factory=list, max_length=8)
+    extraction: dict[str, Any] | None = None  # which fields came from the farmer's voice, with the words they came from
+    confirmedAt: datetime | None = None       # farmer reviewed and confirmed before sending
+    verification: Verification | None = None
 
     class Settings(TimestampedDocument.Settings):
         name = "rescue_cases"

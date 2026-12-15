@@ -268,7 +268,11 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Correct Case
+         * @description The farmer fixes what the FPO asked for, reviews and confirms again; the listing goes back to the FPO.
+         */
+        patch: operations["correct_case_api_v1_cases__case_id__patch"];
         trace?: never;
     };
     "/api/v1/cases/{case_id}/grade": {
@@ -1783,6 +1787,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/extract": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Extract Fields */
+        post: operations["extract_fields_api_v1_extract_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1881,6 +1902,12 @@ export interface components {
              * @default Tomato
              */
             crop: string;
+            /**
+             * Kind
+             * @default full_lot
+             * @enum {string}
+             */
+            kind: "full_lot" | "close_up" | "damage" | "packaging" | "scale" | "other";
         };
         /** Body_upload_voice_api_v1_uploads_voice_post */
         Body_upload_voice_api_v1_uploads_voice_post: {
@@ -2162,6 +2189,29 @@ export interface components {
             voiceToken?: string | null;
             /** Phototokens */
             photoTokens?: string[];
+            /** Variety */
+            variety?: string | null;
+            /** Harvestdate */
+            harvestDate?: string | null;
+            /** Readyfrom */
+            readyFrom?: string | null;
+            /** Packaging */
+            packaging?: ("crates" | "bags" | "loose" | "other") | null;
+            /** Expectedpriceperkg */
+            expectedPricePerKg?: number | null;
+            /** Minpriceperkg */
+            minPricePerKg?: number | null;
+            /** Notes */
+            notes?: string | null;
+            /** Extraction */
+            extraction?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Confirmed
+             * @default false
+             */
+            confirmed: boolean;
             /** Clientdraftid */
             clientDraftId?: string | null;
         };
@@ -2249,6 +2299,37 @@ export interface components {
             qtyWeighedKg?: number | null;
             /** Needsfpoattention */
             needsFpoAttention?: string | null;
+            /** Variety */
+            variety?: string | null;
+            /** Harvestdate */
+            harvestDate?: string | null;
+            /** Readyfrom */
+            readyFrom?: string | null;
+            /** Packaging */
+            packaging?: string | null;
+            /** Expectedpriceperkg */
+            expectedPricePerKg?: number | null;
+            /** Minpriceperkg */
+            minPricePerKg?: number | null;
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Photometa
+             * @default []
+             */
+            photoMeta: {
+                [key: string]: unknown;
+            }[];
+            /** Extraction */
+            extraction?: {
+                [key: string]: unknown;
+            } | null;
+            /** Confirmedat */
+            confirmedAt?: string | null;
+            /** Verification */
+            verification?: {
+                [key: string]: unknown;
+            } | null;
         };
         /** CasePage */
         CasePage: {
@@ -2256,6 +2337,39 @@ export interface components {
             items: components["schemas"]["CaseOut"][];
             /** Total */
             total: number;
+        };
+        /** CorrectionIn */
+        CorrectionIn: {
+            /** Crop */
+            crop?: string | null;
+            /** Qtykg */
+            qtyKg?: number | null;
+            /** Variety */
+            variety?: string | null;
+            /** Harvestdate */
+            harvestDate?: string | null;
+            /** Readyfrom */
+            readyFrom?: string | null;
+            /** Packaging */
+            packaging?: ("crates" | "bags" | "loose" | "other") | null;
+            /** Expectedpriceperkg */
+            expectedPricePerKg?: number | null;
+            /** Minpriceperkg */
+            minPricePerKg?: number | null;
+            /** Notes */
+            notes?: string | null;
+            /** Lat */
+            lat?: number | null;
+            /** Lng */
+            lng?: number | null;
+            grade?: components["schemas"]["GradeSplitIn"] | null;
+            /** Phototokens */
+            photoTokens?: string[];
+            /**
+             * Confirmed
+             * @default false
+             */
+            confirmed: boolean;
         };
         /**
          * CostSettings
@@ -2510,6 +2624,39 @@ export interface components {
              */
             evidence: string;
         };
+        /** ExtractIn */
+        ExtractIn: {
+            /**
+             * Form
+             * @enum {string}
+             */
+            form: "registration" | "listing";
+            /** Transcript */
+            transcript?: string | null;
+            /** Voicetoken */
+            voiceToken?: string | null;
+            /**
+             * Language
+             * @default te
+             * @enum {string}
+             */
+            language: "te" | "en";
+        };
+        /** ExtractOut */
+        ExtractOut: {
+            /** Provider */
+            provider: string;
+            /** Transcript */
+            transcript: string;
+            /** Fields */
+            fields: {
+                [key: string]: components["schemas"]["FieldOut"];
+            };
+            /** Missing */
+            missing: string[];
+            /** Prompts */
+            prompts: components["schemas"]["PromptOut"][];
+        };
         /** FarmerOnboarding */
         FarmerOnboarding: {
             /** Name */
@@ -2585,6 +2732,13 @@ export interface components {
             name?: string | null;
             /** Phone */
             phone?: string | null;
+        };
+        /** FieldOut */
+        FieldOut: {
+            /** Value */
+            value: string | number;
+            /** Evidence */
+            evidence: string;
         };
         /** FpoIn */
         FpoIn: {
@@ -3449,6 +3603,15 @@ export interface components {
              */
             solver: "greedy" | "ortools" | "cpsat";
         };
+        /** PromptOut */
+        PromptOut: {
+            /** Field */
+            field: string;
+            /** Te */
+            te: string;
+            /** En */
+            en: string;
+        };
         /** PublicLot */
         PublicLot: {
             /** Caseno */
@@ -3730,6 +3893,11 @@ export interface components {
             lat: number;
             /** Lng */
             lng: number;
+            /**
+             * Locationapproximate
+             * @default false
+             */
+            locationApproximate: boolean;
         };
         /** TimelineEvent */
         TimelineEvent: {
@@ -3859,6 +4027,16 @@ export interface components {
             hoursLeft?: number | null;
             /** Note */
             note?: string | null;
+            /**
+             * Decision
+             * @default approve
+             * @enum {string}
+             */
+            decision: "approve" | "request_correction" | "reject";
+            /** Reason */
+            reason?: string | null;
+            /** Fields */
+            fields?: ("crop" | "qtyKg" | "variety" | "harvestDate" | "readyFrom" | "packaging" | "expectedPricePerKg" | "minPricePerKg" | "notes" | "location" | "photos" | "grade")[];
         };
         /** Trip */
         Trip: {
@@ -4543,6 +4721,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CaseDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    correct_case_api_v1_cases__case_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseOut"];
                 };
             };
             /** @description Validation Error */
@@ -7314,6 +7527,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NearbyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    extract_fields_api_v1_extract_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExtractIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtractOut"];
                 };
             };
             /** @description Validation Error */

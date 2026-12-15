@@ -765,6 +765,61 @@
       }
      }
     }
+   },
+   "patch": {
+    "tags": [
+     "workflow"
+    ],
+    "summary": "Correct Case",
+    "description": "The farmer fixes what the FPO asked for, reviews and confirms again; the listing goes back to the FPO.",
+    "operationId": "correct_case_api_v1_cases__case_id__patch",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CorrectionIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CaseOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
    }
   },
   "/api/v1/cases/{case_id}/grade": {
@@ -5438,6 +5493,52 @@
      }
     }
    }
+  },
+  "/api/v1/extract": {
+   "post": {
+    "tags": [
+     "voice"
+    ],
+    "summary": "Extract Fields",
+    "operationId": "extract_fields_api_v1_extract_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ExtractIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ExtractOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
   }
  },
  "components": {
@@ -5667,6 +5768,19 @@
       "maxLength": 40,
       "title": "Crop",
       "default": "Tomato"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "full_lot",
+       "close_up",
+       "damage",
+       "packaging",
+       "scale",
+       "other"
+      ],
+      "title": "Kind",
+      "default": "full_lot"
      }
     },
     "type": "object",
@@ -6497,8 +6611,116 @@
        "type": "string"
       },
       "type": "array",
-      "maxItems": 4,
+      "maxItems": 6,
       "title": "Phototokens"
+     },
+     "variety": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 60
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Variety"
+     },
+     "harvestDate": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Harvestdate"
+     },
+     "readyFrom": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Readyfrom"
+     },
+     "packaging": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "crates",
+         "bags",
+         "loose",
+         "other"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Packaging"
+     },
+     "expectedPricePerKg": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 1000.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expectedpriceperkg"
+     },
+     "minPricePerKg": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 1000.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Minpriceperkg"
+     },
+     "notes": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Notes"
+     },
+     "extraction": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Extraction"
+     },
+     "confirmed": {
+      "type": "boolean",
+      "title": "Confirmed",
+      "default": false
      },
      "clientDraftId": {
       "anyOf": [
@@ -6809,6 +7031,128 @@
        }
       ],
       "title": "Needsfpoattention"
+     },
+     "variety": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Variety"
+     },
+     "harvestDate": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Harvestdate"
+     },
+     "readyFrom": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Readyfrom"
+     },
+     "packaging": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Packaging"
+     },
+     "expectedPricePerKg": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expectedpriceperkg"
+     },
+     "minPricePerKg": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Minpriceperkg"
+     },
+     "notes": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Notes"
+     },
+     "photoMeta": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Photometa",
+      "default": []
+     },
+     "extraction": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Extraction"
+     },
+     "confirmedAt": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confirmedat"
+     },
+     "verification": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Verification"
      }
     },
     "type": "object",
@@ -6856,6 +7200,178 @@
      "total"
     ],
     "title": "CasePage"
+   },
+   "CorrectionIn": {
+    "properties": {
+     "crop": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 40,
+        "minLength": 2
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Crop"
+     },
+     "qtyKg": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 200000.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Qtykg"
+     },
+     "variety": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 60
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Variety"
+     },
+     "harvestDate": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Harvestdate"
+     },
+     "readyFrom": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Readyfrom"
+     },
+     "packaging": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "crates",
+         "bags",
+         "loose",
+         "other"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Packaging"
+     },
+     "expectedPricePerKg": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 1000.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expectedpriceperkg"
+     },
+     "minPricePerKg": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 1000.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Minpriceperkg"
+     },
+     "notes": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Notes"
+     },
+     "lat": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 90.0,
+        "minimum": -90.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lat"
+     },
+     "lng": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 180.0,
+        "minimum": -180.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lng"
+     },
+     "grade": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/GradeSplitIn"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "photoTokens": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 6,
+      "title": "Phototokens"
+     },
+     "confirmed": {
+      "type": "boolean",
+      "title": "Confirmed",
+      "default": false
+     }
+    },
+    "type": "object",
+    "title": "CorrectionIn"
    },
    "CostSettings": {
     "properties": {
@@ -7409,6 +7925,98 @@
     ],
     "title": "EvidenceIn"
    },
+   "ExtractIn": {
+    "properties": {
+     "form": {
+      "type": "string",
+      "enum": [
+       "registration",
+       "listing"
+      ],
+      "title": "Form"
+     },
+     "transcript": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 4000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Transcript"
+     },
+     "voiceToken": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 4000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Voicetoken"
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "te",
+       "en"
+      ],
+      "title": "Language",
+      "default": "te"
+     }
+    },
+    "type": "object",
+    "required": [
+     "form"
+    ],
+    "title": "ExtractIn"
+   },
+   "ExtractOut": {
+    "properties": {
+     "provider": {
+      "type": "string",
+      "title": "Provider"
+     },
+     "transcript": {
+      "type": "string",
+      "title": "Transcript"
+     },
+     "fields": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/FieldOut"
+      },
+      "type": "object",
+      "title": "Fields"
+     },
+     "missing": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Missing"
+     },
+     "prompts": {
+      "items": {
+       "$ref": "#/components/schemas/PromptOut"
+      },
+      "type": "array",
+      "title": "Prompts"
+     }
+    },
+    "type": "object",
+    "required": [
+     "provider",
+     "transcript",
+     "fields",
+     "missing",
+     "prompts"
+    ],
+    "title": "ExtractOut"
+   },
    "FarmerOnboarding": {
     "properties": {
      "name": {
@@ -7649,6 +8257,34 @@
      "kycStatus"
     ],
     "title": "FarmerOut"
+   },
+   "FieldOut": {
+    "properties": {
+     "value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "integer"
+       }
+      ],
+      "title": "Value"
+     },
+     "evidence": {
+      "type": "string",
+      "title": "Evidence"
+     }
+    },
+    "type": "object",
+    "required": [
+     "value",
+     "evidence"
+    ],
+    "title": "FieldOut"
    },
    "FpoIn": {
     "properties": {
@@ -10384,6 +11020,29 @@
     ],
     "title": "PreviewRequest"
    },
+   "PromptOut": {
+    "properties": {
+     "field": {
+      "type": "string",
+      "title": "Field"
+     },
+     "te": {
+      "type": "string",
+      "title": "Te"
+     },
+     "en": {
+      "type": "string",
+      "title": "En"
+     }
+    },
+    "type": "object",
+    "required": [
+     "field",
+     "te",
+     "en"
+    ],
+    "title": "PromptOut"
+   },
    "PublicLot": {
     "properties": {
      "caseNo": {
@@ -11315,6 +11974,11 @@
      "lng": {
       "type": "number",
       "title": "Lng"
+     },
+     "locationApproximate": {
+      "type": "boolean",
+      "title": "Locationapproximate",
+      "default": false
      }
     },
     "type": "object",
@@ -11728,6 +12392,50 @@
        }
       ],
       "title": "Note"
+     },
+     "decision": {
+      "type": "string",
+      "enum": [
+       "approve",
+       "request_correction",
+       "reject"
+      ],
+      "title": "Decision",
+      "default": "approve"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 300
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "fields": {
+      "items": {
+       "type": "string",
+       "enum": [
+        "crop",
+        "qtyKg",
+        "variety",
+        "harvestDate",
+        "readyFrom",
+        "packaging",
+        "expectedPricePerKg",
+        "minPricePerKg",
+        "notes",
+        "location",
+        "photos",
+        "grade"
+       ]
+      },
+      "type": "array",
+      "maxItems": 12,
+      "title": "Fields"
      }
     },
     "type": "object",

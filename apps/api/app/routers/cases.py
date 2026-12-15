@@ -1,7 +1,7 @@
 """Farmer: report a stuck lot, get a plan, accept it, follow it."""
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from beanie import PydanticObjectId
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -10,7 +10,7 @@ from pymongo.errors import DuplicateKeyError
 
 from ..config import get_settings
 from ..deps import client_ip, current_farmer, current_user, require_roles
-from ..models import AiGrade, Payment, RescueCase, RescuePlan, Shipment, User
+from ..models import AiGrade, Payment, RescueCase, RescuePlan, Shipment, User, Verification, utcnow
 from ..schemas import CaseOut, PlanOut, ShipmentOut
 from ..services import plans as plan_svc
 from ..services.audit import audit
@@ -44,7 +44,18 @@ class CaseCreate(BaseModel):
     transcript: str | None = Field(default=None, max_length=4000)
     grade: GradeIn | None = None
     voiceToken: str | None = Field(default=None, max_length=4000)
-    photoTokens: list[str] = Field(default_factory=list, max_length=4)
+    photoTokens: list[str] = Field(default_factory=list, max_length=6)
+    # Listing details: optional; the app shows them on the review screen before the farmer confirms.
+    variety: str | None = Field(default=None, max_length=60)
+    harvestDate: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    readyFrom: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    packaging: Literal["crates", "bags", "loose", "other"] | None = None
+    expectedPricePerKg: float | None = Field(default=None, gt=0, le=1000)
+    minPricePerKg: float | None = Field(default=None, gt=0, le=1000)
+    notes: str | None = Field(default=None, max_length=500)
+    extraction: dict[str, Any] | None = None
+    # The farmer saw everything on the review screen and pressed "Confirm and send".
+    confirmed: bool = False
     # Generated on the phone when the report is drafted; a retried or re-queued report returns the same case.
     clientDraftId: str | None = Field(default=None, min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
 
@@ -73,6 +84,17 @@ class AcceptOut(BaseModel):
     shipments: list[ShipmentOut]
 
 
+def _clean_extraction(ext: dict, details: dict) -> dict:
+    """Keep the record of which fields came from voice small and honest: field -> {evidence, editedByFarmer}."""
+    out = {"provider": str(ext.get("provider", ""))[:40], "fields": {}}
+    for name, f in list((ext.get("fields") or {}).items())[:20]:
+        if not isinstance(f, dict):
+            continue
+        out["fields"][str(name)[:40]] = {"evidence": str(f.get("evidence", ""))[:200],
+                                         "editedByFarmer": bool(f.get("editedByFarmer", False))}
+    return out
+
+
 @router.post("/cases", response_model=CaseOut, status_code=201)
 async def post_case(body: CaseCreate, request: Request, fu=Depends(current_farmer)):
     user, farmer = fu
@@ -80,13 +102,22 @@ async def post_case(body: CaseCreate, request: Request, fu=Depends(current_farme
         existing = await RescueCase.find_one(RescueCase.farmerId == farmer.id, RescueCase.clientDraftId == body.clientDraftId)
         if existing:
             return await case_out(existing)
+    if not body.confirmed:
+        raise HTTPException(422, "Review the listing and confirm it before sending")
     from .uploads import verify_tokens
     voice, photos = verify_tokens(user, body.voiceToken, body.photoTokens)
+    details = body.model_dump(include={"variety", "harvestDate", "readyFrom", "packaging", "expectedPricePerKg",
+                                       "minPricePerKg", "notes"}, exclude_none=True)
+    details["confirmedAt"] = utcnow()
+    details["verification"] = Verification()
+    if body.extraction:
+        details["extraction"] = _clean_extraction(body.extraction, details)
     try:
         case = await create_case(farmer, voice=voice, photos=photos, crop=body.crop, qty_kg=body.qtyKg, reason=body.reason,
                                  lat=body.lat, lng=body.lng, ripeness=body.ripeness, shade=body.shade, temp_c=body.tempC,
                                  hours_left=body.hoursLeft, transcript=body.transcript,
-                                 grade=body.grade.model_dump() if body.grade else None, client_draft_id=body.clientDraftId)
+                                 grade=body.grade.model_dump() if body.grade else None, client_draft_id=body.clientDraftId,
+                                 details=details)
     except DuplicateKeyError:  # the same draft arrived twice at the same moment
         return await case_out(await RescueCase.find_one(RescueCase.farmerId == farmer.id,
                                                         RescueCase.clientDraftId == body.clientDraftId))

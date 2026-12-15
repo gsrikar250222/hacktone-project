@@ -109,6 +109,17 @@ class CaseOut(Out):
     triagedAt: datetime | None = None
     qtyWeighedKg: float | None = None
     needsFpoAttention: str | None = None
+    variety: str | None = None
+    harvestDate: str | None = None
+    readyFrom: str | None = None
+    packaging: str | None = None
+    expectedPricePerKg: float | None = None
+    minPricePerKg: float | None = None      # CaseOut is only served to the farmer, their FPO and super admin
+    notes: str | None = None
+    photoMeta: list[dict[str, Any]] = []    # [{url, kind}] signed
+    extraction: dict[str, Any] | None = None
+    confirmedAt: datetime | None = None
+    verification: dict[str, Any] | None = None
 
 
 class PlanOut(Out):

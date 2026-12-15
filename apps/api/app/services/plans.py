@@ -122,6 +122,14 @@ async def gather_candidates(case: RescueCase, now=None):
         excluded = None
         if recent_cancels.get(b.id, 0) >= settings.maxBuyerCancels30d:
             excluded = f"{recent_cancels[b.id]} cancellations in 30 days"
+        # The farmer's private minimum price is a floor on what a buyer pays per kg: grades priced below it
+        # are not offered to that buyer; a buyer below it on every grade is left out.
+        if case.minPricePerKg:
+            floor_ok = {g: v for g, v in prices.items() if v >= case.minPricePerKg}
+            if not floor_ok:
+                excluded = excluded or "pays below the farmer's minimum price"
+            else:
+                prices = floor_ok
         candidates.append({
             "id": str(o.id), "buyerId": str(b.id), "offerId": str(o.id), "name": b.businessName,
             "type": b.type, "location": b.location.latlng(), "prices": prices, "capacityKg": cap,
@@ -176,6 +184,8 @@ async def check_can_plan(case: RescueCase) -> None:
         raise PlanError("fpo_required", "Join an FPO first: plans only use buyers an FPO has verified", 409)
     if case.status in ("cancelled", "expired", "rescued"):
         raise PlanError("case_closed", f"Case is {case.status}", 409)
+    if case.verification and case.verification.status == "correction_requested":
+        raise PlanError("correction_pending", "The FPO asked the farmer to correct this listing first", 409)
     fpo = await Fpo.get(case.fpoId)
     if fpo and fpo.settings.requireTriage:
         farmer = await Farmer.get(case.farmerId)

@@ -18,7 +18,7 @@ def api():
 async def _lot_with_plan(api, farmer):
     fpo = (await farmer.get("/api/v1/fpos")).json()[0]
     await api.farmer(farmer, "+919855500001", fpo["id"])
-    case = (await farmer.post("/api/v1/cases", json={"crop": "Tomato", "qtyKg": 1000, "reason": "buyer_cancelled",
+    case = (await farmer.post("/api/v1/cases", json={"confirmed": True, "crop": "Tomato", "qtyKg": 1000, "reason": "buyer_cancelled",
                                                      "hoursLeft": 36, "grade": {"A": 50, "B": 30, "C": 20}})).json()
     assert (await farmer.post(f"/api/v1/cases/{case['id']}/plan")).status_code == 201
     rc = await RescueCase.get(PydanticObjectId(case["id"]))

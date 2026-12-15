@@ -7,7 +7,7 @@ from beanie import PydanticObjectId
 from fastapi import HTTPException, status
 
 from .. import engine
-from ..models import AiGrade, Farmer, GeoPoint, RescueCase, RescuePlan, User, utcnow
+from ..models import AiGrade, CasePhoto, Farmer, GeoPoint, RescueCase, RescuePlan, User, utcnow
 from ..schemas import CaseOut, PlanOut
 from .plans import cost_settings_for, next_case_no
 from .prices import baseline_for
@@ -16,7 +16,8 @@ from .prices import baseline_for
 async def create_case(farmer: Farmer, *, crop: str, qty_kg: float, reason: str, lat: float | None, lng: float | None,
                       ripeness: str, shade: bool, temp_c: float, hours_left: float | None, transcript: str | None,
                       grade: dict | None, is_demo: bool = False, voice: dict | None = None,
-                      photos: list[dict] | None = None, client_draft_id: str | None = None) -> RescueCase:
+                      photos: list[dict] | None = None, client_draft_id: str | None = None,
+                      details: dict | None = None) -> RescueCase:
     """`voice` / `photos` are verified upload-token claims (see routers/uploads.py)."""
     location = GeoPoint.of(lat, lng) if lat is not None and lng is not None else farmer.location
     hours = hours_left if hours_left is not None else engine.spoilage_hours(ripeness, shade, temp_c)
@@ -26,6 +27,9 @@ async def create_case(farmer: Farmer, *, crop: str, qty_kg: float, reason: str, 
                       clientDraftId=client_draft_id)
     case.aiGrade = merge_grade(grade, next((p["x"]["grade"] for p in photos or [] if p["x"].get("grade")), None))
     case.photos = [p["key"] for p in photos or []]
+    case.photoMeta = [CasePhoto(key=p["key"], kind=p["x"].get("kind") or "other") for p in photos or []]
+    for k, v in (details or {}).items():
+        setattr(case, k, v)
     if voice:
         case.voiceNoteUrl = voice["key"]
         suggested = voice["x"].get("transcript")
@@ -61,6 +65,7 @@ async def case_out(case: RescueCase, with_plan: bool = True) -> CaseOut:
                      activePlan=PlanOut.of(plan) if plan else None)
     out.voiceNoteUrl = sign_key(case.voiceNoteUrl)
     out.photos = [u for u in (sign_key(k) for k in case.photos) if u]
+    out.photoMeta = [{"url": u, "kind": m.kind} for m in case.photoMeta if (u := sign_key(m.key))]
     return out
 
 

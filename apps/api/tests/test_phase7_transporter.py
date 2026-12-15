@@ -54,7 +54,7 @@ async def test_transporter_portal_end_to_end(db, api):
 
         # a confirmed load appears as a request with no phone numbers or farmer names
         await api.farmer(farmer, "+919877700004", fpo["id"])
-        case = (await farmer.post("/api/v1/cases", json={"crop": "Tomato", "qtyKg": 1000, "reason": "unsold",
+        case = (await farmer.post("/api/v1/cases", json={"confirmed": True, "crop": "Tomato", "qtyKg": 1000, "reason": "unsold",
                                                          "hoursLeft": 36, "grade": {"A": 50, "B": 30, "C": 20}})).json()
         await farmer.post(f"/api/v1/cases/{case['id']}/plan")
         await farmer.post(f"/api/v1/cases/{case['id']}/plans/1/accept")
@@ -127,7 +127,7 @@ async def test_reject_before_pickup_undoes_booking_and_alerts_fpo(db, api):
         await staff_login(api, admin, "+919877700012", PydanticObjectId(fpo["id"]), role="fpo_admin")
         await admin.post(f"/api/v1/fpo/transporters/{tid}/verify", json={"action": "verify"})
         await api.farmer(farmer, "+919877700013", fpo["id"])
-        case = (await farmer.post("/api/v1/cases", json={"crop": "Tomato", "qtyKg": 600, "reason": "unsold",
+        case = (await farmer.post("/api/v1/cases", json={"confirmed": True, "crop": "Tomato", "qtyKg": 600, "reason": "unsold",
                                                          "hoursLeft": 36, "grade": {"A": 60, "B": 40, "C": 0}})).json()
         await farmer.post(f"/api/v1/cases/{case['id']}/plan")
         await farmer.post(f"/api/v1/cases/{case['id']}/plans/1/accept")

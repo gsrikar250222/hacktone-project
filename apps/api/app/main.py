@@ -16,6 +16,7 @@ from .routers import (
     auth,
     buyer,
     cases,
+    extract,
     finance,
     fpo,
     fpo_ops,
@@ -79,7 +80,7 @@ def create_app(*, with_lifespan: bool = True) -> FastAPI:
     app.add_exception_handler(PlanError, plan_error_handler)
     for r in (public.router, auth.router, me.router, cases.router, buyer.router, notifications.router, fpo.router,
               uploads.router, finance.router, workflow.router, fpo_ops.router, trust.router, transporter.router,
-              admin.router, negotiation.router, map.router, realtime.router):
+              admin.router, negotiation.router, map.router, extract.router, realtime.router):
         app.include_router(r)
     return app
 

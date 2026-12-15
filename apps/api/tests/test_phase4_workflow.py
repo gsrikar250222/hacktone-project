@@ -64,7 +64,7 @@ async def _buyer_client(api, c, buyer_id, phone: str) -> Buyer:
 async def _new_case(api, farmer, phone: str, qty: int = 1000, hours: float = 36) -> dict:
     fpo = (await farmer.get("/api/v1/fpos")).json()[0]
     await api.farmer(farmer, phone, fpo["id"])
-    r = await farmer.post("/api/v1/cases", json={"crop": "Tomato", "qtyKg": qty, "reason": "buyer_cancelled",
+    r = await farmer.post("/api/v1/cases", json={"confirmed": True, "crop": "Tomato", "qtyKg": qty, "reason": "buyer_cancelled",
                                                  "hoursLeft": hours, "grade": {"A": 50, "B": 30, "C": 20}})
     assert r.status_code == 201, r.text
     return r.json()

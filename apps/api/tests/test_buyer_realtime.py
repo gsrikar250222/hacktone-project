@@ -32,7 +32,7 @@ def events():
 async def _farmer_case(api, c):
     fpo = (await c.get("/api/v1/fpos")).json()[0]
     await api.farmer(c, "+919811100001", fpo["id"])
-    case = (await c.post("/api/v1/cases", json={"crop": "Tomato", "qtyKg": 1000, "reason": "buyer_cancelled",
+    case = (await c.post("/api/v1/cases", json={"confirmed": True, "crop": "Tomato", "qtyKg": 1000, "reason": "buyer_cancelled",
                                                 "hoursLeft": 36, "grade": {"A": 50, "B": 30, "C": 20}})).json()
     await c.post(f"/api/v1/cases/{case['id']}/plan")
     acc = (await c.post(f"/api/v1/cases/{case['id']}/plans/1/accept")).json()
@@ -119,7 +119,7 @@ async def test_offers_surplus_and_new_offer_replan(db, api, events):
     async with api.client() as farmer, api.client() as buyer_c:
         fpo = (await farmer.get("/api/v1/fpos")).json()[0]
         await api.farmer(farmer, "+919811100004", fpo["id"])
-        case = (await farmer.post("/api/v1/cases", json={"crop": "Tomato", "qtyKg": 3000, "reason": "price_crash",
+        case = (await farmer.post("/api/v1/cases", json={"confirmed": True, "crop": "Tomato", "qtyKg": 3000, "reason": "price_crash",
                                                          "hoursLeft": 36, "grade": {"A": 50, "B": 30, "C": 20}})).json()
         v1 = (await farmer.post(f"/api/v1/cases/{case['id']}/plan")).json()
         # New buyer signs up: unverified until the FPO verifies

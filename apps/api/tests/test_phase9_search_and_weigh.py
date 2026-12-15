@@ -17,7 +17,7 @@ def api():
 
 
 async def _case(farmer, qty, grade, hours):
-    r = await farmer.post("/api/v1/cases", json={"crop": "Tomato", "qtyKg": qty, "reason": "price_crash",
+    r = await farmer.post("/api/v1/cases", json={"confirmed": True, "crop": "Tomato", "qtyKg": qty, "reason": "price_crash",
                                                  "hoursLeft": hours, "grade": grade})
     assert r.status_code == 201, r.text
     return r.json()

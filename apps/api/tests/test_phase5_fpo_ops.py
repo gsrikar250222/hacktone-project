@@ -29,7 +29,7 @@ async def test_load_board_shows_the_next_step_for_each_load_and_only_our_fpo(db,
     async with api.client() as farmer, api.client() as staff, api.client() as buyer, api.client() as other:
         fpo = (await farmer.get("/api/v1/fpos")).json()[0]
         await api.farmer(farmer, "+919855500001", fpo["id"])
-        case = (await farmer.post("/api/v1/cases", json={"crop": "Tomato", "qtyKg": 1000, "reason": "buyer_cancelled",
+        case = (await farmer.post("/api/v1/cases", json={"confirmed": True, "crop": "Tomato", "qtyKg": 1000, "reason": "buyer_cancelled",
                                                          "hoursLeft": 36, "grade": {"A": 50, "B": 30, "C": 20}})).json()
         await farmer.post(f"/api/v1/cases/{case['id']}/plan")
         await farmer.post(f"/api/v1/cases/{case['id']}/plans/1/accept")

@@ -156,6 +156,7 @@ class SurplusLot(BaseModel):
     status: str
     lat: float
     lng: float
+    locationApproximate: bool = False  # rounded to ~1 km until this buyer confirms a load on the lot
 
 
 @router.get("/surplus", response_model=list[SurplusLot])
@@ -186,8 +187,14 @@ async def surplus(near: str | None = Query(None, pattern=r"^-?\d+(\.\d+)?,-?\d+(
         {"$limit": 100},
     ]
     rows = await RescueCase.get_pymongo_collection().aggregate(pipeline)
+    # A lot's exact pickup point is shared only once this buyer has confirmed a load on it; before that,
+    # pins are rounded to about 1 km so a farm can't be located from the surplus list.
+    confirmed = {s.caseId for s in await Shipment.find({"buyerId": buyer.id, "buyerConfirmed": True,
+                                                       "status": {"$nin": ["cancelled", "lapsed"]}}).to_list()}
     out = []
     async for r in rows:
+        exact = r["_id"] in confirmed
+        plat, plng = r["location"]["coordinates"][1], r["location"]["coordinates"][0]
         farmer = await Farmer.get(r["farmerId"])
         g = r.get("aiGrade")
         hours = (r["spoilageDeadline"] - utcnow()).total_seconds() / 3600 if r.get("spoilageDeadline") else None
@@ -197,7 +204,8 @@ async def surplus(near: str | None = Query(None, pattern=r"^-?\d+(\.\d+)?,-?\d+(
             photos=[u for u in (sign_key(k) for k in r.get("photos", [])) if u], hoursLeft=round(hours, 1) if hours is not None else None,
             distanceKm=round(r["dist"] / 1000, 1), village=farmer.village if farmer else None,
             district=farmer.district if farmer else None, status=r["status"],
-            lat=r["location"]["coordinates"][1], lng=r["location"]["coordinates"][0]))
+            lat=plat if exact else round(plat, 2), lng=plng if exact else round(plng, 2),
+            locationApproximate=not exact))
     if sort == "urgency":
         out.sort(key=lambda x: (x.hoursLeft is None, x.hoursLeft or 0))
     elif sort == "qty":

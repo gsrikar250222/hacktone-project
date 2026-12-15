@@ -27,7 +27,7 @@ async def test_map_ranks_matches_and_hides_what_each_role_should_not_see(db, api
     async with api.client() as farmer, api.client() as staff, api.client() as buyer:
         fpo = (await farmer.get("/api/v1/fpos")).json()[0]
         await api.farmer(farmer, "+919833300001", fpo["id"])
-        case = (await farmer.post("/api/v1/cases", json={"crop": "Tomato", "qtyKg": 1200, "reason": "price_crash",
+        case = (await farmer.post("/api/v1/cases", json={"confirmed": True, "crop": "Tomato", "qtyKg": 1200, "reason": "price_crash",
                                                          "hoursLeft": 30, "grade": {"A": 50, "B": 30, "C": 20}})).json()
         url = f"/api/v1/map/nearby?lat={DEMO_FPO_LOC['lat']}&lng={DEMO_FPO_LOC['lng']}&radiusKm=300&crop=Tomato"
 
