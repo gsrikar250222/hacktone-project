@@ -1,4 +1,5 @@
-# Full-stack Render Blueprint: API (Docker) + background worker + web.
+# Render Blueprint for the back end: API (Docker) + background worker.
+# The web app is deployed on Vercel (vercel.json); set VITE_API_URL there to this API's URL.
 #
 # This file is NOT the live site's render.yaml (that one stays a static site so merging never creates or
 # bills new services). To deploy the full stack: Render Dashboard → New → Blueprint → this repo →
@@ -49,7 +50,7 @@ services:
     envVars:
       - fromGroup: harvest-api
       - key: CORS_ORIGINS
-        value: '["https://harvest-rescue-web.onrender.com", "https://harvest-rescue-ai.onrender.com"]'
+        value: '["https://dare-harvest-rescue.vercel.app", "https://harvest-rescue-ai.onrender.com"]'
       - key: PUBLIC_API_URL
         sync: false
       - key: SMS_PROVIDER         # msg91 | twilio
@@ -85,26 +86,3 @@ services:
     autoDeploy: true
     envVars:
       - fromGroup: harvest-api
-
-  - type: web
-    name: harvest-rescue-web
-    runtime: static
-    buildCommand: npm ci && npm run build
-    staticPublishPath: ./dist
-    envVars:
-      - key: VITE_API_URL         # the API's public URL, e.g. https://harvest-rescue-api.onrender.com
-        sync: false
-    headers:
-      - path: /assets/*
-        name: Cache-Control
-        value: public, max-age=31536000, immutable
-      - path: /*
-        name: X-Frame-Options
-        value: DENY
-      - path: /*
-        name: Referrer-Policy
-        value: strict-origin-when-cross-origin
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
