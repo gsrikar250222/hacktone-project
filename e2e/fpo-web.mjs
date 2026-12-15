@@ -19,6 +19,8 @@ try {
   await p.getByText('₹7,836').first().waitFor()
   await p.getByRole('button', { name: /Show inputs/ }).first().click()
   assert.match(await p.locator('body').innerText(), /Distances: haversine/)
+  await p.getByText('Lot QR and history').waitFor()
+  await p.getByRole('img', { name: /QR code for lot HR-/ }).waitFor()
   await p.getByRole('link', { name: 'Buyers', exact: true }).click()
   await p.locator('tbody tr').first().waitFor()
   await p.getByRole('link', { name: 'Analytics' }).click()

@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 import type { CaseDetail } from '@harvest/shared'
+import { LotHistory } from '../../components/LotHistory'
 import { PlanHero, PlanLines } from '../../components/PlanView'
 import { Button, Card, ErrorView, GradeBar, Loading, Radar, Screen, Txt, s } from '../../components/ui'
 import { ApiError, api, inr, newActionId } from '../../lib/api'
@@ -143,6 +144,7 @@ export default function CaseScreen() {
                       onPress={() => act(`/api/v1/shipments/${x.id}/disputes`, { reason: 'other', note: t.problemNote })} />
                   </>
                 )}
+                {pay && pay.status === 'paid' && <Button title={`🧾 ${t.receipt}`} variant="ghost" onPress={() => router.push(`/receipt/${pay.id}`)} />}
                 {pay && pay.status === 'claimed' && (
                   <>
                     <Button title={`₹ ${t.moneyReceived}`} variant="secondary" busy={busy} onPress={() => act(`/api/v1/payments/${pay.id}/confirm-received`)} />
@@ -154,6 +156,7 @@ export default function CaseScreen() {
           })}
         </Card>
       )}
+      {accepted && <LotHistory caseId={String(id)} refreshKey={d} />}
       {!!err && <Txt style={{ color: colors.tomato700 }}>{err}</Txt>}
     </Screen>
   )

@@ -1198,6 +1198,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lots/{case_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lot History */
+        get: operations["lot_history_api_v1_lots__case_id__history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/lots/{case_no}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public Lot
+         * @description What anyone holding the lot's QR code may see. No people, prices or places.
+         */
+        get: operations["public_lot_api_v1_public_lots__case_no__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/buyer/reliability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Reliability */
+        get: operations["my_reliability_api_v1_buyer_reliability_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fpo/buyers/{buyer_id}/reliability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Buyer Reliability For Fpo */
+        get: operations["buyer_reliability_for_fpo_api_v1_fpo_buyers__buyer_id__reliability_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{payment_id}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Receipt */
+        get: operations["receipt_api_v1_payments__payment_id__receipt_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2153,6 +2241,36 @@ export interface components {
             /** Hoursleft */
             hoursLeft: number;
         };
+        /** LotHistory */
+        LotHistory: {
+            /** Caseid */
+            caseId: string;
+            /** Caseno */
+            caseNo: string;
+            /** Crop */
+            crop: string;
+            /** Qtykg */
+            qtyKg: number;
+            /** Qtyweighedkg */
+            qtyWeighedKg: number | null;
+            /** Grade */
+            grade: {
+                [key: string]: number;
+            } | null;
+            /** Status */
+            status: string;
+            /**
+             * Reportedat
+             * Format: date-time
+             */
+            reportedAt: string;
+            /** Fponame */
+            fpoName: string | null;
+            /** Qrurl */
+            qrUrl: string;
+            /** Timeline */
+            timeline: components["schemas"]["TimelineEvent"][];
+        };
         /** LotOfferIn */
         LotOfferIn: {
             pricesPerKg: components["schemas"]["GradePrices"];
@@ -2659,6 +2777,32 @@ export interface components {
              */
             solver: "greedy" | "ortools" | "cpsat";
         };
+        /** PublicLot */
+        PublicLot: {
+            /** Caseno */
+            caseNo: string;
+            /** Crop */
+            crop: string;
+            /** Qtykg */
+            qtyKg: number;
+            /** Qtyweighedkg */
+            qtyWeighedKg: number | null;
+            /** Grade */
+            grade: {
+                [key: string]: number;
+            } | null;
+            /** Status */
+            status: string;
+            /**
+             * Reportedat
+             * Format: date-time
+             */
+            reportedAt: string;
+            /** Fponame */
+            fpoName: string | null;
+            /** Milestones */
+            milestones: components["schemas"]["TimelineEvent"][];
+        };
         /** @example 5eb7cf5a86d9755df3a6c593 */
         PydanticObjectId: string;
         /** QuoteIn */
@@ -2691,6 +2835,51 @@ export interface components {
              */
             source: "phone" | "written" | "rate_card" | "app";
         };
+        /** Receipt */
+        Receipt: {
+            /** Receiptno */
+            receiptNo: string;
+            /** Paymentid */
+            paymentId: string;
+            /** Caseno */
+            caseNo: string | null;
+            /** Crop */
+            crop: string | null;
+            /** Farmername */
+            farmerName: string | null;
+            /** Buyername */
+            buyerName: string | null;
+            /** Fponame */
+            fpoName: string | null;
+            /** Kg */
+            kg: number | null;
+            /** Amountpaise */
+            amountPaise: number;
+            /** Receivedpaise */
+            receivedPaise: number;
+            /** Method */
+            method: string | null;
+            /** Reference */
+            reference: string | null;
+            /** Dueat */
+            dueAt: string | null;
+            /** Paidat */
+            paidAt: string | null;
+            /** Confirmedbyrole */
+            confirmedByRole: string | null;
+            /** Ledgerjournalid */
+            ledgerJournalId: string | null;
+            /**
+             * Issuedat
+             * Format: date-time
+             */
+            issuedAt: string;
+            /**
+             * Note
+             * @default Record of a payment made directly by the buyer to the farmer and confirmed by the farmer or the FPO. DARE does not hold or transfer money.
+             */
+            note: string;
+        };
         /** RefreshIn */
         RefreshIn: {
             /** Refreshtoken */
@@ -2703,6 +2892,40 @@ export interface components {
             buyerName: string;
             /** Reason */
             reason: string;
+        };
+        /** Reliability */
+        Reliability: {
+            /** Buyerid */
+            buyerId: string;
+            /**
+             * Windowdays
+             * @default 180
+             */
+            windowDays: number;
+            /** Score */
+            score: number | null;
+            /** Band */
+            band: string;
+            /** Loadsassigned */
+            loadsAssigned: number;
+            /** Loadscancelled */
+            loadsCancelled: number;
+            /** Loadslapsed */
+            loadsLapsed: number;
+            /** Loadsdelivered */
+            loadsDelivered: number;
+            /** Loadsdisputed */
+            loadsDisputed: number;
+            /** Paymentsdue */
+            paymentsDue: number;
+            /** Paymentsontime */
+            paymentsOnTime: number;
+            /** Paymentslate */
+            paymentsLate: number;
+            /** Avgdaystopay */
+            avgDaysToPay: number | null;
+            /** Explain */
+            explain: string[];
         };
         /** ReverseIn */
         ReverseIn: {
@@ -2831,6 +3054,20 @@ export interface components {
             lat: number;
             /** Lng */
             lng: number;
+        };
+        /** TimelineEvent */
+        TimelineEvent: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Action */
+            action: string;
+            /** Label */
+            label: string;
+            /** Entity */
+            entity: string;
         };
         /** TokenOut */
         TokenOut: {
@@ -5171,6 +5408,152 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OpsPayment"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lot_history_api_v1_lots__case_id__history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LotHistory"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    public_lot_api_v1_public_lots__case_no__get: {
+        parameters: {
+            query: {
+                t: string;
+            };
+            header?: never;
+            path: {
+                case_no: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicLot"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_reliability_api_v1_buyer_reliability_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reliability"];
+                };
+            };
+        };
+    };
+    buyer_reliability_for_fpo_api_v1_fpo_buyers__buyer_id__reliability_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                buyer_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reliability"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    receipt_api_v1_payments__payment_id__receipt_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Receipt"];
                 };
             };
             /** @description Validation Error */

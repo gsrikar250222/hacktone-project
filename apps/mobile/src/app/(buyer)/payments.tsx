@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router'
+import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { View } from 'react-native'
 import { Button, Card, Empty, ErrorView, Field, Loading, Screen, Txt, s } from '../../components/ui'
@@ -32,7 +32,10 @@ export default function Payments() {
             <Txt variant="small" style={{ color: p.status === 'paid' ? colors.leaf700 : colors.sun500 }}>● {p.status === 'paid' ? t.paid : t.pending}</Txt>
           </View>
           <Txt variant="h2">{inr(p.amount)}</Txt>
-          {p.status === 'paid' ? <Txt variant="small">{p.method?.toUpperCase()} · {p.reference} · {p.paidAt && new Date(p.paidAt).toLocaleString()}</Txt> : (
+          {p.status === 'paid' ? <>
+            <Txt variant="small">{p.method?.toUpperCase()} · {p.reference} · {p.paidAt && new Date(p.paidAt).toLocaleString()}</Txt>
+            <Button variant="ghost" title={`🧾 ${t.receipt}`} onPress={() => router.push(`/receipt/${p.id}`)} />
+          </> : (
             <>
               <Field label={t.reference} value={ref[p.id] ?? ''} onChangeText={(v) => setRef({ ...ref, [p.id]: v })} autoCapitalize="characters" />
               <Button variant="secondary" title={t.markPaid} disabled={(ref[p.id] ?? '').length < 3} onPress={() => pay(p)} />

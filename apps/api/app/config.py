@@ -53,6 +53,7 @@ class Settings(BaseSettings):
     storage_backend: str = "local"  # local | s3 | mongo | memory
     local_storage_dir: str = "./.uploads"
     public_api_url: str = "http://localhost:8000"
+    public_web_url: str = "http://localhost:5173"  # base for links printed in lot QR codes
     s3_bucket: str | None = None
     s3_endpoint_url: str | None = None
     s3_region: str = "auto"

@@ -17,6 +17,9 @@ export type Buyer = S['BuyerOut']
 export type Farmer = S['FarmerOut']
 export type FpoOverview = S['Overview']
 export type CostSettings = S['CostSettings']
+export type LotHistory = S['LotHistory']
+export type Receipt = S['Receipt']
+export type Reliability = S['Reliability']
 
 /** Realtime events pushed over WS /ws */
 export type RealtimeEvent =

@@ -1,6 +1,9 @@
 import { router } from 'expo-router'
+import { useEffect, useState } from 'react'
 import { View } from 'react-native'
+import type { Reliability } from '@harvest/shared'
 import { Button, Card, Chip, Screen, Txt } from '../../components/ui'
+import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { useI18n } from '../../lib/i18n'
 import { colors } from '../../lib/theme'
@@ -10,6 +13,8 @@ export default function Business() {
   const { t, lang, setLang } = useI18n()
   const { me, logout } = useAuth()
   const b = me?.buyer
+  const [rel, setRel] = useState<Reliability | null>(null)
+  useEffect(() => { api<Reliability>('/api/v1/buyer/reliability').then(setRel).catch(() => setRel(null)) }, [])
   return (
     <Screen>
       <Txt variant="title">{b?.businessName}</Txt>
@@ -23,6 +28,13 @@ export default function Business() {
         {b?.documents.map((d) => <Txt key={d.url} variant="small">📄 {d.kind}</Txt>)}
         <Button variant="ghost" title={t.save} onPress={() => router.push('/onboarding/buyer')} />
       </Card>
+      {rel && (
+        <Card>
+          <Txt variant="label">{t.reliability}</Txt>
+          <Txt variant="h2">{rel.score == null ? t.newBuyer : `${rel.score}/100 · ${rel.band}`}</Txt>
+          {rel.explain.map((e) => <Txt key={e} variant="small">• {e}</Txt>)}
+        </Card>
+      )}
       <Card>
         <Txt variant="label">{t.language}</Txt>
         <View style={{ flexDirection: 'row', gap: 8 }}>

@@ -4,6 +4,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { ArrowLeft, CheckCircle2, RefreshCw, Save, ShieldOff, WifiOff } from 'lucide-react'
 import { api, apiEnabled, fmtINR } from '../lib/api'
 import { isFpoRole, useAuth } from '../lib/auth'
+import { LotCard, ReliabilityBadge } from './Trust'
 
 /* FPO staff screens on the live API: case detail, buyer network, analytics, settings. */
 
@@ -130,6 +131,7 @@ function CaseDetail({ id }) {
       <div className="mt-4 space-y-4">
         {plans.map((p) => <PlanCard key={p.id} p={p} />)}
       </div>
+      <div className="mt-4"><LotCard caseId={id} /></div>
     </Shell>
   )
 }
@@ -178,13 +180,14 @@ function Buyers({ isAdmin }) {
       {data && data.length > 0 && (
         <div className="overflow-x-auto rounded-2xl border border-stone-200 bg-white">
           <table className="w-full text-left text-sm">
-            <thead className="bg-stone-50 text-stone-500"><tr><th className="p-3">Business</th><th>Type</th><th>City</th><th>Open offers</th><th>Status</th>{isAdmin && <th><span className="sr-only">Actions</span></th>}</tr></thead>
+            <thead className="bg-stone-50 text-stone-500"><tr><th className="p-3">Business</th><th>Type</th><th>City</th><th>Open offers</th><th>Reliability</th><th>Status</th>{isAdmin && <th><span className="sr-only">Actions</span></th>}</tr></thead>
             <tbody>
               {data.map((b) => (
                 <tr key={b.id} className="border-t border-stone-100">
                   <td className="p-3 font-semibold">{b.businessName}{b.isDemo && <span className="ml-2 rounded bg-stone-100 px-1.5 text-xs text-stone-500">demo</span>}</td>
                   <td>{b.type}</td><td>{b.city}</td>
                   <td>{b.openOffers.map((o) => `${o.crop} ${o.remainingKg}/${o.capacityKg} kg`).join(', ') || '—'}</td>
+                  <td><ReliabilityBadge buyerId={b.id} /></td>
                   <td>{b.status === 'suspended' ? <span className="text-tomato-700">Suspended</span> : b.verified ? <span className="inline-flex items-center gap-1 text-leaf-700"><CheckCircle2 size={14} /> Verified</span> : 'Pending'}</td>
                   {isAdmin && <td className="space-x-2 whitespace-nowrap p-3 text-right">
                     {!b.verified && b.status !== 'suspended' && <button disabled={busy === b.id} onClick={() => act(b.id, 'verify')} className="rounded-lg bg-leaf-600 px-3 py-1.5 font-semibold text-white">Verify</button>}

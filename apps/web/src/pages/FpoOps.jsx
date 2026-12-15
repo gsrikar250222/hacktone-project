@@ -259,14 +259,17 @@ export function FpoMoneyPage() {
 }
 
 function Money() {
-  const pays = useLoad('/api/v1/fpo/payments')
+  const [show, setShow] = useState('open')
+  const pays = useLoad(`/api/v1/fpo/payments?status=${show}`)
   const rec = useLoad('/api/v1/fpo/ledger/reconciliation')
   const reload = async () => { await Promise.all([pays.reload(), rec.reload()]) }
   const [ev, setEv] = useState({})
   const { busy, error, run } = useAction(reload)
   const r = rec.data
   return (
-    <Shell title="Payments" actions={<Btn tone="light" onClick={reload}>Refresh</Btn>}>
+    <Shell title="Payments" actions={<div className="flex gap-2">
+      <Btn tone="light" onClick={() => setShow(show === 'open' ? 'all' : 'open')}>{show === 'open' ? 'Show paid too' : 'Show open only'}</Btn>
+      <Btn tone="light" onClick={reload}>Refresh</Btn></div>}>
       <p className="mb-4 max-w-3xl text-sm text-stone-600">Buyers pay farmers directly. DARE records what is owed; a payment counts as paid only when the farmer, or an FPO admin with evidence, confirms the money arrived.</p>
       {(pays.error || rec.error) && <ErrorBox error={pays.error || rec.error} retry={reload} />}
       {r && <div className="mb-4 grid gap-4 sm:grid-cols-3">
@@ -289,11 +292,12 @@ function Money() {
                 <td className={`py-3 ${p.overdue ? 'font-semibold text-tomato-700' : ''}`}>{when(p.dueAt)}{p.overdue ? ' (overdue)' : ''}</td>
                 <td className="py-3">{p.status}{p.reference ? ` · ref ${p.reference}` : ''}</td>
                 <td className="py-2 pr-3">
+                  {p.status === 'paid' ? <Link className="font-semibold underline" to={`/receipt/${p.id}`}>Receipt</Link> :
                   <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); run(p.id, `/api/v1/fpo/payments/${p.id}/confirm-received`, { evidence: ev[p.id] }) }}>
                     <input aria-label="Evidence" required minLength={5} maxLength={500} placeholder="UPI ref seen on farmer's phone" value={ev[p.id] || ''}
                       onChange={(e) => setEv({ ...ev, [p.id]: e.target.value })} className="w-56 rounded-lg border border-stone-300 px-2 py-1" />
                     <Btn tone="green" busy={busy === p.id}>Received</Btn>
-                  </form>
+                  </form>}
                   {error?.id === p.id && <p role="alert" className="mt-1 text-tomato-700">{error.text}</p>}
                 </td>
               </tr>))}
