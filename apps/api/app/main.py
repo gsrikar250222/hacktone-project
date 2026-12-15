@@ -29,9 +29,13 @@ SECURITY_HEADERS = {
 async def lifespan(_: FastAPI):
     get_settings().check_production()
     await dbmod.connect()
-    relay = asyncio.create_task(realtime.relay_forever())
+    tasks = [asyncio.create_task(realtime.relay_forever())]
+    if get_settings().run_jobs_in_api:
+        from . import worker  # same idempotent, conditional jobs the separate worker runs
+        tasks.append(asyncio.create_task(worker.run_forever()))
     yield
-    relay.cancel()
+    for t in tasks:
+        t.cancel()
     await dbmod.disconnect()
 
 

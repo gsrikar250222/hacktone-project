@@ -3,6 +3,7 @@
 Objects are private. Clients only ever get short-lived signed URLs.
   s3      any S3-compatible bucket (AWS S3, Cloudflare R2, MinIO); presigned GET URLs
   local   development: files on disk, served by /api/v1/files/{key} with an HMAC-signed expiry
+  mongo   GridFS in the app's own database (free-tier hosting with no bucket); same signed URLs as local
   memory  tests
 """
 from __future__ import annotations
@@ -85,6 +86,31 @@ class LocalStorage(_SignedLocalUrls):
         return next((t for t, e in ALLOWED_TYPES.items() if e == ext), "application/octet-stream")
 
 
+class MongoStorage(_SignedLocalUrls):
+    """GridFS bucket `files` keyed by object key. Re-uploading a key keeps only the newest copy."""
+
+    def _bucket(self):
+        from gridfs import AsyncGridFSBucket
+
+        from ..models import AuditLog  # any initialised document: its database is the app's database
+        return AsyncGridFSBucket(AuditLog.get_pymongo_collection().database, bucket_name="files")
+
+    async def put(self, key: str, data: bytes, content_type: str) -> None:
+        await self._bucket().upload_from_stream(key, data, metadata={"contentType": content_type})
+
+    async def get(self, key: str) -> bytes:
+        from gridfs.errors import NoFile
+        try:
+            stream = await self._bucket().open_download_stream_by_name(key)
+        except NoFile:
+            raise FileNotFoundError(key) from None
+        return await stream.read()
+
+    def content_type(self, key: str) -> str | None:
+        ext = key.rsplit(".", 1)[-1]
+        return next((t for t, e in ALLOWED_TYPES.items() if e == ext), "application/octet-stream")
+
+
 class S3Storage:
     def __init__(self, bucket: str, endpoint_url: str | None, region: str, access_key: str | None,
                  secret_key: str | None, default_seconds: int) -> None:
@@ -122,6 +148,8 @@ def get_storage() -> Storage:
                                  s.s3_secret_access_key, s.signed_url_seconds)
         elif s.storage_backend == "memory":
             _storage = MemoryStorage()
+        elif s.storage_backend == "mongo":
+            _storage = MongoStorage()
         else:
             _storage = LocalStorage(s.local_storage_dir)
     return _storage

@@ -51,7 +51,7 @@ async def jobs_forever(every_s: float = 30.0) -> None:
     while True:
         try:
             report = await workflow.run_periodic()
-            if any(report.values()):
+            if any(any(v.values()) if isinstance(v, dict) else v for v in report.values()):
                 log.info("jobs: %s", report)
         except Exception:
             log.exception("lifecycle jobs failed")

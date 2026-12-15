@@ -50,7 +50,7 @@ class Settings(BaseSettings):
     price_sync_hour_utc: int = 1  # nightly run (06:30 IST ≈ 01:00 UTC)
 
     # File storage (S3-compatible: AWS S3, Cloudflare R2, MinIO …)
-    storage_backend: str = "local"  # local | s3 | memory
+    storage_backend: str = "local"  # local | s3 | mongo | memory
     local_storage_dir: str = "./.uploads"
     public_api_url: str = "http://localhost:8000"
     s3_bucket: str | None = None
@@ -60,6 +60,7 @@ class Settings(BaseSettings):
     s3_secret_access_key: str | None = None
     signed_url_seconds: int = 900
     max_upload_mb: int = 10
+    run_jobs_in_api: bool = False  # free hosting with no separate worker: run lifecycle jobs + price sync in the API
 
     # Speech-to-text (Telugu)
     stt_provider: str = "none"  # none | whisper | bhashini
@@ -93,8 +94,8 @@ class Settings(BaseSettings):
                 raise RuntimeError("OTP_DEV_ECHO / console SMS are not allowed in production")
             if "*" in self.cors_origins:
                 raise RuntimeError("CORS_ORIGINS must list exact origins in production")
-            if self.storage_backend == "memory":
-                raise RuntimeError("STORAGE_BACKEND=memory is for tests only")
+            if self.storage_backend in ("memory", "local"):
+                raise RuntimeError("STORAGE_BACKEND must be s3 or mongo in production (local disk is wiped on redeploy)")
 
 
 @lru_cache
