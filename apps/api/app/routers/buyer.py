@@ -66,8 +66,11 @@ async def _replan_for_offer(offer: BuyerOffer, buyer: Buyer) -> int:
     if not fpo_ids:
         return 0
     near = {"$geoWithin": {"$centerSphere": [buyer.location.coordinates, 400 / 6378.1]}}
-    cases = await RescueCase.find({"crop": offer.crop, "status": {"$in": OPEN_CASE}, "location": near,
-                                   "fpoId": {"$in": fpo_ids}, "spoilageDeadline": {"$gt": utcnow()}}).to_list()
+    flt = {"crop": offer.crop, "status": {"$in": OPEN_CASE}, "location": near,
+           "fpoId": {"$in": fpo_ids}, "spoilageDeadline": {"$gt": utcnow()}}
+    if offer.targetCaseId is not None:  # a lot-specific offer (multi-lot cart) can only rescue that lot
+        flt = {k: v for k, v in flt.items() if k != "location"} | {"_id": offer.targetCaseId}
+    cases = await RescueCase.find(flt).to_list()
     improved = 0
     for case in cases:
         if case.aiGrade is None or case.baselinePricePerKg is None:

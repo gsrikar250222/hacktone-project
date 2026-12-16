@@ -127,6 +127,10 @@ class BuyerOffer(TimestampedDocument):
     # Negotiation: the farmer (or FPO staff for the farmer) can ask for a better price once; the buyer accepts
     # (the offer's prices become the counter prices and DARE re-plans) or declines. History is in the audit log.
     counter: dict[str, Any] | None = None  # pricesPerKg, note, caseId, byRole, at, status: open|accepted|declined
+    # Multi-lot cart: an offer made for one specific lot. The planner uses it for that lot only, so capacity a
+    # buyer split across several lots is never double-counted. None = a normal offer for any lot of the crop.
+    targetCaseId: PydanticObjectId | None = None
+    cartId: PydanticObjectId | None = None
 
     class Settings(TimestampedDocument.Settings):
         name = "buyer_offers"
@@ -907,9 +911,34 @@ class HarvestPlan(TimestampedDocument):
         ]
 
 
+# ── buyer_carts (multi-lot buying: one open cart per buyer) ───────────────
+class CartItem(BaseModel):
+    caseId: PydanticObjectId
+    pricesPerKg: GradePrices
+    maxKg: int = Field(gt=0, le=500_000)
+    addedAt: datetime = Field(default_factory=utcnow)
+
+
+class BuyerCart(TimestampedDocument):
+    """Lots a buyer wants to bid on together. Prices and kg are the buyer's own. Checkout turns each item into
+    an offer targeted at that lot (DARE then decides, as for any offer); nothing is bought at checkout."""
+
+    buyerId: PydanticObjectId
+    items: list[CartItem] = Field(default_factory=list, max_length=20)
+    totalCapacityKg: int | None = Field(default=None, gt=0, le=2_000_000)  # truck/storage limit across lots
+    status: Literal["open", "checked_out"] = "open"
+    checkedOutAt: datetime | None = None
+    result: list[dict[str, Any]] = Field(default_factory=list)
+
+    class Settings(TimestampedDocument.Settings):
+        name = "buyer_carts"
+        indexes = [IndexModel([("buyerId", ASCENDING)], unique=True, name="one_open_cart_per_buyer",
+                              partialFilterExpression={"status": "open"})]
+
+
 ALL_DOCUMENTS: list[type[Document]] = [
     User, Farmer, Buyer, BuyerOffer, Fpo, RescueCase, RescuePlan, Shipment, Payment, Transporter,
     MandiPrice, Notification, AuditLog, OtpSession, AuthSession, RateLimit, RealtimeEvent, Counter,
     OrgBuyerLink, IdempotencyRecord, LedgerJournal, Dispute, TransportQuote, OutboxEvent,
-    WaContact, WaMessage, WaCode, FarmExpense, HarvestPlan,
+    WaContact, WaMessage, WaCode, FarmExpense, HarvestPlan, BuyerCart,
 ]

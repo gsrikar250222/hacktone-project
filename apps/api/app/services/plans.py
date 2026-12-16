@@ -91,6 +91,8 @@ async def gather_candidates(case: RescueCase, now=None):
                                                                  OrgBuyerLink.status == "verified").to_list()} \
         if case.fpoId else {}
     offers = [o for o in offers if o.buyerId in links]
+    # An offer a buyer made for one specific lot (multi-lot cart) is only for that lot.
+    offers = [o for o in offers if o.targetCaseId is None or o.targetCaseId == case.id]
     settings = await cost_settings_for(case)
     # Track record: buyer cancellations (any lot) in the last 30 days → hard exclusion at the FPO's limit.
     recent_cancels: dict = {}
