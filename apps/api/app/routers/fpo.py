@@ -421,3 +421,34 @@ async def finance_export(user: User = Depends(require_roles("fpo_admin", "super_
 def _csv_safe(v: str) -> str:
     """Stop spreadsheet formula injection from free-text fields."""
     return "'" + v if v[:1] in ("=", "+", "-", "@") else v
+
+
+@router.get("/farmers/performance")
+async def farmers_performance(user: User = Depends(require_roles(*FPO_ROLES)),
+                              sort: Literal["score", "earnings", "lots", "name"] = "score",
+                              fpoId: PydanticObjectId | None = None):
+    """Member farmers' lots, earnings and guidance score, to see who needs support. Not a ranking for buyers
+    or the planner, and never a reason to penalise a farmer."""
+    from ..services.performance import DISCLAIMER, farmer_metrics
+    fpo_id = _finance_fpo(user, fpoId)
+    rows = [await farmer_metrics(f) for f in await Farmer.find(Farmer.fpoId == fpo_id).limit(500).to_list()]
+    key = {"score": lambda r: -(r["score"]["score"] if r["score"]["score"] is not None else -1),
+           "earnings": lambda r: -r["earnings"]["settledNetPaise"], "lots": lambda r: -r["lots"]["reported"],
+           "name": lambda r: (r["name"] or "").lower()}[sort]
+    rows.sort(key=key)
+    scored = [r["score"]["score"] for r in rows if r["score"]["score"] is not None]
+    return {"farmers": rows, "disclaimer": DISCLAIMER,
+            "totals": {"farmers": len(rows), "lotsReported": sum(r["lots"]["reported"] for r in rows),
+                       "lotsRescued": sum(r["lots"]["rescued"] for r in rows),
+                       "settledNetPaise": sum(r["earnings"]["settledNetPaise"] for r in rows),
+                       "medianScore": sorted(scored)[len(scored) // 2] if scored else None,
+                       "needSupport": sum(1 for s in scored if s < 50)}}
+
+
+@router.get("/farmers/{farmer_id}/performance")
+async def farmer_performance(farmer_id: PydanticObjectId, user: User = Depends(require_roles(*FPO_ROLES))):
+    from ..services.performance import farmer_metrics
+    f = await Farmer.get(farmer_id)
+    if f is None or (user.role != "super_admin" and f.fpoId != user.fpoId):
+        raise HTTPException(404, "Farmer not found")
+    return await farmer_metrics(f)

@@ -341,3 +341,57 @@ async def edit_harvest(harvest_id: PydanticObjectId, body: HarvestPatch, request
     await h.save()
     await audit(user.id, "harvest.updated", "harvest_plans", h.id, before, h, client_ip(request))
     return _harvest_out(h, await advice(h) if h.status == "planned" else None)
+
+
+# ── performance ───────────────────────────────────────────────────────────
+@router.get("/performance")
+async def my_performance(fu=Depends(current_farmer)):
+    """Your lots, earnings (ledger) and a guidance score with every component shown."""
+    from ..services.performance import farmer_metrics
+    return await farmer_metrics(fu[1])
+
+
+# ── offline bundle ────────────────────────────────────────────────────────
+@router.get("/offline-bundle")
+async def offline_bundle(request: Request, fu=Depends(current_farmer)):
+    """Everything the farmer app caches for offline use, in one small response: recent lots, 7-day prices for
+    the farmer's crops, expenses, active harvest plans, profit and performance. Sends 304 when nothing
+    changed since the app's last copy (If-None-Match), so a 2G refresh costs a few bytes."""
+    import hashlib
+    import json
+
+    from fastapi.responses import JSONResponse, Response
+
+    from ..models import Fpo, HarvestPlan, Notification
+    from ..services.cases import case_out
+    from ..services.harvest import advice
+    from ..services.performance import farmer_metrics
+    from ..services.prices import price_series
+    user, farmer = fu
+    cases = await RescueCase.find(RescueCase.farmerId == farmer.id).sort(-RescueCase.createdAt).limit(20).to_list()
+    fpo = await Fpo.get(farmer.fpoId) if farmer.fpoId else None
+    crops = (farmer.crops or ["Tomato"])[:5]
+    prices = {}
+    for crop in crops:
+        rows = await price_series(crop, fpo.settings.baselineMarket if fpo else None, 7)
+        prices[crop] = [{"date": r.date.date().isoformat(), "market": r.meta.market, "modalPrice": r.modalPrice,
+                         "source": r.source} for r in rows]
+    expenses = await FarmExpense.find(_expense_filter(farmer, None, None, None, None)).sort(
+        [("spentOn", -1)]).limit(100).to_list()
+    harvests = await HarvestPlan.find({"farmerId": farmer.id, "status": "planned",
+                                       "windowEnd": {"$gte": utcnow().date().isoformat()}}).sort("windowStart").to_list()
+    data = {
+        "cases": [(await case_out(c)).model_dump(mode="json") for c in cases],
+        "prices": prices,
+        "expenses": [_out(e).model_dump(mode="json") for e in expenses],
+        "harvests": [_harvest_out(h, await advice(h)) for h in harvests],
+        "profit": await profit_summary(farmer),
+        "performance": await farmer_metrics(farmer),
+        "unreadNotifications": await Notification.find({"userId": user.id, "readAt": None}).count(),
+    }
+    body = json.dumps(data, sort_keys=True, default=str, separators=(",", ":"))
+    etag = '"' + hashlib.sha256(body.encode()).hexdigest()[:32] + '"'
+    if request.headers.get("if-none-match") == etag:
+        return Response(status_code=304, headers={"ETag": etag})
+    return JSONResponse({**json.loads(body), "generatedAt": utcnow().isoformat(), "etag": etag},
+                        headers={"ETag": etag, "Cache-Control": "private, no-cache"})
