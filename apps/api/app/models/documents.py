@@ -936,9 +936,46 @@ class BuyerCart(TimestampedDocument):
                               partialFilterExpression={"status": "open"})]
 
 
+# ── anomaly_flags (fraud and anomaly signals for human review) ────────────
+AnomalyRule = Literal["offer_price_outlier", "quantity_overstated", "buyer_short_receipts", "payment_claim_disputed",
+                      "buyer_cancels_after_confirm", "listing_burst", "duplicate_listing", "ledger_mismatch"]
+
+
+class AnomalyFlag(TimestampedDocument):
+    """A signal that something may be wrong, with the numbers behind it. Flags are for FPO staff to review.
+    They never change a plan, a buyer's or farmer's status, reliability, exclusion or money: any action is a
+    separate, deliberate step through the existing tools."""
+
+    fpoId: PydanticObjectId | None = None
+    key: str = Field(max_length=200)  # rule:subject (one flag per rule and subject, updated on every scan)
+    rule: AnomalyRule
+    subjectType: Literal["buyer", "farmer", "offer", "case", "ledger"]
+    subjectId: str = Field(max_length=80)
+    subjectLabel: str | None = Field(default=None, max_length=160)
+    score: int = Field(ge=0, le=100)
+    severity: Literal["low", "medium", "high"]
+    title: str = Field(max_length=200)
+    explanation: str = Field(max_length=600)
+    evidence: dict[str, Any] = Field(default_factory=dict)
+    active: bool = True  # false once the latest scan no longer sees the pattern (kept for history)
+    firstSeenAt: datetime = Field(default_factory=utcnow)
+    lastSeenAt: datetime = Field(default_factory=utcnow)
+    status: Literal["open", "reviewed_ok", "confirmed", "dismissed"] = "open"
+    reviewedBy: PydanticObjectId | None = None
+    reviewedAt: datetime | None = None
+    reviewNote: str | None = Field(default=None, max_length=500)
+
+    class Settings(TimestampedDocument.Settings):
+        name = "anomaly_flags"
+        indexes = [
+            IndexModel([("fpoId", ASCENDING), ("key", ASCENDING)], unique=True, name="fpo_key_unique"),
+            IndexModel([("fpoId", ASCENDING), ("status", ASCENDING), ("score", DESCENDING)], name="fpo_status_score"),
+        ]
+
+
 ALL_DOCUMENTS: list[type[Document]] = [
     User, Farmer, Buyer, BuyerOffer, Fpo, RescueCase, RescuePlan, Shipment, Payment, Transporter,
     MandiPrice, Notification, AuditLog, OtpSession, AuthSession, RateLimit, RealtimeEvent, Counter,
     OrgBuyerLink, IdempotencyRecord, LedgerJournal, Dispute, TransportQuote, OutboxEvent,
-    WaContact, WaMessage, WaCode, FarmExpense, HarvestPlan, BuyerCart,
+    WaContact, WaMessage, WaCode, FarmExpense, HarvestPlan, BuyerCart, AnomalyFlag,
 ]
