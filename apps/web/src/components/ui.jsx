@@ -71,28 +71,77 @@ export function Money({ value, className = '' }) {
 }
 
 /**
- * Slot for Higgsfield AI media.
- * Generate a video/image in Higgsfield, drop the file in /public/media and pass `src`.
- * Until then it renders an animated illustrated placeholder.
+ * Slot for realistic AI video (Higgsfield or Runway).
+ * Drop an optimized clip at /public/media/<name>.mp4 plus a poster <name>.jpg (npm run videos:optimize).
+ * - The animated illustration (children) shows until the clip can play, and stays if the file is missing.
+ * - Videos load only when near the viewport and pause when scrolled away.
+ * - With reduced motion or data saver on, only the still poster is shown.
  */
-export function MediaSlot({ src, type = 'video', prompt, className = '', overlay = '', children }) {
-  // Shows the Runway / Higgsfield video when the file exists in public/media,
-  // otherwise falls back to the animated illustration passed as children.
+export function MediaSlot({ src, type = 'video', prompt, poster, eager = false, className = '', overlay = '', children }) {
+  const ref = useRef(null)
+  const videoRef = useRef(null)
   const [failed, setFailed] = useState(false)
   const [ready, setReady] = useState(false)
+  const [posterReady, setPosterReady] = useState(false)
+  const [near, setNear] = useState(eager)
+  const [visible, setVisible] = useState(eager)
+  const posterSrc = poster ?? (src && type === 'video' ? src.replace(/\.mp4$/, '.jpg') : undefined)
+  const stillOnly = useStillOnly()
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof IntersectionObserver === 'undefined') { setNear(true); setVisible(true); return }
+    const io = new IntersectionObserver(([e]) => {
+      setVisible(e.isIntersecting)
+      if (e.isIntersecting) setNear(true)
+    }, { rootMargin: '300px 0px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+
+  useEffect(() => {
+    const v = videoRef.current
+    if (!v || !ready) return
+    if (visible) v.play?.().catch(() => {})
+    else v.pause?.()
+  }, [visible, ready])
+
   if (!src || failed) {
-    return <div className={`overflow-hidden ${className}`} data-video-prompt={prompt}>{children}</div>
+    return <div ref={ref} className={`overflow-hidden ${className}`} data-video-prompt={prompt}>{children}</div>
   }
+  const showMedia = ready || posterReady
   return (
-    <div className={`overflow-hidden ${className}`}>
-      {!ready && children}
+    <div ref={ref} className={`overflow-hidden ${className}`} data-video-prompt={prompt}>
+      {!showMedia && children}
+      {type === 'video' && posterSrc && (
+        <img src={posterSrc} alt="" aria-hidden="true" decoding="async" loading={eager ? 'eager' : 'lazy'}
+          onLoad={() => setPosterReady(true)} onError={() => stillOnly && setFailed(true)}
+          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${posterReady && !ready ? 'opacity-100' : 'opacity-0'}`} />
+      )}
       {type === 'video'
-        ? <video src={src} autoPlay muted loop playsInline preload="auto" onError={() => setFailed(true)} onCanPlay={() => setReady(true)}
+        ? near && !stillOnly && (
+          <video ref={videoRef} src={src} autoPlay muted loop playsInline preload="auto" aria-hidden="true"
+            onError={() => setFailed(true)} onCanPlay={() => setReady(true)}
             className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${ready ? 'opacity-100' : 'opacity-0'}`} />
-        : <img src={src} alt={prompt} onError={() => setFailed(true)} onLoad={() => setReady(true)} className="absolute inset-0 h-full w-full object-cover" />}
-      {ready && overlay && <div className={`absolute inset-0 ${overlay}`} />}
+        )
+        : <img src={src} alt={prompt} loading={eager ? 'eager' : 'lazy'} onError={() => setFailed(true)} onLoad={() => setReady(true)} className="absolute inset-0 h-full w-full object-cover" />}
+      {showMedia && overlay && <div className={`absolute inset-0 ${overlay}`} />}
     </div>
   )
+}
+
+/** True when the visitor asked for less motion or less data: show posters instead of video. */
+function useStillOnly() {
+  const [still, setStill] = useState(false)
+  useEffect(() => {
+    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+    const saveData = navigator.connection?.saveData === true
+    const update = () => setStill(saveData || !!mq?.matches)
+    update()
+    mq?.addEventListener?.('change', update)
+    return () => mq?.removeEventListener?.('change', update)
+  }, [])
+  return still
 }
 
 export function Logo({ dark = false }) {

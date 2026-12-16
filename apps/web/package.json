@@ -10,7 +10,8 @@
     "test": "vitest run",
     "preview": "vite preview",
     "build:single": "vite build --mode single",
-    "videos": "node scripts/generate-videos.mjs"
+    "videos": "node scripts/generate-videos.mjs",
+    "videos:optimize": "node scripts/optimize-videos.mjs"
   },
   "dependencies": {
     "canvas-confetti": "^1.9.4",

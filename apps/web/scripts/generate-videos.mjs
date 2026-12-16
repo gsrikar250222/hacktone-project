@@ -7,7 +7,8 @@
 //  3. Run:   npm run videos            (all clips)
 //            npm run videos -- hero    (just one clip)
 //
-//  Clips are saved to public/media/*.mp4. The website picks them up automatically;
+//  Raw clips are saved to media-src/; then `npm run videos:optimize` writes small MP4s + posters to public/media.
+//  The website picks them up automatically;
 //  until a clip exists, the animated illustration is shown instead.
 //  ⚠️ Every clip uses Runway credits (paid). Existing files are skipped.
 // ─────────────────────────────────────────────────────────────
@@ -27,41 +28,46 @@ const LOOK =
   'shallow depth of field, subtle handheld camera movement, realistic skin and fabric textures, fine film grain, ' +
   'true-to-life colour grading. No text, no logos, no watermarks, no cartoon or CGI look.'
 
+// Shot list (also used for Higgsfield: paste the same prompt there). Setting: Madanapalle, Chittoor district,
+// Andhra Pradesh, one of India's biggest tomato belts. People are shown working with dignity, never as victims.
 export const SHOTS = [
   {
     file: 'hero.mp4',
     prompt:
-      'Wide aerial drone shot at golden-hour sunrise slowly pushing forward over lush green tomato fields in rural Andhra Pradesh, India. ' +
-      'Rows of tomato plants heavy with ripe red tomatoes, low mist over the fields, distant hills, a small red farmhouse, ' +
-      'a few farmers in colourful cotton clothing working between the rows. ' + LOOK,
+      'Slow aerial drone push-in at sunrise over tomato fields near Madanapalle, Andhra Pradesh, India: staked rows of tomato plants ' +
+      'heavy with ripe red fruit, red laterite soil, granite hills of the Eastern Ghats in soft haze. Farmers in cotton shirts, lungis ' +
+      'and saris carry plastic crates of tomatoes along the field edge to a small white pickup truck. Calm, hopeful mood. ' + LOOK,
   },
   {
     file: 'harvest.mp4',
     prompt:
-      'Close-up of an Indian woman farmer’s hands picking ripe red tomatoes from the vine and placing them gently into a plastic crate, ' +
-      'morning sunlight through leaves, dew drops on tomatoes, slow camera dolly following her hands. ' + LOOK,
+      'Close-up, eye-level: a Telugu woman farmer in a cotton sari and headscarf picks ripe red tomatoes from staked vines and places them ' +
+      'in a stackable red plastic crate. Early-morning backlight through leaves, dew on the fruit, her confident practised hands, ' +
+      'slow dolly alongside. ' + LOOK,
   },
   {
     file: 'mandi.mp4',
     prompt:
-      'Busy wholesale vegetable market (mandi) in a South Indian town at early morning: men stacking crates of tomatoes onto a small ' +
-      'green Tata Ace style mini truck, sacks of onions nearby, warm light, dust in the air, the camera slowly tracks sideways. ' + LOOK,
+      'Madanapalle agricultural market yard (tomato mandi) at dawn: rows of tomato crates stacked high under a tin roof, traders and farmers ' +
+      'talking, workers loading crates onto a small Indian mini truck and a Tata lorry, warm sodium lights mixing with sunrise, slow sideways ' +
+      'tracking shot. ' + LOOK,
   },
   {
     file: 'sorting.mp4',
     prompt:
-      'Inside a clean food processing unit: fresh tomatoes moving on a stainless-steel sorting conveyor, workers in hairnets and gloves ' +
-      'checking and sorting them by quality, water spray glistening, soft overhead light, slow push-in. ' + LOOK,
+      'Small farmer-cooperative packhouse in rural Andhra Pradesh: tomatoes on a simple stainless-steel sorting table, Indian workers in ' +
+      'aprons, hairnets and gloves grading them by size and colour into separate crates, daylight from open shutters, slow push-in. ' + LOOK,
   },
   {
     file: 'produce.mp4',
     prompt:
-      'Slow-motion macro tabletop shot of fresh vegetables tumbling onto a rustic wooden table: red tomatoes, purple onions, green chillies, ' +
-      'orange carrots, yellow mangoes and purple brinjals, water droplets splashing, soft window light, black background. ' + LOOK,
+      'Slow-motion macro tabletop shot: fresh red tomatoes, small red onions, green chillies and brinjals tumbling into a woven basket on a ' +
+      'rustic wooden table, water droplets catching window light, dark warm background. ' + LOOK,
   },
 ]
 
-const OUT = path.resolve('public/media')
+// Raw downloads go to media-src/; run `npm run videos:optimize` to compress them into public/media.
+const OUT = path.resolve('media-src')
 
 // Load .env without extra packages (keeps the key out of the code and out of git)
 try {
@@ -94,7 +100,7 @@ async function main() {
       const res = await fetch(url)
       if (!res.ok) throw new Error(`Download failed: HTTP ${res.status}`)
       await fs.writeFile(dest, Buffer.from(await res.arrayBuffer()))
-      console.log(`✓ Saved public/media/${shot.file}  (task ${task.id})`)
+      console.log(`✓ Saved media-src/${shot.file}  (task ${task.id})`)
     } catch (err) {
       if (err instanceof TaskFailedError) {
         console.error(`✗ ${shot.file} failed:`, err.taskDetails?.failure ?? err.taskDetails)
@@ -105,7 +111,7 @@ async function main() {
       }
     }
   }
-  console.log('\nDone. Run `npm run dev` to see the videos, then commit public/media and push to deploy.')
+  console.log('\nDone. Next: `npm run videos:optimize`, check with `npm run dev`, then commit public/media and push.')
 }
 
 const exists = (p) => fs.access(p).then(() => true, () => false)

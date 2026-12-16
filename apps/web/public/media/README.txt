@@ -1,1 +1,1 @@
-Runway clips go here (npm run videos).
+Optimized clips + posters go here (npm run videos:optimize). See apps/web/README.md.
