@@ -37,10 +37,20 @@ class Settings(BaseSettings):
     twilio_account_sid: str | None = None
     twilio_auth_token: str | None = None
     twilio_from: str | None = None
-    whatsapp_provider: str = "none"  # none | meta
+    whatsapp_provider: str = "none"  # none | mock (dev/tests: logs, sends nothing) | meta (WhatsApp Cloud API)
     whatsapp_phone_number_id: str | None = None
     whatsapp_access_token: str | None = None
     whatsapp_template_lang: str = "en"
+    # WhatsApp channel (docs/whatsapp.md). Webhook: GET/POST /api/v1/whatsapp/webhook
+    whatsapp_app_secret: str | None = None    # Meta app secret: checks X-Hub-Signature-256 on every webhook call
+    whatsapp_verify_token: str | None = None  # any long random string, also typed into the Meta webhook settings
+    whatsapp_graph_version: str = "v26.0"
+    whatsapp_business_number: str | None = None  # E.164 shown to users ("message us on ...")
+    whatsapp_link_requires_sms_otp: bool = True  # linking a WhatsApp number also needs an SMS code (or app code)
+    whatsapp_reengage_template: str | None = None  # approved template used outside the 24-hour window
+    whatsapp_messages_per_minute: int = 20     # inbound messages per WhatsApp number per minute
+    whatsapp_audio_convert: str = "none"       # none | wav (needs ffmpeg on PATH; else the original audio is sent)
+    whatsapp_step_up_minutes: int = 10         # FPO high-risk actions: SMS code valid for this long
 
     # Mandi prices (AGMARKNET dataset on data.gov.in)
     data_gov_api_key: str | None = None
@@ -95,6 +105,10 @@ class Settings(BaseSettings):
                 raise RuntimeError("OTP_DEV_ECHO / console SMS are not allowed in production")
             if "*" in self.cors_origins:
                 raise RuntimeError("CORS_ORIGINS must list exact origins in production")
+            if self.whatsapp_provider == "mock":
+                raise RuntimeError("WHATSAPP_PROVIDER=mock is not allowed in production")
+            if self.whatsapp_provider == "meta" and not (self.whatsapp_app_secret and self.whatsapp_verify_token):
+                raise RuntimeError("WHATSAPP_APP_SECRET and WHATSAPP_VERIFY_TOKEN are required with WHATSAPP_PROVIDER=meta")
             if self.storage_backend in ("memory", "local"):
                 raise RuntimeError("STORAGE_BACKEND must be s3 or mongo in production (local disk is wiped on redeploy)")
 

@@ -625,6 +625,53 @@
     }
    }
   },
+  "/api/v1/me/photo": {
+   "post": {
+    "tags": [
+     "me"
+    ],
+    "summary": "Upload Profile Photo",
+    "description": "The user's own profile photo (farmers send it during registration, also from WhatsApp). Replaces the old one.",
+    "operationId": "upload_profile_photo_api_v1_me_photo_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_upload_profile_photo_api_v1_me_photo_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PhotoOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
   "/api/v1/cases": {
    "post": {
     "tags": [
@@ -985,6 +1032,61 @@
         "schema": {
          "$ref": "#/components/schemas/AcceptOut"
         }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/cases/{case_id}/what-if": {
+   "post": {
+    "tags": [
+     "cases"
+    ],
+    "summary": "What If",
+    "description": "DARE what-if: re-run the planner on this lot's real inputs with stated changes (wait, re-sort, sell less,\na buyer drops out, a different price floor). Read-only: nothing is saved, booked or sent to buyers.",
+    "operationId": "what_if_api_v1_cases__case_id__what_if_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/WhatIfIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
        }
       }
      },
@@ -2595,6 +2697,382 @@
       "HTTPBearer": []
      }
     ]
+   }
+  },
+  "/api/v1/fpo/harvest-calendar": {
+   "get": {
+    "tags": [
+     "fpo"
+    ],
+    "summary": "Harvest Calendar",
+    "description": "Members' planned harvests per day (their estimates) next to real open buyer demand.",
+    "operationId": "harvest_calendar_api_v1_fpo_harvest_calendar_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "crop",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Crop"
+      }
+     },
+     {
+      "name": "from",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+       "title": "From"
+      }
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+       "title": "To"
+      }
+     },
+     {
+      "name": "fpoId",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/PydanticObjectId"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Fpoid"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/fpo/finance/summary": {
+   "get": {
+    "tags": [
+     "fpo"
+    ],
+    "summary": "Finance Summary",
+    "description": "FPO money at a glance: settled sales, receipts, receivables aging, by crop and buyer, monthly trend,\nreconciliation status (actual), and accepted-but-unsettled loads (estimate).",
+    "operationId": "finance_summary_api_v1_fpo_finance_summary_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "from",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "From"
+      }
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "To"
+      }
+     },
+     {
+      "name": "fpoId",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/PydanticObjectId"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Fpoid"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/fpo/finance/export.csv": {
+   "get": {
+    "tags": [
+     "fpo"
+    ],
+    "summary": "Finance Export",
+    "description": "Ledger journals of the period, one line per journal line (for the FPO's accountant).",
+    "operationId": "finance_export_api_v1_fpo_finance_export_csv_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "from",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "From"
+      }
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "To"
+      }
+     },
+     {
+      "name": "fpoId",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/PydanticObjectId"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Fpoid"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/fpo/farmers/performance": {
+   "get": {
+    "tags": [
+     "fpo"
+    ],
+    "summary": "Farmers Performance",
+    "description": "Member farmers' lots, earnings and guidance score, to see who needs support. Not a ranking for buyers\nor the planner, and never a reason to penalise a farmer.",
+    "operationId": "farmers_performance_api_v1_fpo_farmers_performance_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "score",
+        "earnings",
+        "lots",
+        "name"
+       ],
+       "type": "string",
+       "default": "score",
+       "title": "Sort"
+      }
+     },
+     {
+      "name": "fpoId",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/PydanticObjectId"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Fpoid"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/fpo/farmers/{farmer_id}/performance": {
+   "get": {
+    "tags": [
+     "fpo"
+    ],
+    "summary": "Farmer Performance",
+    "operationId": "farmer_performance_api_v1_fpo_farmers__farmer_id__performance_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "farmer_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
    }
   },
   "/api/v1/uploads/voice": {
@@ -5391,6 +5869,998 @@
     }
    }
   },
+  "/api/v1/farm/expenses": {
+   "post": {
+    "tags": [
+     "farm"
+    ],
+    "summary": "Add Expense",
+    "description": "Record one cost. Retrying with the same clientId (offline queue) returns the first record.",
+    "operationId": "add_expense_api_v1_farm_expenses_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ExpenseIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ExpenseOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "farm"
+    ],
+    "summary": "List Expenses",
+    "operationId": "list_expenses_api_v1_farm_expenses_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "crop",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Crop"
+      }
+     },
+     {
+      "name": "caseId",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/PydanticObjectId"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Caseid"
+      }
+     },
+     {
+      "name": "from",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "From"
+      }
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "To"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 1000,
+       "minimum": 1,
+       "default": 200,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/ExpenseOut"
+         },
+         "title": "Response List Expenses Api V1 Farm Expenses Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/farm/expenses/{expense_id}": {
+   "patch": {
+    "tags": [
+     "farm"
+    ],
+    "summary": "Edit Expense",
+    "operationId": "edit_expense_api_v1_farm_expenses__expense_id__patch",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "expense_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ExpensePatch"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ExpenseOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "farm"
+    ],
+    "summary": "Delete Expense",
+    "operationId": "delete_expense_api_v1_farm_expenses__expense_id__delete",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "expense_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/farm/profit": {
+   "get": {
+    "tags": [
+     "farm"
+    ],
+    "summary": "Profit",
+    "operationId": "profit_api_v1_farm_profit_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "crop",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Crop"
+      }
+     },
+     {
+      "name": "from",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "From"
+      }
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "To"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/farm/harvests": {
+   "post": {
+    "tags": [
+     "farm"
+    ],
+    "summary": "Add Harvest",
+    "operationId": "add_harvest_api_v1_farm_harvests_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/HarvestIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "farm"
+    ],
+    "summary": "List Harvests",
+    "operationId": "list_harvests_api_v1_farm_harvests_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "include",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "active",
+        "all"
+       ],
+       "type": "string",
+       "default": "active",
+       "title": "Include"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/farm/harvests/{harvest_id}": {
+   "patch": {
+    "tags": [
+     "farm"
+    ],
+    "summary": "Edit Harvest",
+    "operationId": "edit_harvest_api_v1_farm_harvests__harvest_id__patch",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "harvest_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/HarvestPatch"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/farm/performance": {
+   "get": {
+    "tags": [
+     "farm"
+    ],
+    "summary": "My Performance",
+    "description": "Your lots, earnings (ledger) and a guidance score with every component shown.",
+    "operationId": "my_performance_api_v1_farm_performance_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/farm/offline-bundle": {
+   "get": {
+    "tags": [
+     "farm"
+    ],
+    "summary": "Offline Bundle",
+    "description": "Everything the farmer app caches for offline use, in one small response: recent lots, 7-day prices for\nthe farmer's crops, expenses, active harvest plans, profit and performance. Sends 304 when nothing\nchanged since the app's last copy (If-None-Match), so a 2G refresh costs a few bytes.",
+    "operationId": "offline_bundle_api_v1_farm_offline_bundle_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/buyer/cart": {
+   "get": {
+    "tags": [
+     "buyer"
+    ],
+    "summary": "Get Cart",
+    "operationId": "get_cart_api_v1_buyer_cart_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/buyer/cart/items/{case_id}": {
+   "put": {
+    "tags": [
+     "buyer"
+    ],
+    "summary": "Put Item",
+    "operationId": "put_item_api_v1_buyer_cart_items__case_id__put",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ItemIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "buyer"
+    ],
+    "summary": "Remove Item",
+    "operationId": "remove_item_api_v1_buyer_cart_items__case_id__delete",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/buyer/cart/capacity": {
+   "put": {
+    "tags": [
+     "buyer"
+    ],
+    "summary": "Set Capacity",
+    "operationId": "set_capacity_api_v1_buyer_cart_capacity_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CapacityIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/buyer/cart/checkout": {
+   "post": {
+    "tags": [
+     "buyer"
+    ],
+    "summary": "Checkout",
+    "description": "One transaction: re-check every lot, allocate capacity, create one lot-specific offer per allocated\nlot, close the cart. Then DARE re-plans each lot and keeps a new plan only if it pays the farmer more.",
+    "operationId": "checkout_api_v1_buyer_cart_checkout_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CheckoutIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/buyer/cart/history": {
+   "get": {
+    "tags": [
+     "buyer"
+    ],
+    "summary": "History",
+    "operationId": "history_api_v1_buyer_cart_history_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/fpo/anomalies/scan": {
+   "post": {
+    "tags": [
+     "fpo"
+    ],
+    "summary": "Run Scan",
+    "operationId": "run_scan_api_v1_fpo_anomalies_scan_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "fpoId",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/PydanticObjectId"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Fpoid"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/fpo/anomalies": {
+   "get": {
+    "tags": [
+     "fpo"
+    ],
+    "summary": "List Flags",
+    "operationId": "list_flags_api_v1_fpo_anomalies_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "fpoId",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/PydanticObjectId"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Fpoid"
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "open",
+        "reviewed_ok",
+        "confirmed",
+        "dismissed",
+        "all"
+       ],
+       "type": "string",
+       "default": "open",
+       "title": "Status"
+      }
+     },
+     {
+      "name": "rule",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 40
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Rule"
+      }
+     },
+     {
+      "name": "activeOnly",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Activeonly"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/fpo/anomalies/{flag_id}/review": {
+   "post": {
+    "tags": [
+     "fpo"
+    ],
+    "summary": "Review",
+    "description": "Record a person's judgement. 'confirmed' records that staff believe it; it still changes nothing else.",
+    "operationId": "review_api_v1_fpo_anomalies__flag_id__review_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "flag_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     },
+     {
+      "name": "fpoId",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "$ref": "#/components/schemas/PydanticObjectId"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Fpoid"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReviewIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/map/nearby": {
    "get": {
     "tags": [
@@ -5530,6 +7000,77 @@
         "schema": {
          "$ref": "#/components/schemas/HTTPValidationError"
         }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/whatsapp/link-code": {
+   "post": {
+    "tags": [
+     "whatsapp"
+    ],
+    "summary": "Link Code",
+    "description": "Send `LINK <code>` from the WhatsApp account on this same phone number to link it without an SMS.",
+    "operationId": "link_code_api_v1_whatsapp_link_code_post",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LinkCodeOut"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/whatsapp/link": {
+   "delete": {
+    "tags": [
+     "whatsapp"
+    ],
+    "summary": "Unlink",
+    "description": "Disconnect WhatsApp from this account (the number must link again with a code to use it).",
+    "operationId": "unlink_api_v1_whatsapp_link_delete",
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/whatsapp/status": {
+   "get": {
+    "tags": [
+     "whatsapp"
+    ],
+    "summary": "Channel Status",
+    "operationId": "channel_status_api_v1_whatsapp_status_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
        }
       }
      }
@@ -5789,6 +7330,21 @@
      "file"
     ],
     "title": "Body_upload_photo_api_v1_uploads_photo_post"
+   },
+   "Body_upload_profile_photo_api_v1_me_photo_post": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "format": "binary",
+      "contentMediaType": "application/octet-stream",
+      "title": "File"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file"
+    ],
+    "title": "Body_upload_profile_photo_api_v1_me_photo_post"
    },
    "Body_upload_voice_api_v1_uploads_voice_post": {
     "properties": {
@@ -6485,6 +8041,25 @@
      "feasible"
     ],
     "title": "CancelOut"
+   },
+   "CapacityIn": {
+    "properties": {
+     "totalCapacityKg": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 2000000.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Totalcapacitykg"
+     }
+    },
+    "type": "object",
+    "title": "CapacityIn"
    },
    "CaseCreate": {
     "properties": {
@@ -7201,6 +8776,19 @@
      "total"
     ],
     "title": "CasePage"
+   },
+   "CheckoutIn": {
+    "properties": {
+     "validHours": {
+      "type": "number",
+      "maximum": 72.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Validhours",
+      "default": 12
+     }
+    },
+    "type": "object",
+    "title": "CheckoutIn"
    },
    "CorrectionIn": {
     "properties": {
@@ -7926,6 +9514,262 @@
     ],
     "title": "EvidenceIn"
    },
+   "ExpenseIn": {
+    "properties": {
+     "crop": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 40,
+        "minLength": 2
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Crop"
+     },
+     "category": {
+      "type": "string",
+      "enum": [
+       "seed",
+       "fertilizer",
+       "pesticide",
+       "labour",
+       "irrigation",
+       "machinery",
+       "transport",
+       "packaging",
+       "land_lease",
+       "storage",
+       "other"
+      ],
+      "title": "Category"
+     },
+     "amountPaise": {
+      "type": "integer",
+      "maximum": 1000000000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Amountpaise"
+     },
+     "spentOn": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "title": "Spenton"
+     },
+     "caseId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[0-9a-f]{24}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Caseid"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "clientId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 64,
+        "minLength": 8,
+        "pattern": "^[A-Za-z0-9_-]+$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Clientid"
+     }
+    },
+    "type": "object",
+    "required": [
+     "category",
+     "amountPaise",
+     "spentOn"
+    ],
+    "title": "ExpenseIn"
+   },
+   "ExpenseOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "crop": {
+      "type": "string",
+      "title": "Crop"
+     },
+     "category": {
+      "type": "string",
+      "title": "Category"
+     },
+     "amountPaise": {
+      "type": "integer",
+      "title": "Amountpaise"
+     },
+     "spentOn": {
+      "type": "string",
+      "title": "Spenton"
+     },
+     "caseId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Caseid"
+     },
+     "caseNo": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Caseno"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "clientId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Clientid"
+     },
+     "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Createdat"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "crop",
+     "category",
+     "amountPaise",
+     "spentOn",
+     "caseId",
+     "note",
+     "clientId",
+     "createdAt"
+    ],
+    "title": "ExpenseOut"
+   },
+   "ExpensePatch": {
+    "properties": {
+     "crop": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 40,
+        "minLength": 2
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Crop"
+     },
+     "category": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "seed",
+         "fertilizer",
+         "pesticide",
+         "labour",
+         "irrigation",
+         "machinery",
+         "transport",
+         "packaging",
+         "land_lease",
+         "storage",
+         "other"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Category"
+     },
+     "amountPaise": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 1000000000.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Amountpaise"
+     },
+     "spentOn": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Spenton"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "title": "ExpensePatch"
+   },
    "ExtractIn": {
     "properties": {
      "form": {
@@ -8079,6 +9923,19 @@
       "maxItems": 20,
       "title": "Crops"
      },
+     "experienceYears": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 80.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Experienceyears"
+     },
      "fpoId": {
       "anyOf": [
        {
@@ -8191,6 +10048,17 @@
       },
       "type": "array",
       "title": "Crops"
+     },
+     "experienceYears": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Experienceyears"
      },
      "upiId": {
       "anyOf": [
@@ -8574,6 +10442,193 @@
     "type": "object",
     "title": "HTTPValidationError"
    },
+   "HarvestIn": {
+    "properties": {
+     "crop": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 2,
+      "title": "Crop"
+     },
+     "variety": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 60
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Variety"
+     },
+     "areaAcres": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 1000.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Areaacres"
+     },
+     "expectedQtyKg": {
+      "type": "integer",
+      "maximum": 500000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Expectedqtykg"
+     },
+     "windowStart": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "title": "Windowstart"
+     },
+     "windowEnd": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "title": "Windowend"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "clientId": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 64,
+        "minLength": 8,
+        "pattern": "^[A-Za-z0-9_-]+$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Clientid"
+     }
+    },
+    "type": "object",
+    "required": [
+     "crop",
+     "expectedQtyKg",
+     "windowStart",
+     "windowEnd"
+    ],
+    "title": "HarvestIn"
+   },
+   "HarvestPatch": {
+    "properties": {
+     "expectedQtyKg": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 500000.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expectedqtykg"
+     },
+     "windowStart": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Windowstart"
+     },
+     "windowEnd": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Windowend"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "planned",
+         "harvested",
+         "cancelled"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     },
+     "harvestedOn": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Harvestedon"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "title": "HarvestPatch"
+   },
+   "ItemIn": {
+    "properties": {
+     "pricesPerKg": {
+      "$ref": "#/components/schemas/GradePrices"
+     },
+     "maxKg": {
+      "type": "integer",
+      "maximum": 500000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Maxkg"
+     }
+    },
+    "type": "object",
+    "required": [
+     "pricesPerKg",
+     "maxKg"
+    ],
+    "title": "ItemIn"
+   },
    "Kpis": {
     "properties": {
      "netPaidToFarmers": {
@@ -8660,6 +10715,46 @@
      "lng"
     ],
     "title": "LatLngIn"
+   },
+   "LinkCodeOut": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     },
+     "expiresInSeconds": {
+      "type": "integer",
+      "title": "Expiresinseconds"
+     },
+     "businessNumber": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Businessnumber"
+     },
+     "linked": {
+      "type": "boolean",
+      "title": "Linked"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "message",
+     "expiresInSeconds",
+     "businessNumber",
+     "linked"
+    ],
+    "title": "LinkCodeOut"
    },
    "LiveBuyer": {
     "properties": {
@@ -10600,6 +12695,24 @@
     ],
     "title": "PhoneConfirmIn"
    },
+   "PhotoOut": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "url": {
+      "type": "string",
+      "title": "Url"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "url"
+    ],
+    "title": "PhotoOut"
+   },
    "PhotoUploadOut": {
     "properties": {
      "token": {
@@ -11494,6 +13607,32 @@
     ],
     "title": "ReverseIn"
    },
+   "ReviewIn": {
+    "properties": {
+     "decision": {
+      "type": "string",
+      "enum": [
+       "reviewed_ok",
+       "confirmed",
+       "dismissed",
+       "open"
+      ],
+      "title": "Decision"
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 500,
+      "minLength": 5,
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "decision",
+     "note"
+    ],
+    "title": "ReviewIn"
+   },
    "RoleIn": {
     "properties": {
      "role": {
@@ -11514,6 +13653,90 @@
      "fpoId"
     ],
     "title": "RoleIn"
+   },
+   "Scenario": {
+    "properties": {
+     "label": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Label"
+     },
+     "waitHours": {
+      "type": "number",
+      "maximum": 72.0,
+      "minimum": 0.0,
+      "title": "Waithours",
+      "description": "Sell this many hours later",
+      "default": 0
+     },
+     "gradeSplit": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/GradeSplitIn"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Grade split after sorting"
+     },
+     "qtyKg": {
+      "anyOf": [
+       {
+        "type": "number",
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Qtykg",
+      "description": "Sell only this much (cannot exceed what is left)"
+     },
+     "excludeBuyerIds": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 20,
+      "title": "Excludebuyerids",
+      "description": "Buyers that drop out"
+     },
+     "minPricePerKg": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 1000.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Minpriceperkg",
+      "description": "Farmer's price floor"
+     },
+     "requireQuotedTransport": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Requirequotedtransport"
+     }
+    },
+    "type": "object",
+    "title": "Scenario"
    },
    "ShipmentOut": {
     "properties": {
@@ -12864,6 +15087,26 @@
      "provider"
     ],
     "title": "VoiceUploadOut"
+   },
+   "WhatIfIn": {
+    "properties": {
+     "scenarios": {
+      "items": {
+       "$ref": "#/components/schemas/Scenario"
+      },
+      "type": "array",
+      "maxItems": 6,
+      "title": "Scenarios"
+     },
+     "includeDefaults": {
+      "type": "boolean",
+      "title": "Includedefaults",
+      "description": "Add 'wait 12 h' and 'best buyer drops out'",
+      "default": true
+     }
+    },
+    "type": "object",
+    "title": "WhatIfIn"
    },
    "app__routers__transporter__QuoteIn": {
     "properties": {

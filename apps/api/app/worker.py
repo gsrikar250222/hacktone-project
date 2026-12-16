@@ -51,11 +51,25 @@ async def jobs_forever(every_s: float = 30.0) -> None:
     while True:
         try:
             report = await workflow.run_periodic()
+            report["whatsapp"] = await _whatsapp_sweep()
             if any(any(v.values()) if isinstance(v, dict) else v for v in report.values()):
                 log.info("jobs: %s", report)
         except Exception:
             log.exception("lifecycle jobs failed")
         await asyncio.sleep(every_s)
+
+
+async def _whatsapp_sweep() -> int:
+    """WhatsApp messages stored by the webhook but not processed (the API restarted mid-way)."""
+    from .config import get_settings
+    if get_settings().whatsapp_provider == "none":
+        return 0
+    from .routers.whatsapp import sweep
+    from .whatsapp import api
+    if api._app is None:  # separate worker process: the channel calls the API in-process, so build it here
+        from .main import create_app
+        api.bind_app(create_app(with_lifespan=False))
+    return await sweep()
 
 
 async def run_forever() -> None:

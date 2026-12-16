@@ -17,7 +17,7 @@ from datetime import date, datetime, timedelta, timezone
 IST = timezone(timedelta(hours=5, minutes=30))
 
 CROPS = {
-    "Tomato": ["tomato", "tomatoes", "tamata", "tamatalu", "tomatolu", "టమాటా", "టమాట", "టొమాటో"],
+    "Tomato": ["tomato", "tomatoes", "tamata", "tamatalu", "tomatolu", "టమాటా", "టమాట", "టొమాటో", "టమోటా", "టమోటాలు", "టమాటాలు", "టమాటోలు"],
     "Onion": ["onion", "onions", "ullipaya", "ullipayalu", "ulli", "ఉల్లిపాయ", "ఉల్లిపాయలు", "ఉల్లి"],
     "Mango": ["mango", "mangoes", "mamidi", "mamidi pandlu", "మామిడి"],
     "Banana": ["banana", "bananas", "arati", "arati pandlu", "అరటి"],

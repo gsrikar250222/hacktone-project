@@ -26,7 +26,10 @@ export default function Surplus() {
   const home = me?.buyer?.location.coordinates
   return (
     <Screen>
-      <Txt variant="title">{t.surplusNear}</Txt>
+      <View style={[s.row, { justifyContent: 'space-between' }]}>
+        <Txt variant="title" style={{ flex: 1 }}>{t.surplusNear}</Txt>
+        <Chip label={`🛒 ${t.cart}`} role="button" onPress={() => router.push('/cart')} />
+      </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>{[50, 150, 300].map((r) => <Chip key={r} label={`${r} ${t.km}`} selected={radius === r} onPress={() => setRadius(r)} />)}</View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {([['all', t.allLots], ['urgent', t.urgentFirst], ['big', t.bigLots], ['gradeA', t.gradeAOnly]] as const).map(([k, label]) => (

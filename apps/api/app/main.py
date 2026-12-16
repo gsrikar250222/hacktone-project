@@ -13,10 +13,13 @@ from .config import get_settings
 from .errors import plan_error_handler
 from .routers import (
     admin,
+    anomalies,
     auth,
     buyer,
+    buyer_cart,
     cases,
     extract,
+    farm,
     finance,
     fpo,
     fpo_ops,
@@ -28,6 +31,7 @@ from .routers import (
     transporter,
     trust,
     uploads,
+    whatsapp,
     workflow,
 )
 from .services.idempotency import IdempotencyMiddleware
@@ -65,8 +69,8 @@ def create_app(*, with_lifespan: bool = True) -> FastAPI:
                   docs_url="/docs", openapi_url="/openapi.json")
     app.add_middleware(CORSMiddleware, allow_origins=s.cors_origins, allow_credentials=True,
                        allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
-                       allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Client", "X-Request-ID"],
-                       expose_headers=["X-Request-ID", "Idempotent-Replayed"])
+                       allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Client", "X-Request-ID", "If-None-Match"],
+                       expose_headers=["X-Request-ID", "Idempotent-Replayed", "ETag"])
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
@@ -80,8 +84,10 @@ def create_app(*, with_lifespan: bool = True) -> FastAPI:
     app.add_exception_handler(PlanError, plan_error_handler)
     for r in (public.router, auth.router, me.router, cases.router, buyer.router, notifications.router, fpo.router,
               uploads.router, finance.router, workflow.router, fpo_ops.router, trust.router, transporter.router,
-              admin.router, negotiation.router, map.router, extract.router, realtime.router):
+              admin.router, negotiation.router, farm.router, buyer_cart.router, anomalies.router, map.router, extract.router, whatsapp.router, realtime.router):
         app.include_router(r)
+    from .whatsapp.api import bind_app
+    bind_app(app)  # the WhatsApp channel calls this same app in-process, as the linked user
     return app
 
 

@@ -47,6 +47,7 @@ class FarmerOut(Out):
     location: GeoPoint
     landAcres: float | None
     crops: list[str]
+    experienceYears: int | None = None
     upiId: str | None
     bankVerified: bool
     kycStatus: str

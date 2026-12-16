@@ -15,6 +15,7 @@ export default function FarmerTabs() {
     }}>
       <Tabs.Screen name="home" options={{ title: t.home, tabBarIcon: icon('🏠') }} />
       <Tabs.Screen name="cases" options={{ title: t.cases, tabBarIcon: icon('📋') }} />
+      <Tabs.Screen name="farm" options={{ title: t.farm, tabBarIcon: icon('🌾') }} />
       <Tabs.Screen name="prices" options={{ title: t.prices, tabBarIcon: icon('📈') }} />
       <Tabs.Screen name="profile" options={{ title: t.profile, tabBarIcon: icon('👤') }} />
     </Tabs>
