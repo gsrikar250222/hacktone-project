@@ -32,6 +32,45 @@ def test_parse_record_ok_and_rejects_bad_rows():
     assert agmarknet.parse_record({**ROW, "modal_price": "0"}) is None
     assert agmarknet.parse_record({**ROW, "modal_price": "900"}) is None  # outside min..max
     assert agmarknet.parse_record({**ROW, "arrival_date": "2026-12-13"}) is None
+
+
+async def test_agmarknet_retries_timeouts_then_succeeds():
+    calls = []
+
+    def handler(r):
+        calls.append(1)
+        if len(calls) < 3:
+            raise httpx.ReadTimeout("slow", request=r)
+        return httpx.Response(200, json={"total": 1, "records": [ROW]})
+
+    rows = await agmarknet.fetch("k", "res", "Andhra Pradesh", "Tomato", mock(handler), retries=3, backoff_s=0)
+    assert len(calls) == 3 and len(rows) == 1 and rows[0]["modalPrice"] == 400
+
+
+async def test_agmarknet_gives_up_with_a_named_cause():
+    def handler(r):
+        raise httpx.ReadTimeout("", request=r)
+
+    with pytest.raises(agmarknet.PriceFeedError, match="unreachable after 2 attempts: ReadTimeout"):
+        await agmarknet.fetch("k", "res", "Andhra Pradesh", "Tomato", mock(handler), retries=2, backoff_s=0)
+
+
+async def test_agmarknet_does_not_retry_a_bad_key():
+    calls = []
+
+    def handler(r):
+        calls.append(1)
+        return httpx.Response(403, json={"error": "Key not authorised"})
+
+    with pytest.raises(agmarknet.PriceFeedError, match="403"):
+        await agmarknet.fetch("k", "res", "Andhra Pradesh", "Tomato", mock(handler), retries=3, backoff_s=0)
+    assert len(calls) == 1
+
+
+def test_describe_names_empty_exceptions():
+    assert agmarknet.describe(httpx.ReadTimeout("")) == "ReadTimeout"
+    assert agmarknet.describe(ValueError("bad")) == "ValueError: bad"
+
     assert agmarknet.parse_record({**ROW, "max_price": "NR"}) is None
 
 

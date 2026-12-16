@@ -35,8 +35,32 @@ def seconds_until(hour_utc: int, now=None) -> float:
     return (nxt - now).total_seconds()
 
 
+async def last_sync_at():
+    last = await AuditLog.find(AuditLog.action == "prices.synced").sort(-AuditLog.at).first_or_none()
+    return last.at if last else None
+
+
+async def catch_up_if_stale(now=None) -> dict | None:
+    """Free hosting sleeps the API, so the nightly slot is often missed. On start, sync at once when the
+    last attempt is older than PRICE_SYNC_STALE_HOURS. Returns the report, or None when no sync was due."""
+    s = get_settings()
+    if not s.data_gov_api_key:
+        return None
+    now = now or utcnow()
+    last = await last_sync_at()
+    if last is not None:
+        last = last if last.tzinfo else last.replace(tzinfo=now.tzinfo)
+        if now - last < timedelta(hours=s.price_sync_stale_hours):
+            return None
+    return await sync_once()
+
+
 async def prices_forever() -> None:
     s = get_settings()
+    try:
+        await catch_up_if_stale()
+    except Exception:
+        log.exception("start-up price sync failed")
     while True:
         await asyncio.sleep(seconds_until(s.price_sync_hour_utc))
         try:

@@ -120,6 +120,30 @@ async def test_price_sync_stores_and_dedupes(db, monkeypatch):
     assert p.source == "agmarknet" and p.modalPrice == 650 and p.ingestedAt
 
 
+async def test_start_up_price_sync_runs_only_when_stale(db, monkeypatch):
+    from datetime import timedelta
+
+    from app import worker
+    from app.config import get_settings
+    from app.models import AuditLog, utcnow
+    monkeypatch.setattr(get_settings(), "data_gov_api_key", "k")
+    runs = []
+
+    async def fake_sync():
+        runs.append(1)
+        await AuditLog(actorId=None, action="prices.synced", entity="mandi_prices", entityId="agmarknet",
+                       after={}).insert()
+        return {"fetched": 0, "inserted": 0, "errors": []}
+
+    monkeypatch.setattr(worker, "sync_once", fake_sync)
+    await AuditLog.find(AuditLog.action == "prices.synced").delete()
+    assert await worker.catch_up_if_stale() is not None  # never synced
+    assert await worker.catch_up_if_stale() is None  # just synced
+    later = utcnow() + timedelta(hours=get_settings().price_sync_stale_hours + 1)
+    assert await worker.catch_up_if_stale(now=later) is not None
+    assert len(runs) == 2
+
+
 async def test_road_distances_are_used_and_recorded(db):
     api = Api()
     async with api.client() as c:

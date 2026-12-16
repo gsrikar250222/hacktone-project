@@ -91,6 +91,32 @@ async def overview(_: User = Depends(admin)):
     }
 
 
+# ── mandi price sync ──────────────────────────────────────────────────────
+_SYNC_TASKS: set = set()
+
+
+@router.post("/prices/sync", status_code=202)
+async def sync_prices_now(request: Request, user: User = Depends(admin)):
+    """Start one AGMARKNET sync in the background (it can take minutes). The result is written to the audit
+    log as prices.synced and shows as lastPriceSync on the overview."""
+    import asyncio
+
+    from .. import worker
+    if any(not t.done() for t in _SYNC_TASKS):
+        raise HTTPException(status.HTTP_409_CONFLICT, "A price sync is already running")
+    async def run() -> None:
+        try:
+            await worker.sync_once()
+        except Exception:
+            worker.log.exception("price sync failed")
+
+    task = asyncio.create_task(run())
+    _SYNC_TASKS.add(task)
+    task.add_done_callback(_SYNC_TASKS.discard)
+    await audit(user.id, "prices.sync_requested", "mandi_prices", "agmarknet", ip=client_ip(request))
+    return {"started": True}
+
+
 # ── FPOs ──────────────────────────────────────────────────────────────────
 class FpoIn(BaseModel):
     name: str = Field(min_length=3, max_length=160)

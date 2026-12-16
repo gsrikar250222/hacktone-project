@@ -5263,6 +5263,31 @@
     ]
    }
   },
+  "/api/v1/admin/prices/sync": {
+   "post": {
+    "tags": [
+     "admin"
+    ],
+    "summary": "Sync Prices Now",
+    "description": "Start one AGMARKNET sync in the background (it can take minutes). The result is written to the audit\nlog as prices.synced and shows as lastPriceSync on the overview.",
+    "operationId": "sync_prices_now_api_v1_admin_prices_sync_post",
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
   "/api/v1/admin/fpos": {
    "get": {
     "tags": [

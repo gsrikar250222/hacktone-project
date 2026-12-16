@@ -8,7 +8,7 @@ import httpx
 
 
 @asynccontextmanager
-async def http(client: httpx.AsyncClient | None = None, timeout: float = 10) -> AsyncIterator[httpx.AsyncClient]:  # noqa: ASYNC109
+async def http(client: httpx.AsyncClient | None = None, timeout: float | httpx.Timeout = 10) -> AsyncIterator[httpx.AsyncClient]:  # noqa: ASYNC109
     if client is not None:
         yield client
     else:

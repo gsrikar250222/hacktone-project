@@ -58,6 +58,9 @@ class Settings(BaseSettings):
     agmarknet_states: list[str] = ["Andhra Pradesh", "Telangana", "Karnataka"]
     agmarknet_commodities: list[str] = ["Tomato"]
     price_sync_hour_utc: int = 1  # nightly run (06:30 IST ≈ 01:00 UTC)
+    agmarknet_timeout_s: float = 90  # data.gov.in can take a minute to answer a filtered query from outside India
+    agmarknet_retries: int = 3  # attempts per page on timeouts, connection errors and 5xx
+    price_sync_stale_hours: float = 20  # on start, sync at once when the last sync attempt is older than this
 
     # File storage (S3-compatible: AWS S3, Cloudflare R2, MinIO …)
     storage_backend: str = "local"  # local | s3 | mongo | memory
