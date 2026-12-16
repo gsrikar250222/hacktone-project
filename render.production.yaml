@@ -41,7 +41,6 @@ services:
     plan: free
     region: singapore
     healthCheckPath: /healthz
-    dockerCommand: sh -c "python -m scripts.setup_db && exec uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'"
     autoDeploy: true
     envVars:
       - fromGroup: harvest-api
