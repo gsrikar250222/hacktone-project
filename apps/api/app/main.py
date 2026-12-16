@@ -17,6 +17,7 @@ from .routers import (
     buyer,
     cases,
     extract,
+    farm,
     finance,
     fpo,
     fpo_ops,
@@ -81,7 +82,7 @@ def create_app(*, with_lifespan: bool = True) -> FastAPI:
     app.add_exception_handler(PlanError, plan_error_handler)
     for r in (public.router, auth.router, me.router, cases.router, buyer.router, notifications.router, fpo.router,
               uploads.router, finance.router, workflow.router, fpo_ops.router, trust.router, transporter.router,
-              admin.router, negotiation.router, map.router, extract.router, whatsapp.router, realtime.router):
+              admin.router, negotiation.router, farm.router, map.router, extract.router, whatsapp.router, realtime.router):
         app.include_router(r)
     from .whatsapp.api import bind_app
     bind_app(app)  # the WhatsApp channel calls this same app in-process, as the linked user

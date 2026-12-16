@@ -845,9 +845,41 @@ class WaCode(Document):
                    IndexModel([("expiresAt", ASCENDING)], expireAfterSeconds=0, name="ttl_expiresAt")]
 
 
+# ── farm_expenses (farmer's own cost records; not part of the ledger) ─────
+ExpenseCategory = Literal["seed", "fertilizer", "pesticide", "labour", "irrigation", "machinery", "transport",
+                          "packaging", "land_lease", "storage", "other"]
+
+
+class FarmExpense(TimestampedDocument):
+    """What a farmer spent growing and selling a crop. Entered by the farmer (or FPO staff for the farmer);
+    never inferred. Kept separate from the ledger: the ledger records money between parties, this records
+    the farmer's own costs. Deleting is soft so profit history stays explainable."""
+
+    farmerId: PydanticObjectId
+    crop: str = Field(min_length=2, max_length=40)
+    category: ExpenseCategory
+    amountPaise: int = Field(gt=0, le=10_000_000_00)  # up to ₹1 crore per entry
+    spentOn: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    caseId: PydanticObjectId | None = None  # the lot this cost belongs to, when the farmer says so
+    note: str | None = Field(default=None, max_length=200)
+    clientId: str | None = Field(default=None, min_length=8, max_length=64)  # offline queue id: one record per id
+    enteredBy: PydanticObjectId | None = None
+    enteredByRole: Literal["farmer", "fpo_admin", "fpo_staff"] = "farmer"
+    deletedAt: datetime | None = None
+
+    class Settings(TimestampedDocument.Settings):
+        name = "farm_expenses"
+        indexes = [
+            IndexModel([("farmerId", ASCENDING), ("spentOn", DESCENDING)], name="farmer_spent"),
+            IndexModel([("farmerId", ASCENDING), ("clientId", ASCENDING)], unique=True, name="farmer_client_unique",
+                       partialFilterExpression={"clientId": {"$type": "string"}}),
+            IndexModel([("caseId", ASCENDING)], name="case"),
+        ]
+
+
 ALL_DOCUMENTS: list[type[Document]] = [
     User, Farmer, Buyer, BuyerOffer, Fpo, RescueCase, RescuePlan, Shipment, Payment, Transporter,
     MandiPrice, Notification, AuditLog, OtpSession, AuthSession, RateLimit, RealtimeEvent, Counter,
     OrgBuyerLink, IdempotencyRecord, LedgerJournal, Dispute, TransportQuote, OutboxEvent,
-    WaContact, WaMessage, WaCode,
+    WaContact, WaMessage, WaCode, FarmExpense,
 ]
