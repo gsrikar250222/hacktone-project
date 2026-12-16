@@ -877,9 +877,39 @@ class FarmExpense(TimestampedDocument):
         ]
 
 
+# ── harvest_plans (farmer's planned harvest windows; estimates by the farmer) ──
+class HarvestPlan(TimestampedDocument):
+    """A harvest the farmer expects. Quantities and dates are the farmer's own estimate, never a sale. The
+    calendar compares it with other members' plans and with real open buyer offers to suggest a day."""
+
+    farmerId: PydanticObjectId
+    fpoId: PydanticObjectId | None = None
+    crop: str = Field(min_length=2, max_length=40)
+    variety: str | None = Field(default=None, max_length=60)
+    areaAcres: float | None = Field(default=None, gt=0, le=1000)
+    expectedQtyKg: int = Field(gt=0, le=500_000)
+    windowStart: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    windowEnd: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    status: Literal["planned", "harvested", "cancelled"] = "planned"
+    harvestedOn: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    caseId: PydanticObjectId | None = None  # SOS lot raised from this harvest, if any
+    note: str | None = Field(default=None, max_length=200)
+    clientId: str | None = Field(default=None, min_length=8, max_length=64)
+
+    class Settings(TimestampedDocument.Settings):
+        name = "harvest_plans"
+        indexes = [
+            IndexModel([("farmerId", ASCENDING), ("windowStart", ASCENDING)], name="farmer_window"),
+            IndexModel([("fpoId", ASCENDING), ("crop", ASCENDING), ("status", ASCENDING), ("windowStart", ASCENDING)],
+                       name="fpo_crop_window"),
+            IndexModel([("farmerId", ASCENDING), ("clientId", ASCENDING)], unique=True, name="farmer_client_unique",
+                       partialFilterExpression={"clientId": {"$type": "string"}}),
+        ]
+
+
 ALL_DOCUMENTS: list[type[Document]] = [
     User, Farmer, Buyer, BuyerOffer, Fpo, RescueCase, RescuePlan, Shipment, Payment, Transporter,
     MandiPrice, Notification, AuditLog, OtpSession, AuthSession, RateLimit, RealtimeEvent, Counter,
     OrgBuyerLink, IdempotencyRecord, LedgerJournal, Dispute, TransportQuote, OutboxEvent,
-    WaContact, WaMessage, WaCode, FarmExpense,
+    WaContact, WaMessage, WaCode, FarmExpense, HarvestPlan,
 ]

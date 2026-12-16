@@ -241,3 +241,103 @@ async def profit(fu=Depends(current_farmer), crop: str | None = None,
     if start and end and start > end:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "'from' is after 'to'")
     return await profit_summary(farmer, crop, start, end)
+
+
+# ── harvest calendar ──────────────────────────────────────────────────────
+class HarvestIn(BaseModel):
+    crop: str = Field(min_length=2, max_length=40)
+    variety: str | None = Field(default=None, max_length=60)
+    areaAcres: float | None = Field(default=None, gt=0, le=1000)
+    expectedQtyKg: int = Field(gt=0, le=500_000)
+    windowStart: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    windowEnd: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    note: str | None = Field(default=None, max_length=200)
+    clientId: str | None = Field(default=None, min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
+
+
+class HarvestPatch(BaseModel):
+    expectedQtyKg: int | None = Field(default=None, gt=0, le=500_000)
+    windowStart: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    windowEnd: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    status: Literal["planned", "harvested", "cancelled"] | None = None
+    harvestedOn: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    note: str | None = Field(default=None, max_length=200)
+
+
+def _check_window(start: str, end: str, *, allow_past: bool = False) -> None:
+    from ..services.harvest import MAX_WINDOW_DAYS
+    try:
+        a, b = date.fromisoformat(start), date.fromisoformat(end)
+    except ValueError:
+        raise HTTPException(422, "Not a real date") from None
+    if b < a:
+        raise HTTPException(422, "The window ends before it starts")
+    if (b - a).days + 1 > MAX_WINDOW_DAYS:
+        raise HTTPException(422, f"A harvest window can be at most {MAX_WINDOW_DAYS} days")
+    today = utcnow().date()
+    if not allow_past and b < today:
+        raise HTTPException(422, "This window is already over")
+    if (a - today).days > 366:
+        raise HTTPException(422, "Plan at most a year ahead")
+
+
+def _harvest_out(h, adv: dict | None = None) -> dict:
+    return {"id": str(h.id), "crop": h.crop, "variety": h.variety, "areaAcres": h.areaAcres,
+            "expectedQtyKg": h.expectedQtyKg, "windowStart": h.windowStart, "windowEnd": h.windowEnd,
+            "status": h.status, "harvestedOn": h.harvestedOn, "caseId": str(h.caseId) if h.caseId else None,
+            "note": h.note, "clientId": h.clientId, "isEstimate": True, "advice": adv}
+
+
+@router.post("/harvests", status_code=201)
+async def add_harvest(body: HarvestIn, request: Request, fu=Depends(current_farmer)):
+    from ..models import HarvestPlan
+    from ..services.harvest import advice
+    user, farmer = fu
+    if body.clientId:
+        prior = await HarvestPlan.find_one(HarvestPlan.farmerId == farmer.id, HarvestPlan.clientId == body.clientId)
+        if prior:
+            return _harvest_out(prior, await advice(prior))
+    _check_window(body.windowStart, body.windowEnd)
+    h = HarvestPlan(farmerId=farmer.id, fpoId=farmer.fpoId, **body.model_dump())
+    try:
+        await h.insert()
+    except DuplicateKeyError:
+        h = await HarvestPlan.find_one(HarvestPlan.farmerId == farmer.id, HarvestPlan.clientId == body.clientId)
+    await audit(user.id, "harvest.planned", "harvest_plans", h.id, after=h, ip=client_ip(request))
+    return _harvest_out(h, await advice(h))
+
+
+@router.get("/harvests")
+async def list_harvests(fu=Depends(current_farmer), include: Literal["active", "all"] = "active"):
+    from ..models import HarvestPlan
+    from ..services.harvest import advice
+    _, farmer = fu
+    flt: dict = {"farmerId": farmer.id}
+    if include == "active":
+        flt["status"] = "planned"
+        flt["windowEnd"] = {"$gte": utcnow().date().isoformat()}
+    rows = await HarvestPlan.find(flt).sort("windowStart").limit(100).to_list()
+    return [_harvest_out(h, await advice(h) if h.status == "planned" else None) for h in rows]
+
+
+@router.patch("/harvests/{harvest_id}")
+async def edit_harvest(harvest_id: PydanticObjectId, body: HarvestPatch, request: Request, fu=Depends(current_farmer)):
+    from ..models import HarvestPlan
+    from ..services.harvest import advice
+    user, farmer = fu
+    h = await HarvestPlan.find_one(HarvestPlan.id == harvest_id, HarvestPlan.farmerId == farmer.id)
+    if h is None:
+        raise HTTPException(404, "Harvest plan not found")
+    before = h.model_dump(mode="json")
+    ch = body.model_dump(exclude_none=True)
+    if "windowStart" in ch or "windowEnd" in ch:
+        _check_window(ch.get("windowStart", h.windowStart), ch.get("windowEnd", h.windowEnd), allow_past=True)
+    if ch.get("status") == "harvested" and not ch.get("harvestedOn"):
+        ch["harvestedOn"] = utcnow().date().isoformat()
+    if "harvestedOn" in ch:
+        _check_date(ch["harvestedOn"])
+    for k, v in ch.items():
+        setattr(h, k, v)
+    await h.save()
+    await audit(user.id, "harvest.updated", "harvest_plans", h.id, before, h, client_ip(request))
+    return _harvest_out(h, await advice(h) if h.status == "planned" else None)

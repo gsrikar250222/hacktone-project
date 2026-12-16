@@ -330,3 +330,24 @@ async def put_settings(body: CostSettings, request: Request, user: User = Depend
     await fpo.save()
     await audit(user.id, "fpo.settings_updated", "fpos", fpo.id, before, body.model_dump(), client_ip(request))
     return FpoSettingsOut(fpoId=str(fpo.id), name=fpo.name, settings=fpo.settings)
+
+
+@router.get("/harvest-calendar")
+async def harvest_calendar(user: User = Depends(require_roles(*FPO_ROLES)), crop: str | None = None,
+                           start: str = Query(..., alias="from", pattern=r"^\d{4}-\d{2}-\d{2}$"),
+                           end: str = Query(..., alias="to", pattern=r"^\d{4}-\d{2}-\d{2}$"),
+                           fpoId: PydanticObjectId | None = None):
+    """Members' planned harvests per day (their estimates) next to real open buyer demand."""
+    from datetime import date as _date
+
+    from ..services.harvest import fpo_calendar
+    fpo_id = fpoId if user.role == "super_admin" and fpoId else user.fpoId
+    if fpo_id is None:
+        raise HTTPException(403, "No FPO assigned to this account")
+    try:
+        a, b = _date.fromisoformat(start), _date.fromisoformat(end)
+    except ValueError:
+        raise HTTPException(422, "Not a real date") from None
+    if b < a or (b - a).days > 92:
+        raise HTTPException(422, "Pick a range of at most 92 days")
+    return await fpo_calendar(fpo_id, start, end, crop)
