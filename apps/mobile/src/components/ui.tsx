@@ -63,9 +63,9 @@ export function Card({ children, style, delay = 0 }: { children: ReactNode; styl
   return <Animated.View entering={reduce ? undefined : FadeInDown.delay(delay).duration(350)} style={[s.card, style]}>{children}</Animated.View>
 }
 
-export function Chip({ label, selected, onPress }: { label: string; selected?: boolean; onPress: () => void }) {
+export function Chip({ label, selected, onPress, role = 'radio' }: { label: string; selected?: boolean; onPress: () => void; role?: 'radio' | 'button' }) {
   return (
-    <Pressable accessibilityRole="radio" accessibilityState={{ selected }} onPress={onPress}
+    <Pressable accessibilityRole={role} accessibilityState={role === 'radio' ? { selected } : undefined} onPress={onPress}
       style={[s.chip, selected && { backgroundColor: colors.soil900, borderColor: colors.soil900 }]}>
       <Txt variant="label" style={{ color: selected ? colors.white : colors.soil900 }}>{label}</Txt>
     </Pressable>

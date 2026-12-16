@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, NavLink, Navigate, useParams } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ArrowLeft, CheckCircle2, RefreshCw, Save, ShieldOff, WifiOff } from 'lucide-react'
@@ -8,6 +8,8 @@ import { LotCard, ReliabilityBadge } from './Trust'
 import { ListingFacts, VerifyLabel } from './Listing'
 
 /* FPO staff screens on the live API: case detail, buyer network, analytics, settings. */
+
+const WhatIfPanel = lazy(() => import('./FpoInsights').then((m) => ({ default: m.WhatIfPanel })))
 
 export function useLoad(path) {
   const [state, setState] = useState({ data: null, error: null, loading: true })
@@ -45,6 +47,10 @@ export function Shell({ title, children, actions }) {
         <NavLink to="/fpo/farmers" className={tab}>Farmers</NavLink>
         <NavLink to="/fpo/buyers" className={tab}>Buyers</NavLink>
         <NavLink to="/fpo/analytics" className={tab}>Analytics</NavLink>
+        <NavLink to="/fpo/finance" className={tab}>Finance</NavLink>
+        <NavLink to="/fpo/harvests" className={tab}>Harvests</NavLink>
+        <NavLink to="/fpo/performance" className={tab}>Performance</NavLink>
+        <NavLink to="/fpo/alerts" className={tab}>Alerts</NavLink>
         <NavLink to="/fpo/settings" className={tab}>Settings</NavLink>
         {user?.role === 'super_admin' && <NavLink to="/admin" className={tab}>DARE admin</NavLink>}
       </nav>
@@ -132,6 +138,8 @@ function CaseDetail({ id }) {
             })}</ul>)}
         </Card>
       </div>
+      {!['in_transit', 'rescued', 'cancelled', 'expired'].includes(c.status) && c.aiGrade &&
+        <div className="mt-6"><Suspense fallback={<Skeleton />}><WhatIfPanel caseId={id} /></Suspense></div>}
       <h2 className="mt-10 text-xl font-bold text-soil-900">Plan versions</h2>
       {plans.length === 0 && <p className="mt-2 text-sm text-stone-500">No plan yet.</p>}
       <div className="mt-4 space-y-4">

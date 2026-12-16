@@ -9,6 +9,7 @@ import NetInfo from '@react-native-community/netinfo'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { AuthProvider } from '../lib/auth'
 import { I18nProvider } from '../lib/i18n'
+import { flushFarmQueue } from '../lib/farm'
 import { sosQueue } from '../lib/offline'
 import { SosProvider } from '../lib/sos'
 
@@ -20,8 +21,8 @@ export default function RootLayout() {
     Inter_700Bold, NotoSansTelugu_400Regular, NotoSansTelugu_700Bold,
   })
   useEffect(() => { if (loaded) SplashScreen.hideAsync().catch(() => {}) }, [loaded])
-  // Offline-first: whenever the phone gets signal, send queued SOS reports.
-  useEffect(() => NetInfo.addEventListener((st) => { if (st.isConnected) sosQueue.flush().catch(() => {}) }), [])
+  // Offline-first: whenever the phone gets signal, send queued SOS reports and farm records.
+  useEffect(() => NetInfo.addEventListener((st) => { if (st.isConnected) { sosQueue.flush().catch(() => {}); flushFarmQueue().catch(() => {}) } }), [])
   if (!loaded) return null
   return (
     <SafeAreaProvider>

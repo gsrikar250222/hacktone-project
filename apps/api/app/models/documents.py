@@ -127,6 +127,10 @@ class BuyerOffer(TimestampedDocument):
     # Negotiation: the farmer (or FPO staff for the farmer) can ask for a better price once; the buyer accepts
     # (the offer's prices become the counter prices and DARE re-plans) or declines. History is in the audit log.
     counter: dict[str, Any] | None = None  # pricesPerKg, note, caseId, byRole, at, status: open|accepted|declined
+    # Multi-lot cart: an offer made for one specific lot. The planner uses it for that lot only, so capacity a
+    # buyer split across several lots is never double-counted. None = a normal offer for any lot of the crop.
+    targetCaseId: PydanticObjectId | None = None
+    cartId: PydanticObjectId | None = None
 
     class Settings(TimestampedDocument.Settings):
         name = "buyer_offers"
@@ -845,9 +849,133 @@ class WaCode(Document):
                    IndexModel([("expiresAt", ASCENDING)], expireAfterSeconds=0, name="ttl_expiresAt")]
 
 
+# ── farm_expenses (farmer's own cost records; not part of the ledger) ─────
+ExpenseCategory = Literal["seed", "fertilizer", "pesticide", "labour", "irrigation", "machinery", "transport",
+                          "packaging", "land_lease", "storage", "other"]
+
+
+class FarmExpense(TimestampedDocument):
+    """What a farmer spent growing and selling a crop. Entered by the farmer (or FPO staff for the farmer);
+    never inferred. Kept separate from the ledger: the ledger records money between parties, this records
+    the farmer's own costs. Deleting is soft so profit history stays explainable."""
+
+    farmerId: PydanticObjectId
+    crop: str = Field(min_length=2, max_length=40)
+    category: ExpenseCategory
+    amountPaise: int = Field(gt=0, le=10_000_000_00)  # up to ₹1 crore per entry
+    spentOn: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    caseId: PydanticObjectId | None = None  # the lot this cost belongs to, when the farmer says so
+    note: str | None = Field(default=None, max_length=200)
+    clientId: str | None = Field(default=None, min_length=8, max_length=64)  # offline queue id: one record per id
+    enteredBy: PydanticObjectId | None = None
+    enteredByRole: Literal["farmer", "fpo_admin", "fpo_staff"] = "farmer"
+    deletedAt: datetime | None = None
+
+    class Settings(TimestampedDocument.Settings):
+        name = "farm_expenses"
+        indexes = [
+            IndexModel([("farmerId", ASCENDING), ("spentOn", DESCENDING)], name="farmer_spent"),
+            IndexModel([("farmerId", ASCENDING), ("clientId", ASCENDING)], unique=True, name="farmer_client_unique",
+                       partialFilterExpression={"clientId": {"$type": "string"}}),
+            IndexModel([("caseId", ASCENDING)], name="case"),
+        ]
+
+
+# ── harvest_plans (farmer's planned harvest windows; estimates by the farmer) ──
+class HarvestPlan(TimestampedDocument):
+    """A harvest the farmer expects. Quantities and dates are the farmer's own estimate, never a sale. The
+    calendar compares it with other members' plans and with real open buyer offers to suggest a day."""
+
+    farmerId: PydanticObjectId
+    fpoId: PydanticObjectId | None = None
+    crop: str = Field(min_length=2, max_length=40)
+    variety: str | None = Field(default=None, max_length=60)
+    areaAcres: float | None = Field(default=None, gt=0, le=1000)
+    expectedQtyKg: int = Field(gt=0, le=500_000)
+    windowStart: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    windowEnd: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    status: Literal["planned", "harvested", "cancelled"] = "planned"
+    harvestedOn: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    caseId: PydanticObjectId | None = None  # SOS lot raised from this harvest, if any
+    note: str | None = Field(default=None, max_length=200)
+    clientId: str | None = Field(default=None, min_length=8, max_length=64)
+
+    class Settings(TimestampedDocument.Settings):
+        name = "harvest_plans"
+        indexes = [
+            IndexModel([("farmerId", ASCENDING), ("windowStart", ASCENDING)], name="farmer_window"),
+            IndexModel([("fpoId", ASCENDING), ("crop", ASCENDING), ("status", ASCENDING), ("windowStart", ASCENDING)],
+                       name="fpo_crop_window"),
+            IndexModel([("farmerId", ASCENDING), ("clientId", ASCENDING)], unique=True, name="farmer_client_unique",
+                       partialFilterExpression={"clientId": {"$type": "string"}}),
+        ]
+
+
+# ── buyer_carts (multi-lot buying: one open cart per buyer) ───────────────
+class CartItem(BaseModel):
+    caseId: PydanticObjectId
+    pricesPerKg: GradePrices
+    maxKg: int = Field(gt=0, le=500_000)
+    addedAt: datetime = Field(default_factory=utcnow)
+
+
+class BuyerCart(TimestampedDocument):
+    """Lots a buyer wants to bid on together. Prices and kg are the buyer's own. Checkout turns each item into
+    an offer targeted at that lot (DARE then decides, as for any offer); nothing is bought at checkout."""
+
+    buyerId: PydanticObjectId
+    items: list[CartItem] = Field(default_factory=list, max_length=20)
+    totalCapacityKg: int | None = Field(default=None, gt=0, le=2_000_000)  # truck/storage limit across lots
+    status: Literal["open", "checked_out"] = "open"
+    checkedOutAt: datetime | None = None
+    result: list[dict[str, Any]] = Field(default_factory=list)
+
+    class Settings(TimestampedDocument.Settings):
+        name = "buyer_carts"
+        indexes = [IndexModel([("buyerId", ASCENDING)], unique=True, name="one_open_cart_per_buyer",
+                              partialFilterExpression={"status": "open"})]
+
+
+# ── anomaly_flags (fraud and anomaly signals for human review) ────────────
+AnomalyRule = Literal["offer_price_outlier", "quantity_overstated", "buyer_short_receipts", "payment_claim_disputed",
+                      "buyer_cancels_after_confirm", "listing_burst", "duplicate_listing", "ledger_mismatch"]
+
+
+class AnomalyFlag(TimestampedDocument):
+    """A signal that something may be wrong, with the numbers behind it. Flags are for FPO staff to review.
+    They never change a plan, a buyer's or farmer's status, reliability, exclusion or money: any action is a
+    separate, deliberate step through the existing tools."""
+
+    fpoId: PydanticObjectId | None = None
+    key: str = Field(max_length=200)  # rule:subject (one flag per rule and subject, updated on every scan)
+    rule: AnomalyRule
+    subjectType: Literal["buyer", "farmer", "offer", "case", "ledger"]
+    subjectId: str = Field(max_length=80)
+    subjectLabel: str | None = Field(default=None, max_length=160)
+    score: int = Field(ge=0, le=100)
+    severity: Literal["low", "medium", "high"]
+    title: str = Field(max_length=200)
+    explanation: str = Field(max_length=600)
+    evidence: dict[str, Any] = Field(default_factory=dict)
+    active: bool = True  # false once the latest scan no longer sees the pattern (kept for history)
+    firstSeenAt: datetime = Field(default_factory=utcnow)
+    lastSeenAt: datetime = Field(default_factory=utcnow)
+    status: Literal["open", "reviewed_ok", "confirmed", "dismissed"] = "open"
+    reviewedBy: PydanticObjectId | None = None
+    reviewedAt: datetime | None = None
+    reviewNote: str | None = Field(default=None, max_length=500)
+
+    class Settings(TimestampedDocument.Settings):
+        name = "anomaly_flags"
+        indexes = [
+            IndexModel([("fpoId", ASCENDING), ("key", ASCENDING)], unique=True, name="fpo_key_unique"),
+            IndexModel([("fpoId", ASCENDING), ("status", ASCENDING), ("score", DESCENDING)], name="fpo_status_score"),
+        ]
+
+
 ALL_DOCUMENTS: list[type[Document]] = [
     User, Farmer, Buyer, BuyerOffer, Fpo, RescueCase, RescuePlan, Shipment, Payment, Transporter,
     MandiPrice, Notification, AuditLog, OtpSession, AuthSession, RateLimit, RealtimeEvent, Counter,
     OrgBuyerLink, IdempotencyRecord, LedgerJournal, Dispute, TransportQuote, OutboxEvent,
-    WaContact, WaMessage, WaCode,
+    WaContact, WaMessage, WaCode, FarmExpense, HarvestPlan, BuyerCart, AnomalyFlag,
 ]

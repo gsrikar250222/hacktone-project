@@ -15,6 +15,7 @@ from ..schemas import CaseOut, PlanOut, ShipmentOut
 from ..services import plans as plan_svc
 from ..services.audit import audit
 from ..services.cases import case_out, create_case, load_case_for
+from ..services.simulator import WhatIfIn
 
 router = APIRouter(prefix="/api/v1", tags=["cases"])
 
@@ -201,3 +202,18 @@ async def accept(case_id: PydanticObjectId, version: int, request: Request, fu=D
     names = {ln.buyerId: ln.buyerName for ln in plan.lines}
     return AcceptOut(plan=PlanOut.of(plan),
                      shipments=[ShipmentOut.of(s, buyerName=names.get(s.buyerId), caseNo=case.caseNo) for s in ships])
+
+
+@router.post("/cases/{case_id}/what-if")
+async def what_if(case_id: PydanticObjectId, body: WhatIfIn,
+                  user: User = Depends(require_roles("farmer", "fpo_admin", "fpo_staff", "super_admin"))):
+    """DARE what-if: re-run the planner on this lot's real inputs with stated changes (wait, re-sort, sell less,
+    a buyer drops out, a different price floor). Read-only: nothing is saved, booked or sent to buyers."""
+    from ..services.ratelimit import hit
+    from ..services.simulator import what_if as simulate
+    case = await load_case_for(user, case_id)
+    if case.status in ("in_transit", "rescued", "cancelled", "expired"):
+        raise HTTPException(status.HTTP_409_CONFLICT, f"Case is {case.status}")
+    if not await hit("what_if", str(user.id), 20, 60):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many simulations in a minute; wait and try again")
+    return await simulate(case, body)

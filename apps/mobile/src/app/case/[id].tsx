@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 import type { CaseDetail } from '@harvest/shared'
 import { LotHistory } from '../../components/LotHistory'
+import { WhatIf } from '../../components/WhatIf'
 import { PlanHero, PlanLines } from '../../components/PlanView'
 import { Button, Card, ErrorView, Field, GradeBar, Loading, Radar, Screen, Txt, s } from '../../components/ui'
 import { ApiError, api, inr, newActionId } from '../../lib/api'
@@ -126,6 +127,9 @@ export default function CaseScreen() {
           {proposed && <Button title={`✓ ${t.accept}`} variant="secondary" onPress={() => accept(proposed.version)} busy={busy} />}
           <PlanLines plan={plan} caseData={c} />
         </>
+      )}
+      {!accepted && c.aiGrade && ['searching', 'plan_ready', 'no_feasible_plan'].includes(c.status) && (
+        <WhatIf caseId={String(id)} grade={{ A: Number(c.aiGrade.A), B: Number(c.aiGrade.B), C: Number(c.aiGrade.C) }} />
       )}
 
       {accepted && activeShips.length > 0 && (

@@ -330,3 +330,125 @@ async def put_settings(body: CostSettings, request: Request, user: User = Depend
     await fpo.save()
     await audit(user.id, "fpo.settings_updated", "fpos", fpo.id, before, body.model_dump(), client_ip(request))
     return FpoSettingsOut(fpoId=str(fpo.id), name=fpo.name, settings=fpo.settings)
+
+
+@router.get("/harvest-calendar")
+async def harvest_calendar(user: User = Depends(require_roles(*FPO_ROLES)), crop: str | None = None,
+                           start: str = Query(..., alias="from", pattern=r"^\d{4}-\d{2}-\d{2}$"),
+                           end: str = Query(..., alias="to", pattern=r"^\d{4}-\d{2}-\d{2}$"),
+                           fpoId: PydanticObjectId | None = None):
+    """Members' planned harvests per day (their estimates) next to real open buyer demand."""
+    from datetime import date as _date
+
+    from ..services.harvest import fpo_calendar
+    fpo_id = fpoId if user.role == "super_admin" and fpoId else user.fpoId
+    if fpo_id is None:
+        raise HTTPException(403, "No FPO assigned to this account")
+    try:
+        a, b = _date.fromisoformat(start), _date.fromisoformat(end)
+    except ValueError:
+        raise HTTPException(422, "Not a real date") from None
+    if b < a or (b - a).days > 92:
+        raise HTTPException(422, "Pick a range of at most 92 days")
+    return await fpo_calendar(fpo_id, start, end, crop)
+
+
+def _finance_fpo(user: User, fpoId: PydanticObjectId | None) -> PydanticObjectId:
+    fpo_id = fpoId if user.role == "super_admin" and fpoId else user.fpoId
+    if fpo_id is None:
+        raise HTTPException(403, "No FPO assigned to this account")
+    return fpo_id
+
+
+def _check_range(start: str | None, end: str | None) -> None:
+    from datetime import date as _date
+    try:
+        a = _date.fromisoformat(start) if start else None
+        b = _date.fromisoformat(end) if end else None
+    except ValueError:
+        raise HTTPException(422, "Not a real date") from None
+    if a and b and b < a:
+        raise HTTPException(422, "'from' is after 'to'")
+
+
+@router.get("/finance/summary")
+async def finance_summary(user: User = Depends(require_roles(*FPO_ROLES)),
+                          start: str | None = Query(None, alias="from", pattern=r"^\d{4}-\d{2}-\d{2}$"),
+                          end: str | None = Query(None, alias="to", pattern=r"^\d{4}-\d{2}-\d{2}$"),
+                          fpoId: PydanticObjectId | None = None):
+    """FPO money at a glance: settled sales, receipts, receivables aging, by crop and buyer, monthly trend,
+    reconciliation status (actual), and accepted-but-unsettled loads (estimate)."""
+    from ..services.fpo_finance import summary
+    _check_range(start, end)
+    return await summary(_finance_fpo(user, fpoId), start, end)
+
+
+@router.get("/finance/export.csv")
+async def finance_export(user: User = Depends(require_roles("fpo_admin", "super_admin")),
+                         start: str | None = Query(None, alias="from", pattern=r"^\d{4}-\d{2}-\d{2}$"),
+                         end: str | None = Query(None, alias="to", pattern=r"^\d{4}-\d{2}-\d{2}$"),
+                         fpoId: PydanticObjectId | None = None):
+    """Ledger journals of the period, one line per journal line (for the FPO's accountant)."""
+    from datetime import UTC
+    from datetime import date as _date
+    from datetime import datetime as _dt
+    from datetime import time as _time
+
+    from ..models import LedgerJournal
+    _check_range(start, end)
+    fpo_id = _finance_fpo(user, fpoId)
+    flt: dict = {"fpoId": fpo_id}
+    rng = {}
+    if start:
+        rng["$gte"] = _dt.combine(_date.fromisoformat(start), _time.min, UTC)
+    if end:
+        rng["$lte"] = _dt.combine(_date.fromisoformat(end), _time.max, UTC)
+    if rng:
+        flt["postedAt"] = rng
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["postedAt", "journalId", "kind", "sourceKey", "account", "party", "debitPaise", "creditPaise", "memo",
+                "narrative"])
+    async for j in LedgerJournal.find(flt).sort("postedAt"):
+        for ln in j.lines:
+            w.writerow([j.postedAt.isoformat(), str(j.id), j.kind, j.sourceKey, ln.account, ln.party, ln.debitPaise,
+                        ln.creditPaise, _csv_safe(ln.memo or ""), _csv_safe(j.narrative)])
+    await audit(user.id, "finance.exported", "ledger_journals", str(fpo_id), after={"from": start, "to": end})
+    return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv",
+                             headers={"Content-Disposition": "attachment; filename=fpo-ledger.csv"})
+
+
+def _csv_safe(v: str) -> str:
+    """Stop spreadsheet formula injection from free-text fields."""
+    return "'" + v if v[:1] in ("=", "+", "-", "@") else v
+
+
+@router.get("/farmers/performance")
+async def farmers_performance(user: User = Depends(require_roles(*FPO_ROLES)),
+                              sort: Literal["score", "earnings", "lots", "name"] = "score",
+                              fpoId: PydanticObjectId | None = None):
+    """Member farmers' lots, earnings and guidance score, to see who needs support. Not a ranking for buyers
+    or the planner, and never a reason to penalise a farmer."""
+    from ..services.performance import DISCLAIMER, farmer_metrics
+    fpo_id = _finance_fpo(user, fpoId)
+    rows = [await farmer_metrics(f) for f in await Farmer.find(Farmer.fpoId == fpo_id).limit(500).to_list()]
+    key = {"score": lambda r: -(r["score"]["score"] if r["score"]["score"] is not None else -1),
+           "earnings": lambda r: -r["earnings"]["settledNetPaise"], "lots": lambda r: -r["lots"]["reported"],
+           "name": lambda r: (r["name"] or "").lower()}[sort]
+    rows.sort(key=key)
+    scored = [r["score"]["score"] for r in rows if r["score"]["score"] is not None]
+    return {"farmers": rows, "disclaimer": DISCLAIMER,
+            "totals": {"farmers": len(rows), "lotsReported": sum(r["lots"]["reported"] for r in rows),
+                       "lotsRescued": sum(r["lots"]["rescued"] for r in rows),
+                       "settledNetPaise": sum(r["earnings"]["settledNetPaise"] for r in rows),
+                       "medianScore": sorted(scored)[len(scored) // 2] if scored else None,
+                       "needSupport": sum(1 for s in scored if s < 50)}}
+
+
+@router.get("/farmers/{farmer_id}/performance")
+async def farmer_performance(farmer_id: PydanticObjectId, user: User = Depends(require_roles(*FPO_ROLES))):
+    from ..services.performance import farmer_metrics
+    f = await Farmer.get(farmer_id)
+    if f is None or (user.role != "super_admin" and f.fpoId != user.fpoId):
+        raise HTTPException(404, "Farmer not found")
+    return await farmer_metrics(f)
