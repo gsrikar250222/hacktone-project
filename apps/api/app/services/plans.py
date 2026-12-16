@@ -223,6 +223,13 @@ async def build_plan(case: RescueCase, trigger: Trigger = "initial", solver: str
 
 async def compute_plan(case: RescueCase, trigger: Trigger = "initial", solver: str | None = None) -> RescuePlan:
     """Run DARE on the current database state without saving (version is filled in by save_plan)."""
+    inp = await planning_inputs(case, solver)
+    return solve_inputs(case, inp, trigger)
+
+
+async def planning_inputs(case: RescueCase, solver: str | None = None) -> dict:
+    """Everything DARE needs for one lot, read from the database: gates, fresh baseline, residual quantities,
+    verified offers, road distances and (CP-SAT) transport quotes. Shared by real plans and what-if runs."""
     if solver is None:
         from ..config import get_settings
         solver = get_settings().default_solver
@@ -250,8 +257,22 @@ async def compute_plan(case: RescueCase, trigger: Trigger = "initial", solver: s
         extra = {"quotes": quotes, "load_hours": settings.loadHours, "mandi_hours": settings.mandiTravelHours,
                  "loss_bp_per_hour": settings.transitLossBpPerHour,
                  "allow_estimates": not settings.requireQuotedTransport}
-    result = engine.solve(lot, candidates, case.baselinePricePerKg, costs, solver=solver, trucks=trucks,
-                          km_of=lambda b: distances[b["offerId"]], **extra)
+    return {"solver": solver, "settings": settings, "qty": qty, "lot": lot, "candidates": candidates,
+            "offers": offers_snapshot, "costs": costs, "trucks": trucks, "distances": distances, "methods": methods,
+            "extra": extra, "baseline": case.baselinePricePerKg}
+
+
+def run_engine(inp: dict) -> dict:
+    """Solve one set of planning inputs. CP-SAT results carry the independent validator's verdict."""
+    distances = inp["distances"]
+    return engine.solve(inp["lot"], inp["candidates"], inp["baseline"], inp["costs"], solver=inp["solver"],
+                        trucks=inp["trucks"], km_of=lambda b: distances[b["offerId"]], **inp["extra"])
+
+
+def solve_inputs(case: RescueCase, inp: dict, trigger: Trigger) -> RescuePlan:
+    solver, settings, qty, lot = inp["solver"], inp["settings"], inp["qty"], inp["lot"]
+    offers_snapshot, distances, methods, extra = inp["offers"], inp["distances"], inp["methods"], inp["extra"]
+    result = run_engine(inp)
     if solver == "cpsat" and result["lines"] and not result["validation"]["ok"]:
         import logging
         logging.getLogger("harvest.plans").error("plan failed validation: %s", result["validation"])
