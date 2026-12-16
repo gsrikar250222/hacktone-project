@@ -28,7 +28,7 @@ export default function Surplus() {
     <Screen>
       <View style={[s.row, { justifyContent: 'space-between' }]}>
         <Txt variant="title" style={{ flex: 1 }}>{t.surplusNear}</Txt>
-        <Chip label={`🛒 ${t.cart}`} onPress={() => router.push('/cart')} />
+        <Chip label={`🛒 ${t.cart}`} role="button" onPress={() => router.push('/cart')} />
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>{[50, 150, 300].map((r) => <Chip key={r} label={`${r} ${t.km}`} selected={radius === r} onPress={() => setRadius(r)} />)}</View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

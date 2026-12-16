@@ -38,9 +38,9 @@ export default function Farm() {
     <Screen>
       <Txt variant="title">{t.farmMoney}</Txt>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <Chip label={`🗓 ${t.harvestCalendar}`} onPress={() => router.push('/harvest')} />
-        <Chip label={`📊 ${t.myPerformance}`} onPress={() => router.push('/performance')} />
-        <Chip label={`🔄 ${t.syncStatus}${queue.length ? ` (${queue.length})` : ''}`} onPress={() => router.push('/sync')} />
+        <Chip label={`🗓 ${t.harvestCalendar}`} role="button" onPress={() => router.push('/harvest')} />
+        <Chip label={`📊 ${t.myPerformance}`} role="button" onPress={() => router.push('/performance')} />
+        <Chip label={`🔄 ${t.syncStatus}${queue.length ? ` (${queue.length})` : ''}`} role="button" onPress={() => router.push('/sync')} />
       </View>
       {fromCache && savedAt && <Txt variant="small">📴 {t.offlineShort} · {t.lastSynced}: {new Date(savedAt).toLocaleString()}</Txt>}
       {error && !data ? <ErrorView message={error} onRetry={reload} /> : p && <>

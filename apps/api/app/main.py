@@ -69,8 +69,8 @@ def create_app(*, with_lifespan: bool = True) -> FastAPI:
                   docs_url="/docs", openapi_url="/openapi.json")
     app.add_middleware(CORSMiddleware, allow_origins=s.cors_origins, allow_credentials=True,
                        allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
-                       allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Client", "X-Request-ID"],
-                       expose_headers=["X-Request-ID", "Idempotent-Replayed"])
+                       allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Client", "X-Request-ID", "If-None-Match"],
+                       expose_headers=["X-Request-ID", "Idempotent-Replayed", "ETag"])
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):

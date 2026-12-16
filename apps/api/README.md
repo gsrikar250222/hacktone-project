@@ -31,7 +31,8 @@ uv run ruff check .
   Always computes the greedy plan too and returns whichever nets the farmer more; falls back to greedy on any solver problem.
 
 ## Database (`harvest_rescue`)
-`app/models/documents.py` defines all 14 collections (users, farmers, buyers, buyer_offers, fpos,
+`app/models/documents.py` defines the collections, including `farm_expenses`, `harvest_plans`, `buyer_carts` and
+`anomaly_flags` (see `docs/feature-expansion.md`). The original 14 are (users, farmers, buyers, buyer_offers, fpos,
 rescue_cases, rescue_plans, shipments, payments, transporters, mandi_prices, notifications, audit_logs,
 otp_sessions) plus `counters` for HR-xxxx case numbers. Every document has `createdAt`/`updatedAt`,
 locations are GeoJSON Points (`[lng, lat]`) with 2dsphere indexes, TTL indexes on `buyer_offers.validUntil`,
@@ -78,6 +79,16 @@ Uploads: `POST /api/v1/uploads/voice|photo` (before a case exists; returns a sig
 `POST /api/v1/cases` takes back as `voiceToken` / `photoTokens`), `POST /api/v1/cases/{id}/voice|photos`,
 `PATCH /api/v1/cases/{id}/transcript`.
 Realtime: `WS /ws` (first message `{"type":"auth","token":...}`).
+What-if: `POST /api/v1/cases/{id}/what-if` (farmer own lot, FPO roles, super admin; nothing saved).
+Farm (farmer only): `POST/GET /api/v1/farm/expenses`, `PATCH/DELETE /api/v1/farm/expenses/{id}`,
+`GET /api/v1/farm/profit`, `POST/GET /api/v1/farm/harvests`, `PATCH /api/v1/farm/harvests/{id}`,
+`GET /api/v1/farm/performance`, `GET /api/v1/farm/offline-bundle` (ETag, 304 on `If-None-Match`).
+Buyer cart: `GET /api/v1/buyer/cart`, `PUT/DELETE /api/v1/buyer/cart/items/{caseId}`, `PUT /api/v1/buyer/cart/capacity`,
+`POST /api/v1/buyer/cart/checkout`, `GET /api/v1/buyer/cart/history`.
+FPO insights: `GET /api/v1/fpo/finance/summary`, `GET /api/v1/fpo/finance/export.csv` (admin),
+`GET /api/v1/fpo/harvest-calendar`, `GET /api/v1/fpo/farmers/performance`, `GET /api/v1/fpo/farmers/{id}/performance`,
+`POST /api/v1/fpo/anomalies/scan`, `GET /api/v1/fpo/anomalies`, `POST /api/v1/fpo/anomalies/{id}/review` (admin).
+Full request and response schemas: `packages/shared/openapi.json`; design notes: `docs/feature-expansion.md`.
 
 ## Integrations (`app/integrations`)
 Every provider sits behind a small interface with a no-network default and a test double, so the app runs

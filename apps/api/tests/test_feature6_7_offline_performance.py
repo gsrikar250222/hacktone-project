@@ -93,3 +93,15 @@ async def test_performance_from_real_records_and_never_feeds_the_planner(db, api
             await staff_login(api, o, phone("+91976"), far.id, role="fpo_staff")
             assert (await o.get(f"/api/v1/fpo/farmers/{me['farmerId']}/performance")).status_code == 404
             assert (await o.get("/api/v1/fpo/farmers/performance")).json()["farmers"] == []
+
+
+def test_browsers_may_send_if_none_match_and_read_etag():
+    """The Expo web build sends If-None-Match cross-origin; the CORS preflight must allow it (found by e2e)."""
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+    r = TestClient(app).options("/api/v1/farm/offline-bundle", headers={
+        "Origin": "http://localhost:5173", "Access-Control-Request-Method": "GET",
+        "Access-Control-Request-Headers": "authorization,if-none-match"})
+    assert r.status_code == 200
+    assert "if-none-match" in r.headers["access-control-allow-headers"].lower()
