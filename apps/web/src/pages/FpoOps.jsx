@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, Clock, Phone, Scale, Truck } from 'lucide-react'
 import { api, fmtINR } from '../lib/api'
 import { Card, ErrorBox, Guard, Shell, Skeleton, useLoad } from './Fpo'
+import { ListingFacts } from './Listing'
 
 /* FPO operations on the live API: the daily load board (triage, phone confirmation, truck booking, pickup
    weighing, acknowledgement for the farmer), disputes, payments due, transport quotes and farmer membership.
@@ -97,35 +98,59 @@ function Ops() {
   )
 }
 
+const FIXABLE = [['qtyKg', 'Quantity'], ['crop', 'Crop'], ['variety', 'Variety'], ['harvestDate', 'Harvest date'], ['readyFrom', 'Pickup date'],
+  ['packaging', 'Packaging'], ['expectedPricePerKg', 'Expected price'], ['minPricePerKg', 'Minimum price'], ['photos', 'Photos'],
+  ['location', 'Location'], ['grade', 'Grade'], ['notes', 'Notes']]
 function TriageRow({ c, onDone }) {
   const [open, setOpen] = useState(false)
   const g = c.aiGrade || { A: 50, B: 30, C: 20 }
-  const [f, setF] = useState({ weighedKg: c.qtyKg, A: g.A, B: g.B, C: g.C, hoursLeft: '', note: '' })
+  const [f, setF] = useState({ weighedKg: c.qtyKg, A: g.A, B: g.B, C: g.C, hoursLeft: '', note: '', decision: 'approve', reason: '', fields: [] })
   const { busy, error, run } = useAction(onDone)
   const sum = Number(f.A) + Number(f.B) + Number(f.C)
+  const approve = f.decision === 'approve'
   const submit = (e) => {
     e.preventDefault()
+    if (!approve) return run(c.id, `/api/v1/fpo/cases/${c.id}/triage`, { decision: f.decision, reason: f.reason, fields: f.fields })
     const body = { weighedKg: Math.round(Number(f.weighedKg)), grade: { A: Number(f.A), B: Number(f.B), C: Number(f.C) }, note: f.note || null }
     if (f.hoursLeft) body.hoursLeft = Number(f.hoursLeft)
     run(c.id, `/api/v1/fpo/cases/${c.id}/triage`, body)
   }
+  const v = c.verification?.status
+  const toggle = (k) => setF({ ...f, fields: f.fields.includes(k) ? f.fields.filter((x) => x !== k) : [...f.fields, k] })
   return (
     <li className="py-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <span><Link className="font-semibold underline" to={`/fpo/cases/${c.id}`}>{c.caseNo}</Link> · {c.farmerName || 'Farmer'}, {c.village || '—'} · {c.crop} {c.qtyKg} kg reported<Demo on={c.isDemo} /></span>
-        <Btn tone="light" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? 'Close' : 'Weigh and grade'}</Btn>
+        <span><Link className="font-semibold underline" to={`/fpo/cases/${c.id}`}>{c.caseNo}</Link> · {c.farmerName || 'Farmer'}, {c.village || '—'} · {c.crop} {c.qtyKg} kg reported<Demo on={c.isDemo} />
+          {v === 'correction_requested' && <span className="ml-2 rounded-full bg-sun-300 px-2 py-0.5 text-xs font-semibold">Waiting for farmer to correct</span>}
+          {c.needsFpoAttention && <span className="ml-2 rounded-full bg-tomato-100 px-2 py-0.5 text-xs font-semibold text-tomato-700">{c.needsFpoAttention}</span>}</span>
+        <Btn tone="light" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? 'Close' : 'Check listing'}</Btn>
       </div>
       {open && (
         <form onSubmit={submit} className="mt-3 grid gap-3 rounded-xl bg-stone-50 p-3">
-          <div className="flex flex-wrap gap-2">
-            <Input label="Weighed kg" type="number" min="1" required value={f.weighedKg} onChange={(e) => setF({ ...f, weighedKg: e.target.value })} />
-            {GRADES.map((k) => <Input key={k} label={`Grade ${k} %`} type="number" min="0" max="100" required value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />)}
-            <Input label="Hours before spoilage (optional)" type="number" min="1" value={f.hoursLeft} onChange={(e) => setF({ ...f, hoursLeft: e.target.value })} />
-          </div>
-          <Input label="Note" maxLength={300} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="e.g. weighed at farm gate, 10% cracked" />
-          {Math.abs(sum - 100) > 0.5 && <p className="text-sm text-tomato-700">Grades add up to {sum}%, not 100%.</p>}
+          <ListingFacts c={c} />
+          <fieldset className="flex flex-wrap gap-4 text-sm">
+            <legend className="mb-1 text-xs font-semibold text-stone-600">Decision</legend>
+            {[['approve', 'Approve (weighed and graded)'], ['request_correction', 'Ask the farmer to correct'], ['reject', 'Reject']].map(([k, l]) => (
+              <label key={k} className="inline-flex items-center gap-1.5"><input type="radio" name={`d-${c.id}`} checked={f.decision === k} onChange={() => setF({ ...f, decision: k })} />{l}</label>))}
+          </fieldset>
+          {approve ? <>
+            <div className="flex flex-wrap gap-2">
+              <Input label="Weighed kg" type="number" min="1" required value={f.weighedKg} onChange={(e) => setF({ ...f, weighedKg: e.target.value })} />
+              {GRADES.map((k) => <Input key={k} label={`Grade ${k} %`} type="number" min="0" max="100" required value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />)}
+              <Input label="Hours before spoilage (optional)" type="number" min="1" value={f.hoursLeft} onChange={(e) => setF({ ...f, hoursLeft: e.target.value })} />
+            </div>
+            <Input label="Note" maxLength={300} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="e.g. weighed at farm gate, 10% cracked" />
+            {Math.abs(sum - 100) > 0.5 && <p className="text-sm text-tomato-700">Grades add up to {sum}%, not 100%.</p>}
+          </> : <>
+            <Input label="What is wrong (the farmer reads this)" required minLength={5} maxLength={300} value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} />
+            {f.decision === 'request_correction' && <fieldset className="flex flex-wrap gap-3 text-sm">
+              <legend className="mb-1 text-xs font-semibold text-stone-600">Details to correct</legend>
+              {FIXABLE.map(([k, l]) => <label key={k} className="inline-flex items-center gap-1"><input type="checkbox" checked={f.fields.includes(k)} onChange={() => toggle(k)} />{l}</label>)}
+            </fieldset>}
+          </>}
           {error?.id === c.id && <p role="alert" className="text-sm text-tomato-700">{error.text}</p>}
-          <Btn busy={busy === c.id} disabled={Math.abs(sum - 100) > 0.5}>Save triage</Btn>
+          <Btn busy={busy === c.id} disabled={(approve && Math.abs(sum - 100) > 0.5) || (f.decision === 'request_correction' && f.fields.length === 0)}>
+            {approve ? 'Save triage' : f.decision === 'reject' ? 'Reject listing' : 'Send back to farmer'}</Btn>
         </form>
       )}
     </li>
@@ -172,6 +197,19 @@ function LoadRow({ r, now, onDone }) {
 
 function LoadForm({ kind, r, busy, submit, close }) {
   const [f, setF] = useState({ note: '', vehicleNo: r.vehicleNo || '', driverPhone: r.driverPhone || '+91', trip: '', weighed: { ...r.plannedKg }, reason: 'other' })
+  const [photos, setPhotos] = useState([])
+  const [upErr, setUpErr] = useState('')
+  const addPhoto = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setUpErr('')
+    try {
+      const fd = new FormData(); fd.append('file', file)
+      const up = await api(`/api/v1/shipments/${r.id}/pickup-photos`, { method: 'POST', body: fd })
+      setPhotos((p) => [...p, up])
+    } catch (err) { setUpErr(err.message) }
+  }
   const on = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const go = (e) => {
     e.preventDefault()
@@ -182,7 +220,7 @@ function LoadForm({ kind, r, busy, submit, close }) {
       if (r.quoteId) body.quoteId = r.quoteId
       return submit(`/api/v1/fpo/shipments/${r.id}/book`, body)
     }
-    if (kind === 'weigh') return submit(`/api/v1/shipments/${r.id}/status`, { status: 'picked_up', weighedKg: toInts(f.weighed) })
+    if (kind === 'weigh') return submit(`/api/v1/shipments/${r.id}/status`, { status: 'picked_up', weighedKg: toInts(f.weighed), photos: photos.map((p) => p.key) })
     if (kind === 'dispute') return submit(`/api/v1/shipments/${r.id}/disputes`, { reason: f.reason, note: f.note })
     if (kind === 'lost') return submit(`/api/v1/shipments/${r.id}/disputes`, { reason: 'not_delivered', note: f.note })
   }
@@ -196,6 +234,13 @@ function LoadForm({ kind, r, busy, submit, close }) {
       </div>}
       {kind === 'book' && <p className="text-xs text-stone-500">If the truck costs more than 5% over the plan, booking is refused: re-plan so the farmer sees the new net first.</p>}
       {kind === 'weigh' && <GradeInputs value={f.weighed} max={r.plannedKg} onChange={(w) => setF({ ...f, weighed: w })} />}
+      {kind === 'weigh' && <div className="grid gap-2">
+        <label className="grid gap-1 text-xs font-semibold text-stone-600">Weight proof photo (scale reading, loaded crates)
+          <input type="file" accept="image/*" capture="environment" onChange={addPhoto} disabled={photos.length >= 6} className="text-sm" />
+        </label>
+        {photos.length > 0 && <div className="flex gap-2">{photos.map((p) => <img key={p.key} src={p.url} alt="Pickup weight proof" className="h-16 w-16 rounded-lg object-cover" />)}</div>}
+        {upErr && <p role="alert" className="text-sm text-tomato-700">{upErr}</p>}
+      </div>}
       {kind === 'dispute' && <div className="flex flex-wrap gap-2">
         <label className="grid gap-1 text-xs font-semibold text-stone-600">Reason
           <select value={f.reason} onChange={on('reason')} className="rounded-lg border border-stone-300 px-2 py-1.5 text-sm">
@@ -338,6 +383,7 @@ function Quotes() {
     <Shell title="Transport quotes">
       <p className="mb-4 max-w-3xl text-sm text-stone-600">Record real per-trip prices from transporters. The planner uses a valid quote instead of its per-kg estimate, and one truck can serve several buyers in route order.</p>
       {(quotes.error || buyers.error) && <ErrorBox error={quotes.error || buyers.error} retry={quotes.reload} />}
+      <Transporters />
       <Card title="Add a quote" className="mb-4">
         <form onSubmit={submit} className="grid gap-3">
           <div className="flex flex-wrap gap-2">
@@ -424,5 +470,34 @@ function Farmers({ isAdmin }) {
         </div>
       )}
     </Shell>
+  )
+}
+
+
+// Transporters who registered in the transporter portal: the FPO admin verifies or suspends them.
+function Transporters() {
+  const { data, reload } = useLoad('/api/v1/fpo/transporters/registered')
+  const { busy, error, run } = useAction(reload)
+  const rows = (data || []).filter((t) => t.phone)
+  if (!rows.length) return null
+  return (
+    <Card title="Registered transporters" className="mb-4">
+      <table className="w-full text-left text-sm">
+        <thead className="text-stone-500"><tr><th className="py-2">Name</th><th>Phone</th><th>Vehicles</th><th>Performance</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
+        <tbody>{rows.map((t) => (
+          <tr key={t.id} className="border-t border-stone-100">
+            <td className="py-2 font-semibold">{t.name}</td><td>{t.phone}</td>
+            <td>{t.vehicles.map((v) => `${v.vehicleNo} · ${v.vehicleType} · ${v.capacityKg} kg`).join(', ')}</td>
+            <td>{t.score?.score == null ? 'New' : `${t.score.score}/100`}</td>
+            <td className={t.status === 'verified' ? 'text-leaf-700' : t.status === 'suspended' ? 'text-tomato-700' : ''}>{t.status}</td>
+            <td className="space-x-2 whitespace-nowrap py-2 text-right">
+              {t.status !== 'verified' && <Btn tone="green" busy={busy === t.id} onClick={() => run(t.id, `/api/v1/fpo/transporters/${t.id}/verify`, { action: 'verify' })}>Verify</Btn>}
+              {t.status !== 'suspended' && <Btn tone="light" busy={busy === t.id} onClick={() => run(t.id, `/api/v1/fpo/transporters/${t.id}/verify`, { action: 'suspend' })}>Suspend</Btn>}
+            </td>
+          </tr>))}</tbody>
+      </table>
+      {error && <p role="alert" className="mt-2 text-sm text-tomato-700">{error.text}</p>}
+      <p className="mt-2 text-xs text-stone-500">Only FPO admins can verify. Verify after checking the RC book, licence and a phone call. Suspending withdraws the transporter's open quotes.</p>
+    </Card>
   )
 }

@@ -58,7 +58,7 @@ async def _second_fpo() -> Fpo:
 async def _farmer_case(api, c, phone="+919822200001", qty=1000):
     fpo = (await c.get("/api/v1/fpos")).json()[0]
     await api.farmer(c, phone, fpo["id"])
-    r = await c.post("/api/v1/cases", json={"crop": "Tomato", "qtyKg": qty, "reason": "buyer_cancelled",
+    r = await c.post("/api/v1/cases", json={"confirmed": True, "crop": "Tomato", "qtyKg": qty, "reason": "buyer_cancelled",
                                             "hoursLeft": 36, "grade": {"A": 50, "B": 30, "C": 20}})
     assert r.status_code == 201, r.text
     return fpo, r.json()
@@ -130,13 +130,13 @@ async def test_idempotency_key_replays_first_response(db, api):
     async with api.client() as c:
         fpo = (await c.get("/api/v1/fpos")).json()[0]
         await api.farmer(c, "+919822200020", fpo["id"])
-        body = {"crop": "Tomato", "qtyKg": 500, "reason": "unsold", "hoursLeft": 30, "grade": {"A": 50, "B": 30, "C": 20}}
+        body = {"confirmed": True, "crop": "Tomato", "qtyKg": 500, "reason": "unsold", "hoursLeft": 30, "grade": {"A": 50, "B": 30, "C": 20}}
         h = {"Idempotency-Key": "case-key-0001"}
         r1 = await c.post("/api/v1/cases", json=body, headers=h)
         r2 = await c.post("/api/v1/cases", json=body, headers=h)
         assert r1.status_code == r2.status_code == 201
         assert r1.json()["id"] == r2.json()["id"] and r2.headers.get("idempotent-replayed") == "true"
-        r3 = await c.post("/api/v1/cases", json={**body, "qtyKg": 501}, headers=h)
+        r3 = await c.post("/api/v1/cases", json={"confirmed": True, **body, "qtyKg": 501}, headers=h)
         assert r3.status_code == 422  # same key, different request
     assert await RescueCase.find(RescueCase.qtyKg == 500).count() == 1
 
@@ -145,7 +145,7 @@ async def test_client_draft_id_dedupes_offline_replays_without_a_key(db, api):
     async with api.client() as c:
         fpo = (await c.get("/api/v1/fpos")).json()[0]
         await api.farmer(c, "+919822200021", fpo["id"])
-        body = {"crop": "Tomato", "qtyKg": 444, "reason": "unsold", "hoursLeft": 30,
+        body = {"confirmed": True, "crop": "Tomato", "qtyKg": 444, "reason": "unsold", "hoursLeft": 30,
                 "grade": {"A": 50, "B": 30, "C": 20}, "clientDraftId": "draft-abc-123"}
         rs = await asyncio.gather(*[c.post("/api/v1/cases", json=body) for _ in range(3)])
         assert all(r.status_code == 201 for r in rs)
@@ -250,7 +250,7 @@ async def test_replan_after_cancel_only_plans_the_residual_and_never_touches_pic
 async def test_case_without_fpo_cannot_be_planned(db, api):
     async with api.client() as c:
         await api.farmer(c, "+919822200040", None)
-        r = await c.post("/api/v1/cases", json={"crop": "Tomato", "qtyKg": 100, "reason": "unsold", "hoursLeft": 30,
+        r = await c.post("/api/v1/cases", json={"confirmed": True, "crop": "Tomato", "qtyKg": 100, "reason": "unsold", "hoursLeft": 30,
                                                 "grade": {"A": 50, "B": 30, "C": 20}, "lat": DEMO_FPO_LOC["lat"],
                                                 "lng": DEMO_FPO_LOC["lng"]})
         assert r.status_code == 201

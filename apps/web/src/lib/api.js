@@ -1,4 +1,4 @@
-// Thin client for the Harvest Rescue API (apps/api).
+// Thin client for the Panta Mitra API (apps/api).
 // The access token lives only in memory; the refresh token is an httpOnly cookie set by the API.
 // When VITE_API_URL is not set (e.g. the static demo site), apiEnabled is false and pages use demo data.
 

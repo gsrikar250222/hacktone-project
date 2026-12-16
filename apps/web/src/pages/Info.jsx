@@ -42,7 +42,7 @@ export function HowItWorksPage() {
   ]
   return (
     <Page eyebrow="How it works" title="From a failed sale to a rescue plan."
-      intro="Harvest Rescue connects a farmer whose sale fell through with nearby buyers who need produce today, and does the money math for them.">
+      intro="Panta Mitra connects a farmer whose sale fell through with nearby buyers who need produce today, and does the money math for them.">
       <div className="grid gap-6 sm:grid-cols-2">
         {steps.map((s, i) => (
           <Reveal key={s.title} delay={i * 0.05}>
@@ -77,7 +77,7 @@ export function ForFposPage() {
   ]
   return (
     <Page eyebrow="For FPOs" title="Rescue more of your members’ harvest."
-      intro="Farmer Producer Organisations run Harvest Rescue for their members: farmers report from their phones, your team watches and steps in from the dashboard.">
+      intro="Farmer Producer Organisations run Panta Mitra for their members: farmers report from their phones, your team watches and steps in from the dashboard.">
       <div className="grid gap-6 sm:grid-cols-2">
         {items.map((s) => (
           <div key={s.title} className="rounded-3xl border border-stone-200 bg-white p-6 shadow-sm">
@@ -139,7 +139,7 @@ export function ImpactPage() {
 
 export function AboutPage() {
   return (
-    <Page eyebrow="About" title="Why we built Harvest Rescue."
+    <Page eyebrow="About" title="Why we built Panta Mitra."
       intro="When a buyer cancels or prices crash on harvest day, a farmer has hours, not days, to sell a perishable crop. Too often the only option is to dump it at the nearest mandi for almost nothing.">
       <Section title="What we do">
         <p>We match those lots with hotels, kitchens, retailers and processors nearby who need produce, and we show the farmer exactly what each option pays after transport and handling.</p>
@@ -187,7 +187,7 @@ export function TermsPage() {
   return (
     <Page eyebrow="Terms" title="Terms of use">
       <Section title="The service">
-        <p>Harvest Rescue suggests sale plans using offers that buyers enter and prices published by AGMARKNET. A plan is a recommendation; the sale happens only when the farmer accepts and the buyer confirms.</p>
+        <p>Panta Mitra suggests sale plans using offers that buyers enter and prices published by AGMARKNET. A plan is a recommendation; the sale happens only when the farmer accepts and the buyer confirms.</p>
       </Section>
       <Section title="Buyers">
         <p>Buyers must keep their offers, capacity and receiving hours accurate, and must record cancellations with a reason. FPOs can suspend buyers who repeatedly cancel.</p>

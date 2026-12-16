@@ -47,6 +47,7 @@ class FarmerOut(Out):
     location: GeoPoint
     landAcres: float | None
     crops: list[str]
+    experienceYears: int | None = None
     upiId: str | None
     bankVerified: bool
     kycStatus: str
@@ -81,6 +82,7 @@ class OfferOut(Out):
     validFrom: datetime
     validUntil: datetime
     status: str
+    counter: dict[str, Any] | None = None
 
 
 class CaseOut(Out):
@@ -108,6 +110,17 @@ class CaseOut(Out):
     triagedAt: datetime | None = None
     qtyWeighedKg: float | None = None
     needsFpoAttention: str | None = None
+    variety: str | None = None
+    harvestDate: str | None = None
+    readyFrom: str | None = None
+    packaging: str | None = None
+    expectedPricePerKg: float | None = None
+    minPricePerKg: float | None = None      # CaseOut is only served to the farmer, their FPO and super admin
+    notes: str | None = None
+    photoMeta: list[dict[str, Any]] = []    # [{url, kind}] signed
+    extraction: dict[str, Any] | None = None
+    confirmedAt: datetime | None = None
+    verification: dict[str, Any] | None = None
 
 
 class PlanOut(Out):
@@ -153,10 +166,13 @@ class ShipmentOut(Out):
     pickupWeighed: dict[str, int] | None = None
     handoverStatus: str | None = None              # awaiting_ack | acknowledged | auto_acknowledged | disputed | decided
     disputeWindowEndsAt: datetime | None = None
+    pickupPhotos: list[str] = []                   # signed URLs of the weigh-step photos
 
     @classmethod
     def of(cls, doc: Document, **extra: Any):
+        from .integrations.storage import sign_key
         h = getattr(doc, "handover", None) or {}
+        extra.setdefault("pickupPhotos", [u for u in (sign_key(k) for k in (getattr(doc, "pickupPhotos", None) or [])) if u])
         extra.setdefault("handoverStatus", h.get("status"))
         extra.setdefault("disputeWindowEndsAt", h.get("windowEndsAt"))
         return super().of(doc, **extra)

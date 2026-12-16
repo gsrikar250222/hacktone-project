@@ -1,4 +1,4 @@
-# Harvest Rescue — mobile app (apps/mobile)
+# Panta Mitra — mobile app (apps/mobile)
 
 Expo SDK 58 · React Native · TypeScript · Expo Router · Reanimated. One app, two roles: Farmer and Buyer
 (buyer screens arrive in Phase 5). English + Telugu, large touch targets, reduced-motion aware.

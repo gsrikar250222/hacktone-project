@@ -3,7 +3,7 @@
 # Needs: MongoDB replica set on localhost:27017, uv, node, and Playwright's Chromium.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-export MONGODB_DB="hr_e2e_$(date +%s)" OTP_DEV_ECHO=true COOKIE_SECURE=false SEED_FPO_ADMIN_PHONE=+919999999999 \
+export MONGODB_DB="hr_e2e_$(date +%s)" OTP_DEV_ECHO=true COOKIE_SECURE=false SEED_FPO_ADMIN_PHONE=+919999999999 SUPER_ADMIN_PHONES='["+919777700001"]' \
   PUBLIC_API_URL=http://localhost:8001 LOCAL_STORAGE_DIR="$(mktemp -d)" \
   CORS_ORIGINS='["http://localhost:5173","http://localhost:8081"]'
 pids=()
@@ -30,3 +30,7 @@ done
 cd "$ROOT/e2e"
 node rescue-flow.mjs
 node fpo-web.mjs
+node transporter-web.mjs
+node admin-web.mjs
+node fpo-insights-web.mjs
+node farm-cart-app.mjs

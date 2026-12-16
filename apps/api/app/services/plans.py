@@ -91,6 +91,8 @@ async def gather_candidates(case: RescueCase, now=None):
                                                                  OrgBuyerLink.status == "verified").to_list()} \
         if case.fpoId else {}
     offers = [o for o in offers if o.buyerId in links]
+    # An offer a buyer made for one specific lot (multi-lot cart) is only for that lot.
+    offers = [o for o in offers if o.targetCaseId is None or o.targetCaseId == case.id]
     settings = await cost_settings_for(case)
     # Track record: buyer cancellations (any lot) in the last 30 days → hard exclusion at the FPO's limit.
     recent_cancels: dict = {}
@@ -122,6 +124,14 @@ async def gather_candidates(case: RescueCase, now=None):
         excluded = None
         if recent_cancels.get(b.id, 0) >= settings.maxBuyerCancels30d:
             excluded = f"{recent_cancels[b.id]} cancellations in 30 days"
+        # The farmer's private minimum price is a floor on what a buyer pays per kg: grades priced below it
+        # are not offered to that buyer; a buyer below it on every grade is left out.
+        if case.minPricePerKg:
+            floor_ok = {g: v for g, v in prices.items() if v >= case.minPricePerKg}
+            if not floor_ok:
+                excluded = excluded or "pays below the farmer's minimum price"
+            else:
+                prices = floor_ok
         candidates.append({
             "id": str(o.id), "buyerId": str(b.id), "offerId": str(o.id), "name": b.businessName,
             "type": b.type, "location": b.location.latlng(), "prices": prices, "capacityKg": cap,
@@ -176,6 +186,8 @@ async def check_can_plan(case: RescueCase) -> None:
         raise PlanError("fpo_required", "Join an FPO first: plans only use buyers an FPO has verified", 409)
     if case.status in ("cancelled", "expired", "rescued"):
         raise PlanError("case_closed", f"Case is {case.status}", 409)
+    if case.verification and case.verification.status == "correction_requested":
+        raise PlanError("correction_pending", "The FPO asked the farmer to correct this listing first", 409)
     fpo = await Fpo.get(case.fpoId)
     if fpo and fpo.settings.requireTriage:
         farmer = await Farmer.get(case.farmerId)
@@ -213,6 +225,13 @@ async def build_plan(case: RescueCase, trigger: Trigger = "initial", solver: str
 
 async def compute_plan(case: RescueCase, trigger: Trigger = "initial", solver: str | None = None) -> RescuePlan:
     """Run DARE on the current database state without saving (version is filled in by save_plan)."""
+    inp = await planning_inputs(case, solver)
+    return solve_inputs(case, inp, trigger)
+
+
+async def planning_inputs(case: RescueCase, solver: str | None = None) -> dict:
+    """Everything DARE needs for one lot, read from the database: gates, fresh baseline, residual quantities,
+    verified offers, road distances and (CP-SAT) transport quotes. Shared by real plans and what-if runs."""
     if solver is None:
         from ..config import get_settings
         solver = get_settings().default_solver
@@ -240,8 +259,22 @@ async def compute_plan(case: RescueCase, trigger: Trigger = "initial", solver: s
         extra = {"quotes": quotes, "load_hours": settings.loadHours, "mandi_hours": settings.mandiTravelHours,
                  "loss_bp_per_hour": settings.transitLossBpPerHour,
                  "allow_estimates": not settings.requireQuotedTransport}
-    result = engine.solve(lot, candidates, case.baselinePricePerKg, costs, solver=solver, trucks=trucks,
-                          km_of=lambda b: distances[b["offerId"]], **extra)
+    return {"solver": solver, "settings": settings, "qty": qty, "lot": lot, "candidates": candidates,
+            "offers": offers_snapshot, "costs": costs, "trucks": trucks, "distances": distances, "methods": methods,
+            "extra": extra, "baseline": case.baselinePricePerKg}
+
+
+def run_engine(inp: dict) -> dict:
+    """Solve one set of planning inputs. CP-SAT results carry the independent validator's verdict."""
+    distances = inp["distances"]
+    return engine.solve(inp["lot"], inp["candidates"], inp["baseline"], inp["costs"], solver=inp["solver"],
+                        trucks=inp["trucks"], km_of=lambda b: distances[b["offerId"]], **inp["extra"])
+
+
+def solve_inputs(case: RescueCase, inp: dict, trigger: Trigger) -> RescuePlan:
+    solver, settings, qty, lot = inp["solver"], inp["settings"], inp["qty"], inp["lot"]
+    offers_snapshot, distances, methods, extra = inp["offers"], inp["distances"], inp["methods"], inp["extra"]
+    result = run_engine(inp)
     if solver == "cpsat" and result["lines"] and not result["validation"]["ok"]:
         import logging
         logging.getLogger("harvest.plans").error("plan failed validation: %s", result["validation"])

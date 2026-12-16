@@ -62,7 +62,7 @@ async def store_prices(rows: list[dict], source: str = "agmarknet") -> int:
 async def sync_agmarknet(client=None) -> dict:
     """Nightly job: pull today's AGMARKNET rows for the configured states x commodities."""
     from ..config import get_settings
-    from ..integrations.agmarknet import fetch
+    from ..integrations.agmarknet import describe, fetch
     s = get_settings()
     if not s.data_gov_api_key:
         raise RuntimeError("DATA_GOV_API_KEY is not set")
@@ -70,9 +70,10 @@ async def sync_agmarknet(client=None) -> dict:
     for state in s.agmarknet_states:
         for commodity in s.agmarknet_commodities:
             try:
-                rows = await fetch(s.data_gov_api_key, s.agmarknet_resource_id, state, commodity, client)
+                rows = await fetch(s.data_gov_api_key, s.agmarknet_resource_id, state, commodity, client,
+                                   timeout=s.agmarknet_timeout_s, retries=s.agmarknet_retries)
             except Exception as e:  # one failing state must not stop the others
-                report["errors"].append(f"{state}/{commodity}: {e}")
+                report["errors"].append(f"{state}/{commodity}: {describe(e)}")
                 continue
             report["fetched"] += len(rows)
             report["inserted"] += await store_prices(rows)

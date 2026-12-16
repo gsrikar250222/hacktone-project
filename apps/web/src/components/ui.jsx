@@ -96,18 +96,13 @@ export function MediaSlot({ src, type = 'video', prompt, className = '', overlay
 }
 
 export function Logo({ dark = false }) {
+  // The Panta Mitra logo is used as supplied (transparent PNG/WebP cut from the print PDF). On dark sections it
+  // sits on a white chip so the dark-green wordmark stays readable.
   return (
-    <Link to="/" className="flex items-center gap-2 group">
-      <motion.div
-        whileHover={{ rotate: -12, scale: 1.08 }}
-        className="relative grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-tomato-500 to-tomato-700 shadow-lg shadow-tomato-500/30"
-      >
-        <span className="text-lg">🍅</span>
-        <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-leaf-400 ring-2 ring-white" />
-      </motion.div>
-      <span className={`font-display text-lg font-extrabold tracking-tight ${dark ? 'text-white' : 'text-soil-900'}`}>
-        Harvest Rescue <span className="text-tomato-500">AI</span>
-      </span>
+    <Link to="/" className="group flex items-center" aria-label="Panta Mitra (పంట మిత్ర), home">
+      <motion.span whileHover={{ scale: 1.04 }} className={`inline-flex items-center rounded-2xl ${dark ? 'bg-white px-2 py-1 shadow-lg' : ''}`}>
+        <img src="/brand/panta-mitra-logo-360.webp" alt="Panta Mitra – పంట మిత్ర – Your Friend for Every Harvest" width="62" height="51" className="h-12 w-auto" />
+      </motion.span>
     </Link>
   )
 }

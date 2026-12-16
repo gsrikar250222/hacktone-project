@@ -23,6 +23,15 @@ export default function LotDetail() {
       setMsg(t.offerSent)
     } catch (e) { setMsg(e instanceof Error ? e.message : String(e)) } finally { setBusy(false) }
   }
+  // Cart: same prices, but capacity is shared across several lots and split rescue-first at checkout.
+  const addToCart = async () => {
+    setBusy(true); setMsg('')
+    const num = (v: string) => (v ? Number(v) : null)
+    try {
+      await api(`/api/v1/buyer/cart/items/${id}`, { method: 'PUT', body: { pricesPerKg: { A: num(p.A), B: num(p.B), C: num(p.C) }, maxKg: Number(p.cap) } })
+      setMsg(t.inCart)
+    } catch (e) { setMsg(e instanceof Error ? e.message : String(e)) } finally { setBusy(false) }
+  }
   return (
     <Screen>
       <Button variant="ghost" title={`← ${t.back}`} onPress={() => router.back()} />
@@ -41,7 +50,9 @@ export default function LotDetail() {
       <Field label={t.capacity} keyboardType="number-pad" value={p.cap} onChangeText={(v) => setP({ ...p, cap: v.replace(/\D/g, '') })} />
       <Field label={t.validFor} keyboardType="number-pad" value={p.hours} onChangeText={(v) => setP({ ...p, hours: v.replace(/\D/g, '') })} />
       <Button title={t.makeOffer} busy={busy} onPress={send} disabled={!(p.A || p.B || p.C) || !(Number(p.cap) > 0)} />
-      {!!msg && <Txt style={{ color: msg === t.offerSent ? colors.leaf700 : colors.tomato700 }}>{msg}</Txt>}
+      <Button title={`🛒 ${t.addToCart}`} variant="ghost" busy={busy} onPress={addToCart} disabled={!(p.A || p.B || p.C) || !(Number(p.cap) > 0)} />
+      <Button title={t.viewCart} variant="ghost" onPress={() => router.push('/cart')} />
+      {!!msg && <View accessibilityLiveRegion="polite"><Txt style={{ color: msg === t.offerSent || msg === t.inCart ? colors.leaf700 : colors.tomato700 }}>{msg}</Txt></View>}
     </Screen>
   )
 }

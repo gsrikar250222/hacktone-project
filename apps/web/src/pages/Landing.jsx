@@ -351,7 +351,7 @@ function TryEngine() {
           <div className="card bg-gradient-to-br from-soil-900 to-soil-700 p-7 text-white">
             <div className="space-y-5">
               <Bar label="Dump at local mandi" value={plan.baseline} max={max} color="bg-stone-400" />
-              <Bar label="Harvest Rescue plan" value={plan.net} max={max} color="bg-gradient-to-r from-leaf-400 to-sun-400" />
+              <Bar label="Panta Mitra plan" value={plan.net} max={max} color="bg-gradient-to-r from-leaf-400 to-sun-400" />
             </div>
             <div className="mt-7 grid grid-cols-3 gap-3 text-center">
               <div className="rounded-2xl bg-white/10 p-3"><div className="text-xs text-stone-300">Extra money</div><div className="font-display text-xl font-extrabold text-leaf-300"><Money value={Math.max(plan.extra, 0)} /></div></div>
@@ -450,7 +450,7 @@ function Compare() {
         <Reveal delay={0.1}>
           <div className="card mt-12 overflow-hidden">
             <div className="grid grid-cols-[1.6fr_1fr_1fr_1fr] bg-stone-50 px-5 py-4 text-sm font-semibold">
-              <span /> <span className="text-center">e-NAM</span><span className="text-center">Marketplaces</span><span className="text-center text-tomato-600">Harvest Rescue</span>
+              <span /> <span className="text-center">e-NAM</span><span className="text-center">Marketplaces</span><span className="text-center text-leaf-700">Panta Mitra</span>
             </div>
             {rows.map(([label, ...vals], i) => (
               <motion.div key={label} initial={{ opacity: 0, x: -10 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.06 }}

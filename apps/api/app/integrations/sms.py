@@ -4,7 +4,7 @@ Providers:
   console  development only: writes the message to the log (refused in production)
   msg91    India, DLT-registered templates (OTP API for login codes, Flow API for the rest)
   twilio   Programmable Messaging
-WhatsApp (buyers): Meta WhatsApp Cloud API with pre-approved templates.
+WhatsApp: templates go through the same Cloud API client as the WhatsApp channel (integrations/whatsapp.py).
 """
 from __future__ import annotations
 
@@ -109,24 +109,9 @@ class MemoryWhatsApp:
         self.sent.append((phone, template, params))
 
 
-class MetaWhatsApp:
-    """WhatsApp Cloud API. Business-initiated messages must use a template approved in WhatsApp Manager."""
-
-    def __init__(self, phone_number_id: str, token: str, lang: str = "en", client: httpx.AsyncClient | None = None,
-                 version: str = "v21.0") -> None:
-        self.url = f"https://graph.facebook.com/{version}/{phone_number_id}/messages"
-        self.token, self.lang, self.client = token, lang, client
-
-    async def send_template(self, phone: str, template: str, params: list[str]) -> None:
-        body = {"messaging_product": "whatsapp", "to": _digits(phone), "type": "template",
-                "template": {"name": template, "language": {"code": self.lang},
-                             "components": [{"type": "body",
-                                             "parameters": [{"type": "text", "text": p} for p in params]}]}}
-        async with http(self.client) as c:
-            r = await c.post(self.url, json=body, headers={"Authorization": f"Bearer {self.token}"})
-        if r.status_code >= 400:
-            raise SmsError(f"whatsapp {r.status_code}: {r.text[:200]}")
-
+# The full Cloud API client (interactive messages, media, read receipts) lives in integrations/whatsapp.py;
+# this name stays for code that only sends templates.
+from .whatsapp import MetaCloudWhatsApp as MetaWhatsApp  # noqa: E402,F401
 
 # ── factories ─────────────────────────────────────────────────────────────
 _sender: SmsSender | None = None
@@ -168,9 +153,9 @@ def get_whatsapp() -> WhatsAppSender:
     if _wa is None:
         from ..config import get_settings
         s = get_settings()
-        if s.whatsapp_provider == "meta":
-            _wa = MetaWhatsApp(_require(s.whatsapp_phone_number_id, "WHATSAPP_PHONE_NUMBER_ID"),
-                               _require(s.whatsapp_access_token, "WHATSAPP_ACCESS_TOKEN"), s.whatsapp_template_lang)
+        if s.whatsapp_provider in ("meta", "mock"):
+            from .whatsapp import get_wa_client
+            _wa = get_wa_client()  # one client for templates and the interactive channel
         else:
             _wa = NoWhatsApp()
     return _wa

@@ -63,6 +63,9 @@ def setup_logging(json_logs: bool, level: str = "INFO") -> None:
     root.addHandler(handler)
     root.setLevel(level)
     logging.getLogger("uvicorn.access").disabled = True  # replaced by harvest.access (no query strings)
+    # httpx logs every outbound URL at INFO, query string included: that put the data.gov.in api-key in the logs.
+    for name in ("httpx", "httpcore"):
+        logging.getLogger(name).setLevel(logging.WARNING)
 
 
 def setup_sentry(dsn: str | None, env: str, release: str) -> None:

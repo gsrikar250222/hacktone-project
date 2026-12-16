@@ -1,4 +1,4 @@
-"""Harvest Rescue AI API. OpenAPI docs at /docs."""
+"""Panta Mitra API (DARE recovery engine). OpenAPI docs at /docs."""
 from __future__ import annotations
 
 import asyncio
@@ -11,7 +11,29 @@ from . import db as dbmod
 from . import observability, realtime
 from .config import get_settings
 from .errors import plan_error_handler
-from .routers import auth, buyer, cases, finance, fpo, fpo_ops, me, notifications, public, trust, uploads, workflow
+from .routers import (
+    admin,
+    anomalies,
+    auth,
+    buyer,
+    buyer_cart,
+    cases,
+    extract,
+    farm,
+    finance,
+    fpo,
+    fpo_ops,
+    map,
+    me,
+    negotiation,
+    notifications,
+    public,
+    transporter,
+    trust,
+    uploads,
+    whatsapp,
+    workflow,
+)
 from .services.idempotency import IdempotencyMiddleware
 from .services.plans import PlanError
 
@@ -43,12 +65,12 @@ def create_app(*, with_lifespan: bool = True) -> FastAPI:
     s = get_settings()
     observability.setup_logging(s.log_json, s.log_level)
     observability.setup_sentry(s.sentry_dsn, s.env, s.release)
-    app = FastAPI(title="Harvest Rescue AI API", version="0.2.0", lifespan=lifespan if with_lifespan else None,
+    app = FastAPI(title="Panta Mitra API", version="0.2.0", lifespan=lifespan if with_lifespan else None,
                   docs_url="/docs", openapi_url="/openapi.json")
     app.add_middleware(CORSMiddleware, allow_origins=s.cors_origins, allow_credentials=True,
                        allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
-                       allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Client", "X-Request-ID"],
-                       expose_headers=["X-Request-ID", "Idempotent-Replayed"])
+                       allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Client", "X-Request-ID", "If-None-Match"],
+                       expose_headers=["X-Request-ID", "Idempotent-Replayed", "ETag"])
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
@@ -61,8 +83,11 @@ def create_app(*, with_lifespan: bool = True) -> FastAPI:
     app.add_middleware(IdempotencyMiddleware)
     app.add_exception_handler(PlanError, plan_error_handler)
     for r in (public.router, auth.router, me.router, cases.router, buyer.router, notifications.router, fpo.router,
-              uploads.router, finance.router, workflow.router, fpo_ops.router, trust.router, realtime.router):
+              uploads.router, finance.router, workflow.router, fpo_ops.router, trust.router, transporter.router,
+              admin.router, negotiation.router, farm.router, buyer_cart.router, anomalies.router, map.router, extract.router, whatsapp.router, realtime.router):
         app.include_router(r)
+    from .whatsapp.api import bind_app
+    bind_app(app)  # the WhatsApp channel calls this same app in-process, as the linked user
     return app
 
 

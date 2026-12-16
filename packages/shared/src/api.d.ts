@@ -236,6 +236,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Profile Photo
+         * @description The user's own profile photo (farmers send it during registration, also from WhatsApp). Replaces the old one.
+         */
+        post: operations["upload_profile_photo_api_v1_me_photo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cases": {
         parameters: {
             query?: never;
@@ -268,7 +288,11 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Correct Case
+         * @description The farmer fixes what the FPO asked for, reviews and confirms again; the listing goes back to the FPO.
+         */
+        patch: operations["correct_case_api_v1_cases__case_id__patch"];
         trace?: never;
     };
     "/api/v1/cases/{case_id}/grade": {
@@ -325,6 +349,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cases/{case_id}/what-if": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What If
+         * @description DARE what-if: re-run the planner on this lot's real inputs with stated changes (wait, re-sort, sell less,
+         *     a buyer drops out, a different price floor). Read-only: nothing is saved, booked or sent to buyers.
+         */
+        post: operations["what_if_api_v1_cases__case_id__what_if_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/offers": {
         parameters: {
             query?: never;
@@ -371,6 +416,9 @@ export interface paths {
         /**
          * Surplus
          * @description Stuck lots near the buyer. Farmer identity and phone are never shown, only village and district.
+         *
+         *     Filters: quantity range, a grade the lot must hold at least `minGradePct`% of (graded lots only), and
+         *     sort by distance, urgency (fewest hours left first) or quantity (largest first).
          */
         get: operations["surplus_api_v1_surplus_get"];
         put?: never;
@@ -513,6 +561,27 @@ export interface paths {
          *     with evidence) confirms the money arrived. One UPI/bank reference can settle one payment only.
          */
         post: operations["mark_paid_api_v1_payments__payment_id__paid_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shipments/{shipment_id}/pickup-photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pickup Photo
+         * @description Digital weight proof: a photo of the scale / loaded crates, taken at the weigh step. Pass the returned
+         *     key in `photos` when recording pickup.
+         */
+        post: operations["pickup_photo_api_v1_shipments__shipment_id__pickup_photos_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -773,6 +842,105 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fpo/harvest-calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Harvest Calendar
+         * @description Members' planned harvests per day (their estimates) next to real open buyer demand.
+         */
+        get: operations["harvest_calendar_api_v1_fpo_harvest_calendar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fpo/finance/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Finance Summary
+         * @description FPO money at a glance: settled sales, receipts, receivables aging, by crop and buyer, monthly trend,
+         *     reconciliation status (actual), and accepted-but-unsettled loads (estimate).
+         */
+        get: operations["finance_summary_api_v1_fpo_finance_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fpo/finance/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Finance Export
+         * @description Ledger journals of the period, one line per journal line (for the FPO's accountant).
+         */
+        get: operations["finance_export_api_v1_fpo_finance_export_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fpo/farmers/performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Farmers Performance
+         * @description Member farmers' lots, earnings and guidance score, to see who needs support. Not a ranking for buyers
+         *     or the planner, and never a reason to penalise a farmer.
+         */
+        get: operations["farmers_performance_api_v1_fpo_farmers_performance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fpo/farmers/{farmer_id}/performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Farmer Performance */
+        get: operations["farmer_performance_api_v1_fpo_farmers__farmer_id__performance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/uploads/voice": {
         parameters: {
             query?: never;
@@ -782,7 +950,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Upload Voice */
+        /**
+         * Upload Voice
+         * @description Any farmer account, also one still registering (voice registration fills the sign-up form).
+         */
         post: operations["upload_voice_api_v1_uploads_voice_post"];
         delete?: never;
         options?: never;
@@ -1286,6 +1457,851 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/onboarding/transporter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Onboard Transporter */
+        post: operations["onboard_transporter_api_v1_me_onboarding_transporter_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transporter/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Profile */
+        get: operations["profile_api_v1_transporter_profile_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transporter/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Availability */
+        post: operations["availability_api_v1_transporter_availability_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transporter/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Requests */
+        get: operations["requests_api_v1_transporter_requests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transporter/quotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Quotes */
+        get: operations["my_quotes_api_v1_transporter_quotes_get"];
+        put?: never;
+        /** Quote */
+        post: operations["quote_api_v1_transporter_quotes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transporter/quotes/{quote_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw Quote */
+        post: operations["withdraw_quote_api_v1_transporter_quotes__quote_id__withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transporter/trips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trips */
+        get: operations["trips_api_v1_transporter_trips_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transporter/trips/{shipment_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept Trip */
+        post: operations["accept_trip_api_v1_transporter_trips__shipment_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transporter/trips/{shipment_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject Trip
+         * @description Before pickup only: the booking is undone and the FPO is alerted to book another truck.
+         */
+        post: operations["reject_trip_api_v1_transporter_trips__shipment_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transporter/trips/{shipment_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Trip Event */
+        post: operations["trip_event_api_v1_transporter_trips__shipment_id__events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transporter/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Trip Photo */
+        post: operations["trip_photo_api_v1_transporter_photos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transporter/earnings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Earnings
+         * @description Trip costs owed to me per the FPO ledger, and what the FPO has recorded as paid. DARE moves no money.
+         */
+        get: operations["earnings_api_v1_transporter_earnings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transporter/score": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Score */
+        get: operations["score_api_v1_transporter_score_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fpo/transporters/registered": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Registered */
+        get: operations["registered_api_v1_fpo_transporters_registered_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fpo/transporters/{transporter_id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify */
+        post: operations["verify_api_v1_fpo_transporters__transporter_id__verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overview */
+        get: operations["overview_api_v1_admin_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/prices/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sync Prices Now
+         * @description Start one AGMARKNET sync in the background (it can take minutes). The result is written to the audit
+         *     log as prices.synced and shows as lastPriceSync on the overview.
+         */
+        post: operations["sync_prices_now_api_v1_admin_prices_sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/fpos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fpos */
+        get: operations["fpos_api_v1_admin_fpos_get"];
+        put?: never;
+        /** Create Fpo */
+        post: operations["create_fpo_api_v1_admin_fpos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Users */
+        get: operations["users_api_v1_admin_users_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{user_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set Status */
+        post: operations["set_status_api_v1_admin_users__user_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{user_id}/fpo-role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Assign Fpo Role
+         * @description Make a signed-up account FPO staff. Farmers, buyers and transporters keep their own role.
+         */
+        post: operations["assign_fpo_role_api_v1_admin_users__user_id__fpo_role_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/disputes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Disputes */
+        get: operations["disputes_api_v1_admin_disputes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Alerts
+         * @description Signals for a person to review. Thresholds are deliberately simple and explained in each alert.
+         */
+        get: operations["alerts_api_v1_admin_alerts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Audit Log */
+        get: operations["audit_log_api_v1_admin_audit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/broadcast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Broadcast */
+        post: operations["broadcast_api_v1_admin_broadcast_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/offers/{offer_id}/counter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Counter */
+        post: operations["counter_api_v1_offers__offer_id__counter_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/offers/{offer_id}/counter/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reply */
+        post: operations["reply_api_v1_offers__offer_id__counter_reply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/farm/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Expenses */
+        get: operations["list_expenses_api_v1_farm_expenses_get"];
+        put?: never;
+        /**
+         * Add Expense
+         * @description Record one cost. Retrying with the same clientId (offline queue) returns the first record.
+         */
+        post: operations["add_expense_api_v1_farm_expenses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/farm/expenses/{expense_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Expense */
+        delete: operations["delete_expense_api_v1_farm_expenses__expense_id__delete"];
+        options?: never;
+        head?: never;
+        /** Edit Expense */
+        patch: operations["edit_expense_api_v1_farm_expenses__expense_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/farm/profit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Profit */
+        get: operations["profit_api_v1_farm_profit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/farm/harvests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Harvests */
+        get: operations["list_harvests_api_v1_farm_harvests_get"];
+        put?: never;
+        /** Add Harvest */
+        post: operations["add_harvest_api_v1_farm_harvests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/farm/harvests/{harvest_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit Harvest */
+        patch: operations["edit_harvest_api_v1_farm_harvests__harvest_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/farm/performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Performance
+         * @description Your lots, earnings (ledger) and a guidance score with every component shown.
+         */
+        get: operations["my_performance_api_v1_farm_performance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/farm/offline-bundle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Offline Bundle
+         * @description Everything the farmer app caches for offline use, in one small response: recent lots, 7-day prices for
+         *     the farmer's crops, expenses, active harvest plans, profit and performance. Sends 304 when nothing
+         *     changed since the app's last copy (If-None-Match), so a 2G refresh costs a few bytes.
+         */
+        get: operations["offline_bundle_api_v1_farm_offline_bundle_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/buyer/cart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Cart */
+        get: operations["get_cart_api_v1_buyer_cart_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/buyer/cart/items/{case_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Item */
+        put: operations["put_item_api_v1_buyer_cart_items__case_id__put"];
+        post?: never;
+        /** Remove Item */
+        delete: operations["remove_item_api_v1_buyer_cart_items__case_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/buyer/cart/capacity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Capacity */
+        put: operations["set_capacity_api_v1_buyer_cart_capacity_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/buyer/cart/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Checkout
+         * @description One transaction: re-check every lot, allocate capacity, create one lot-specific offer per allocated
+         *     lot, close the cart. Then DARE re-plans each lot and keeps a new plan only if it pays the farmer more.
+         */
+        post: operations["checkout_api_v1_buyer_cart_checkout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/buyer/cart/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** History */
+        get: operations["history_api_v1_buyer_cart_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fpo/anomalies/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run Scan */
+        post: operations["run_scan_api_v1_fpo_anomalies_scan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fpo/anomalies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Flags */
+        get: operations["list_flags_api_v1_fpo_anomalies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fpo/anomalies/{flag_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Review
+         * @description Record a person's judgement. 'confirmed' records that staff believe it; it still changes nothing else.
+         */
+        post: operations["review_api_v1_fpo_anomalies__flag_id__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/map/nearby": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Nearby */
+        get: operations["nearby_api_v1_map_nearby_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/extract": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Extract Fields */
+        post: operations["extract_fields_api_v1_extract_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/whatsapp/link-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Link Code
+         * @description Send `LINK <code>` from the WhatsApp account on this same phone number to link it without an SMS.
+         */
+        post: operations["link_code_api_v1_whatsapp_link_code_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/whatsapp/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Unlink
+         * @description Disconnect WhatsApp from this account (the number must link again with a code to use it).
+         */
+        delete: operations["unlink_api_v1_whatsapp_link_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/whatsapp/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Channel Status */
+        get: operations["channel_status_api_v1_whatsapp_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1333,6 +2349,11 @@ export interface components {
                 [key: string]: number;
             } | null;
         };
+        /** AvailabilityIn */
+        AvailabilityIn: {
+            /** Available */
+            available: boolean;
+        };
         /** Body_case_photos_api_v1_cases__case_id__photos_post */
         Body_case_photos_api_v1_cases__case_id__photos_post: {
             /** Files */
@@ -1351,6 +2372,22 @@ export interface components {
              */
             language: string;
         };
+        /** Body_pickup_photo_api_v1_shipments__shipment_id__pickup_photos_post */
+        Body_pickup_photo_api_v1_shipments__shipment_id__pickup_photos_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
+        /** Body_trip_photo_api_v1_transporter_photos_post */
+        Body_trip_photo_api_v1_transporter_photos_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
         /** Body_upload_photo_api_v1_uploads_photo_post */
         Body_upload_photo_api_v1_uploads_photo_post: {
             /**
@@ -1363,6 +2400,20 @@ export interface components {
              * @default Tomato
              */
             crop: string;
+            /**
+             * Kind
+             * @default full_lot
+             * @enum {string}
+             */
+            kind: "full_lot" | "close_up" | "damage" | "packaging" | "scale" | "other";
+        };
+        /** Body_upload_profile_photo_api_v1_me_photo_post */
+        Body_upload_profile_photo_api_v1_me_photo_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
         };
         /** Body_upload_voice_api_v1_uploads_voice_post */
         Body_upload_voice_api_v1_uploads_voice_post: {
@@ -1386,6 +2437,19 @@ export interface components {
             quoteId?: components["schemas"]["PydanticObjectId"] | null;
             /** Tripcostpaise */
             tripCostPaise?: number | null;
+        };
+        /** BroadcastIn */
+        BroadcastIn: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "farmer" | "buyer" | "transporter" | "fpo_admin" | "fpo_staff";
+            fpoId?: components["schemas"]["PydanticObjectId"] | null;
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
         };
         /** BuyerAction */
         BuyerAction: {
@@ -1494,6 +2558,31 @@ export interface components {
             /** Documents */
             documents: components["schemas"]["BuyerDocument"][];
         };
+        /** BuyerPin */
+        BuyerPin: {
+            /** Id */
+            id: string;
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            /** Distancekm */
+            distanceKm: number;
+            /** Businessname */
+            businessName: string;
+            /** Type */
+            type: string;
+            /** Crop */
+            crop: string;
+            /** Pricesperkg */
+            pricesPerKg: {
+                [key: string]: number | null;
+            };
+            /** Remainingkg */
+            remainingKg: number;
+            /** Reliability */
+            reliability: string;
+        };
         /** BuyerRow */
         BuyerRow: {
             /** Id */
@@ -1566,6 +2655,11 @@ export interface components {
             /** Feasible */
             feasible: boolean;
         };
+        /** CapacityIn */
+        CapacityIn: {
+            /** Totalcapacitykg */
+            totalCapacityKg?: number | null;
+        };
         /** CaseCreate */
         CaseCreate: {
             /** Crop */
@@ -1606,6 +2700,29 @@ export interface components {
             voiceToken?: string | null;
             /** Phototokens */
             photoTokens?: string[];
+            /** Variety */
+            variety?: string | null;
+            /** Harvestdate */
+            harvestDate?: string | null;
+            /** Readyfrom */
+            readyFrom?: string | null;
+            /** Packaging */
+            packaging?: ("crates" | "bags" | "loose" | "other") | null;
+            /** Expectedpriceperkg */
+            expectedPricePerKg?: number | null;
+            /** Minpriceperkg */
+            minPricePerKg?: number | null;
+            /** Notes */
+            notes?: string | null;
+            /** Extraction */
+            extraction?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Confirmed
+             * @default false
+             */
+            confirmed: boolean;
             /** Clientdraftid */
             clientDraftId?: string | null;
         };
@@ -1693,6 +2810,37 @@ export interface components {
             qtyWeighedKg?: number | null;
             /** Needsfpoattention */
             needsFpoAttention?: string | null;
+            /** Variety */
+            variety?: string | null;
+            /** Harvestdate */
+            harvestDate?: string | null;
+            /** Readyfrom */
+            readyFrom?: string | null;
+            /** Packaging */
+            packaging?: string | null;
+            /** Expectedpriceperkg */
+            expectedPricePerKg?: number | null;
+            /** Minpriceperkg */
+            minPricePerKg?: number | null;
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Photometa
+             * @default []
+             */
+            photoMeta: {
+                [key: string]: unknown;
+            }[];
+            /** Extraction */
+            extraction?: {
+                [key: string]: unknown;
+            } | null;
+            /** Confirmedat */
+            confirmedAt?: string | null;
+            /** Verification */
+            verification?: {
+                [key: string]: unknown;
+            } | null;
         };
         /** CasePage */
         CasePage: {
@@ -1700,6 +2848,47 @@ export interface components {
             items: components["schemas"]["CaseOut"][];
             /** Total */
             total: number;
+        };
+        /** CheckoutIn */
+        CheckoutIn: {
+            /**
+             * Validhours
+             * @default 12
+             */
+            validHours: number;
+        };
+        /** CorrectionIn */
+        CorrectionIn: {
+            /** Crop */
+            crop?: string | null;
+            /** Qtykg */
+            qtyKg?: number | null;
+            /** Variety */
+            variety?: string | null;
+            /** Harvestdate */
+            harvestDate?: string | null;
+            /** Readyfrom */
+            readyFrom?: string | null;
+            /** Packaging */
+            packaging?: ("crates" | "bags" | "loose" | "other") | null;
+            /** Expectedpriceperkg */
+            expectedPricePerKg?: number | null;
+            /** Minpriceperkg */
+            minPricePerKg?: number | null;
+            /** Notes */
+            notes?: string | null;
+            /** Lat */
+            lat?: number | null;
+            /** Lng */
+            lng?: number | null;
+            grade?: components["schemas"]["GradeSplitIn"] | null;
+            /** Phototokens */
+            photoTokens?: string[];
+            /**
+             * Confirmed
+             * @default false
+             */
+            confirmed: boolean;
         };
         /**
          * CostSettings
@@ -1822,6 +3011,13 @@ export interface components {
              * @default false
              */
             requireQuotedTransport: boolean;
+        };
+        /** CounterIn */
+        CounterIn: {
+            caseId: components["schemas"]["PydanticObjectId"];
+            pricesPerKg: components["schemas"]["GradePrices"];
+            /** Note */
+            note?: string | null;
         };
         /** DayPoint */
         DayPoint: {
@@ -1947,6 +3143,98 @@ export interface components {
              */
             evidence: string;
         };
+        /** ExpenseIn */
+        ExpenseIn: {
+            /** Crop */
+            crop?: string | null;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "seed" | "fertilizer" | "pesticide" | "labour" | "irrigation" | "machinery" | "transport" | "packaging" | "land_lease" | "storage" | "other";
+            /** Amountpaise */
+            amountPaise: number;
+            /** Spenton */
+            spentOn: string;
+            /** Caseid */
+            caseId?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Clientid */
+            clientId?: string | null;
+        };
+        /** ExpenseOut */
+        ExpenseOut: {
+            /** Id */
+            id: string;
+            /** Crop */
+            crop: string;
+            /** Category */
+            category: string;
+            /** Amountpaise */
+            amountPaise: number;
+            /** Spenton */
+            spentOn: string;
+            /** Caseid */
+            caseId: string | null;
+            /** Caseno */
+            caseNo?: string | null;
+            /** Note */
+            note: string | null;
+            /** Clientid */
+            clientId: string | null;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+        };
+        /** ExpensePatch */
+        ExpensePatch: {
+            /** Crop */
+            crop?: string | null;
+            /** Category */
+            category?: ("seed" | "fertilizer" | "pesticide" | "labour" | "irrigation" | "machinery" | "transport" | "packaging" | "land_lease" | "storage" | "other") | null;
+            /** Amountpaise */
+            amountPaise?: number | null;
+            /** Spenton */
+            spentOn?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** ExtractIn */
+        ExtractIn: {
+            /**
+             * Form
+             * @enum {string}
+             */
+            form: "registration" | "listing";
+            /** Transcript */
+            transcript?: string | null;
+            /** Voicetoken */
+            voiceToken?: string | null;
+            /**
+             * Language
+             * @default te
+             * @enum {string}
+             */
+            language: "te" | "en";
+        };
+        /** ExtractOut */
+        ExtractOut: {
+            /** Provider */
+            provider: string;
+            /** Transcript */
+            transcript: string;
+            /** Fields */
+            fields: {
+                [key: string]: components["schemas"]["FieldOut"];
+            };
+            /** Missing */
+            missing: string[];
+            /** Prompts */
+            prompts: components["schemas"]["PromptOut"][];
+        };
         /** FarmerOnboarding */
         FarmerOnboarding: {
             /** Name */
@@ -1967,6 +3255,8 @@ export interface components {
             landAcres?: number | null;
             /** Crops */
             crops?: string[];
+            /** Experienceyears */
+            experienceYears?: number | null;
             fpoId?: components["schemas"]["PydanticObjectId"] | null;
             /** Upiid */
             upiId?: string | null;
@@ -2007,6 +3297,8 @@ export interface components {
             landAcres: number | null;
             /** Crops */
             crops: string[];
+            /** Experienceyears */
+            experienceYears?: number | null;
             /** Upiid */
             upiId: string | null;
             /** Bankverified */
@@ -2022,6 +3314,31 @@ export interface components {
             name?: string | null;
             /** Phone */
             phone?: string | null;
+        };
+        /** FieldOut */
+        FieldOut: {
+            /** Value */
+            value: string | number;
+            /** Evidence */
+            evidence: string;
+        };
+        /** FpoIn */
+        FpoIn: {
+            /** Name */
+            name: string;
+            /** Registrationno */
+            registrationNo?: string | null;
+            /** District */
+            district: string;
+            /**
+             * State
+             * @default Andhra Pradesh
+             */
+            state: string;
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
         };
         /** FpoSettingsOut */
         FpoSettingsOut: {
@@ -2101,6 +3418,46 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** HarvestIn */
+        HarvestIn: {
+            /** Crop */
+            crop: string;
+            /** Variety */
+            variety?: string | null;
+            /** Areaacres */
+            areaAcres?: number | null;
+            /** Expectedqtykg */
+            expectedQtyKg: number;
+            /** Windowstart */
+            windowStart: string;
+            /** Windowend */
+            windowEnd: string;
+            /** Note */
+            note?: string | null;
+            /** Clientid */
+            clientId?: string | null;
+        };
+        /** HarvestPatch */
+        HarvestPatch: {
+            /** Expectedqtykg */
+            expectedQtyKg?: number | null;
+            /** Windowstart */
+            windowStart?: string | null;
+            /** Windowend */
+            windowEnd?: string | null;
+            /** Status */
+            status?: ("planned" | "harvested" | "cancelled") | null;
+            /** Harvestedon */
+            harvestedOn?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** ItemIn */
+        ItemIn: {
+            pricesPerKg: components["schemas"]["GradePrices"];
+            /** Maxkg */
+            maxKg: number;
+        };
         /** Kpis */
         Kpis: {
             /** Netpaidtofarmers */
@@ -2131,6 +3488,19 @@ export interface components {
             lat: number;
             /** Lng */
             lng: number;
+        };
+        /** LinkCodeOut */
+        LinkCodeOut: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+            /** Expiresinseconds */
+            expiresInSeconds: number;
+            /** Businessnumber */
+            businessNumber: string | null;
+            /** Linked */
+            linked: boolean;
         };
         /** LiveBuyer */
         LiveBuyer: {
@@ -2211,6 +3581,11 @@ export interface components {
             handoverStatus?: string | null;
             /** Disputewindowendsat */
             disputeWindowEndsAt?: string | null;
+            /**
+             * Pickupphotos
+             * @default []
+             */
+            pickupPhotos: string[];
             /** Crop */
             crop?: string | null;
             /** Aigrade */
@@ -2288,6 +3663,63 @@ export interface components {
             /** Planupdated */
             planUpdated: boolean;
         };
+        /** LotPin */
+        LotPin: {
+            /** Id */
+            id: string;
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            /** Distancekm */
+            distanceKm: number;
+            /** Caseno */
+            caseNo: string;
+            /** Crop */
+            crop: string;
+            /** Qtykg */
+            qtyKg: number;
+            /** Grade */
+            grade: {
+                [key: string]: number;
+            } | null;
+            /** Hoursleft */
+            hoursLeft: number | null;
+            /** Village */
+            village: string | null;
+            /** Status */
+            status: string;
+            /** Approximate */
+            approximate: boolean;
+        };
+        /** Match */
+        Match: {
+            /** Rank */
+            rank: number;
+            /** Lotid */
+            lotId: string;
+            /** Caseno */
+            caseNo: string;
+            /** Buyerid */
+            buyerId: string;
+            /** Buyername */
+            buyerName: string;
+            /** Offerid */
+            offerId: string;
+            /** Kg */
+            kg: number;
+            /** Lottobuyerkm */
+            lotToBuyerKm: number;
+            /** Estnetperkg */
+            estNetPerKg: number | null;
+            /** Estnet */
+            estNet: number | null;
+            /** Hoursleft */
+            hoursLeft: number | null;
+            truck: components["schemas"]["TruckPin"] | null;
+            /** Why */
+            why: string;
+        };
         /** MeOut */
         MeOut: {
             user: components["schemas"]["UserOut"];
@@ -2314,6 +3746,31 @@ export interface components {
             action: "approve" | "reject";
             /** Note */
             note?: string | null;
+        };
+        /** NearbyOut */
+        NearbyOut: {
+            /** Center */
+            center: {
+                [key: string]: number;
+            };
+            /** Radiuskm */
+            radiusKm: number;
+            /** Lots */
+            lots: components["schemas"]["LotPin"][];
+            /** Farmercount */
+            farmerCount: number;
+            /** Villages */
+            villages: components["schemas"]["VillagePin"][];
+            /** Buyers */
+            buyers: components["schemas"]["BuyerPin"][];
+            /** Buyercount */
+            buyerCount: number;
+            /** Transporters */
+            transporters: components["schemas"]["TruckPin"][];
+            /** Matches */
+            matches: components["schemas"]["Match"][];
+            /** Note */
+            note: string;
         };
         /** NotReceivedIn */
         NotReceivedIn: {
@@ -2392,6 +3849,10 @@ export interface components {
             validUntil: string;
             /** Status */
             status: string;
+            /** Counter */
+            counter?: {
+                [key: string]: unknown;
+            } | null;
         };
         /** OfferPatch */
         OfferPatch: {
@@ -2632,6 +4093,13 @@ export interface components {
              */
             note: string;
         };
+        /** PhotoOut */
+        PhotoOut: {
+            /** Key */
+            key: string;
+            /** Url */
+            url: string;
+        };
         /** PhotoUploadOut */
         PhotoUploadOut: {
             /** Token */
@@ -2777,6 +4245,15 @@ export interface components {
              */
             solver: "greedy" | "ortools" | "cpsat";
         };
+        /** PromptOut */
+        PromptOut: {
+            /** Field */
+            field: string;
+            /** Te */
+            te: string;
+            /** En */
+            en: string;
+        };
         /** PublicLot */
         PublicLot: {
             /** Caseno */
@@ -2805,36 +4282,6 @@ export interface components {
         };
         /** @example 5eb7cf5a86d9755df3a6c593 */
         PydanticObjectId: string;
-        /** QuoteIn */
-        QuoteIn: {
-            /** Transportername */
-            transporterName: string;
-            transporterId?: components["schemas"]["PydanticObjectId"] | null;
-            /** Vehicletype */
-            vehicleType: string;
-            /** Capacitykg */
-            capacityKg: number;
-            /** Tripcostpaise */
-            tripCostPaise: number;
-            /** Stops */
-            stops: components["schemas"]["PydanticObjectId"][];
-            /** Hourstostop */
-            hoursToStop: number[];
-            /** Kmtostop */
-            kmToStop?: number[];
-            /**
-             * Maxtrips
-             * @default 1
-             */
-            maxTrips: number;
-            /** Validhours */
-            validHours: number;
-            /**
-             * Source
-             * @enum {string}
-             */
-            source: "phone" | "written" | "rate_card" | "app";
-        };
         /** Receipt */
         Receipt: {
             /** Receiptno */
@@ -2885,6 +4332,11 @@ export interface components {
             /** Refreshtoken */
             refreshToken?: string | null;
         };
+        /** RejectIn */
+        RejectIn: {
+            /** Reason */
+            reason: string;
+        };
         /** RejectedBuyer */
         RejectedBuyer: {
             buyerId: components["schemas"]["PydanticObjectId"];
@@ -2927,10 +4379,64 @@ export interface components {
             /** Explain */
             explain: string[];
         };
+        /** ReplyIn */
+        ReplyIn: {
+            /** Accept */
+            accept: boolean;
+        };
         /** ReverseIn */
         ReverseIn: {
             /** Reason */
             reason: string;
+        };
+        /** ReviewIn */
+        ReviewIn: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "reviewed_ok" | "confirmed" | "dismissed" | "open";
+            /** Note */
+            note: string;
+        };
+        /** RoleIn */
+        RoleIn: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "fpo_admin" | "fpo_staff";
+            fpoId: components["schemas"]["PydanticObjectId"];
+        };
+        /** Scenario */
+        Scenario: {
+            /** Label */
+            label?: string | null;
+            /**
+             * Waithours
+             * @description Sell this many hours later
+             * @default 0
+             */
+            waitHours: number;
+            /** @description Grade split after sorting */
+            gradeSplit?: components["schemas"]["GradeSplitIn"] | null;
+            /**
+             * Qtykg
+             * @description Sell only this much (cannot exceed what is left)
+             */
+            qtyKg?: number | null;
+            /**
+             * Excludebuyerids
+             * @description Buyers that drop out
+             */
+            excludeBuyerIds?: string[];
+            /**
+             * Minpriceperkg
+             * @description Farmer's price floor
+             */
+            minPricePerKg?: number | null;
+            /** Requirequotedtransport */
+            requireQuotedTransport?: boolean | null;
         };
         /** ShipmentOut */
         ShipmentOut: {
@@ -2996,6 +4502,11 @@ export interface components {
             handoverStatus?: string | null;
             /** Disputewindowendsat */
             disputeWindowEndsAt?: string | null;
+            /**
+             * Pickupphotos
+             * @default []
+             */
+            pickupPhotos: string[];
         };
         /** ShipmentStatusIn */
         ShipmentStatusIn: {
@@ -3021,6 +4532,16 @@ export interface components {
             lat?: number | null;
             /** Lng */
             lng?: number | null;
+        };
+        /** StatusIn */
+        StatusIn: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "suspended";
+            /** Reason */
+            reason: string;
         };
         /** SurplusLot */
         SurplusLot: {
@@ -3054,6 +4575,11 @@ export interface components {
             lat: number;
             /** Lng */
             lng: number;
+            /**
+             * Locationapproximate
+             * @default false
+             */
+            locationApproximate: boolean;
         };
         /** TimelineEvent */
         TimelineEvent: {
@@ -3116,6 +4642,64 @@ export interface components {
             /** Reference */
             reference: string;
         };
+        /** TransportRequest */
+        TransportRequest: {
+            /** Shipmentid */
+            shipmentId: string;
+            /** Caseno */
+            caseNo: string;
+            /** Crop */
+            crop: string;
+            /** Kg */
+            kg: number;
+            /** Pickupvillage */
+            pickupVillage: string | null;
+            /** Dropcity */
+            dropCity: string | null;
+            /** Readyby */
+            readyBy: string | null;
+            /** Spoilsby */
+            spoilsBy: string | null;
+            /** Plannedtrippaise */
+            plannedTripPaise: number;
+            /** Myopenquote */
+            myOpenQuote?: string | null;
+        };
+        /** TransporterOnboarding */
+        TransporterOnboarding: {
+            /** Name */
+            name: string;
+            fpoId: components["schemas"]["PydanticObjectId"];
+            baseLocation: components["schemas"]["LatLng"];
+            /**
+             * Rateperkm
+             * @default 0
+             */
+            ratePerKm: number;
+            /** Vehicles */
+            vehicles: components["schemas"]["Vehicle"][];
+        };
+        /** TransporterOut */
+        TransporterOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone?: string | null;
+            /** Fpoid */
+            fpoId: string | null;
+            /** Fponame */
+            fpoName?: string | null;
+            /** Status */
+            status: string;
+            /** Available */
+            available: boolean;
+            /** Rateperkm */
+            ratePerKm: number;
+            /** Vehicles */
+            vehicles: components["schemas"]["Vehicle"][];
+        };
         /** TriageIn */
         TriageIn: {
             /** Weighedkg */
@@ -3125,6 +4709,80 @@ export interface components {
             hoursLeft?: number | null;
             /** Note */
             note?: string | null;
+            /**
+             * Decision
+             * @default approve
+             * @enum {string}
+             */
+            decision: "approve" | "request_correction" | "reject";
+            /** Reason */
+            reason?: string | null;
+            /** Fields */
+            fields?: ("crop" | "qtyKg" | "variety" | "harvestDate" | "readyFrom" | "packaging" | "expectedPricePerKg" | "minPricePerKg" | "notes" | "location" | "photos" | "grade")[];
+        };
+        /** Trip */
+        Trip: {
+            /** Shipmentid */
+            shipmentId: string;
+            /** Caseno */
+            caseNo: string;
+            /** Crop */
+            crop: string;
+            /** Kg */
+            kg: number;
+            /** Status */
+            status: string;
+            /** Pickupvillage */
+            pickupVillage: string | null;
+            /** Buyername */
+            buyerName: string | null;
+            /** Dropcity */
+            dropCity: string | null;
+            /** Vehicleno */
+            vehicleNo: string | null;
+            /** Tripcostpaise */
+            tripCostPaise: number;
+            /** Accepted */
+            accepted: boolean;
+            /** Events */
+            events: {
+                [key: string]: unknown;
+            }[];
+            /** Nextstep */
+            nextStep: string | null;
+            /** Bookedat */
+            bookedAt: string | null;
+        };
+        /** TripEventIn */
+        TripEventIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "at_pickup" | "departed" | "at_drop" | "handed_over";
+            /** Photos */
+            photos?: string[];
+            /** Note */
+            note?: string | null;
+        };
+        /** TruckPin */
+        TruckPin: {
+            /** Id */
+            id: string;
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            /** Distancekm */
+            distanceKm: number;
+            /** Name */
+            name: string;
+            /** Vehicletype */
+            vehicleType: string;
+            /** Capacitykg */
+            capacityKg: number;
+            /** Rateperkm */
+            ratePerKm: number;
         };
         /** UserOut */
         UserOut: {
@@ -3156,6 +4814,34 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** Vehicle */
+        Vehicle: {
+            /** Vehicleno */
+            vehicleNo: string;
+            /** Vehicletype */
+            vehicleType: string;
+            /** Capacitykg */
+            capacityKg: number;
+        };
+        /** VerifyIn */
+        VerifyIn: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "verify" | "suspend";
+        };
+        /** VillagePin */
+        VillagePin: {
+            /** Village */
+            village: string;
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            /** Farmers */
+            farmers: number;
+        };
         /** VoiceUploadOut */
         VoiceUploadOut: {
             /** Token */
@@ -3166,6 +4852,62 @@ export interface components {
             transcript: string | null;
             /** Provider */
             provider: string;
+        };
+        /** WhatIfIn */
+        WhatIfIn: {
+            /** Scenarios */
+            scenarios?: components["schemas"]["Scenario"][];
+            /**
+             * Includedefaults
+             * @description Add 'wait 12 h' and 'best buyer drops out'
+             * @default true
+             */
+            includeDefaults: boolean;
+        };
+        /** QuoteIn */
+        app__routers__transporter__QuoteIn: {
+            shipmentId: components["schemas"]["PydanticObjectId"];
+            /** Vehicleno */
+            vehicleNo: string;
+            /** Tripcostpaise */
+            tripCostPaise: number;
+            /** Hourstodrop */
+            hoursToDrop: number;
+            /**
+             * Validhours
+             * @default 12
+             */
+            validHours: number;
+        };
+        /** QuoteIn */
+        app__routers__workflow__QuoteIn: {
+            /** Transportername */
+            transporterName: string;
+            transporterId?: components["schemas"]["PydanticObjectId"] | null;
+            /** Vehicletype */
+            vehicleType: string;
+            /** Capacitykg */
+            capacityKg: number;
+            /** Tripcostpaise */
+            tripCostPaise: number;
+            /** Stops */
+            stops: components["schemas"]["PydanticObjectId"][];
+            /** Hourstostop */
+            hoursToStop: number[];
+            /** Kmtostop */
+            kmToStop?: number[];
+            /**
+             * Maxtrips
+             * @default 1
+             */
+            maxTrips: number;
+            /** Validhours */
+            validHours: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "phone" | "written" | "rate_card" | "app";
         };
     };
     responses: never;
@@ -3590,6 +5332,39 @@ export interface operations {
             };
         };
     };
+    upload_profile_photo_api_v1_me_photo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_profile_photo_api_v1_me_photo_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     my_cases_api_v1_cases_get: {
         parameters: {
             query?: {
@@ -3672,6 +5447,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CaseDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    correct_case_api_v1_cases__case_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseOut"];
                 };
             };
             /** @description Validation Error */
@@ -3772,6 +5582,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AcceptOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    what_if_api_v1_cases__case_id__what_if_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhatIfIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -3908,6 +5753,11 @@ export interface operations {
                 near?: string | null;
                 radiusKm?: number;
                 crop?: string | null;
+                minKg?: number | null;
+                maxKg?: number | null;
+                grade?: ("A" | "B" | "C") | null;
+                minGradePct?: number;
+                sort?: "distance" | "urgency" | "qty";
             };
             header?: never;
             path?: never;
@@ -4144,6 +5994,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaymentRow"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pickup_photo_api_v1_shipments__shipment_id__pickup_photos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_pickup_photo_api_v1_shipments__shipment_id__pickup_photos_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -4598,6 +6483,169 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FpoSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    harvest_calendar_api_v1_fpo_harvest_calendar_get: {
+        parameters: {
+            query: {
+                crop?: string | null;
+                from: string;
+                to: string;
+                fpoId?: components["schemas"]["PydanticObjectId"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    finance_summary_api_v1_fpo_finance_summary_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                fpoId?: components["schemas"]["PydanticObjectId"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    finance_export_api_v1_fpo_finance_export_csv_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                fpoId?: components["schemas"]["PydanticObjectId"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    farmers_performance_api_v1_fpo_farmers_performance_get: {
+        parameters: {
+            query?: {
+                sort?: "score" | "earnings" | "lots" | "name";
+                fpoId?: components["schemas"]["PydanticObjectId"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    farmer_performance_api_v1_fpo_farmers__farmer_id__performance_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                farmer_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -5282,7 +7330,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["QuoteIn"];
+                "application/json": components["schemas"]["app__routers__workflow__QuoteIn"];
             };
         };
         responses: {
@@ -5563,6 +7611,1544 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    onboard_transporter_api_v1_me_onboarding_transporter_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransporterOnboarding"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransporterOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    profile_api_v1_transporter_profile_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransporterOut"];
+                };
+            };
+        };
+    };
+    availability_api_v1_transporter_availability_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AvailabilityIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransporterOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    requests_api_v1_transporter_requests_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransportRequest"][];
+                };
+            };
+        };
+    };
+    my_quotes_api_v1_transporter_quotes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    quote_api_v1_transporter_quotes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__routers__transporter__QuoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_quote_api_v1_transporter_quotes__quote_id__withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quote_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trips_api_v1_transporter_trips_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trip"][];
+                };
+            };
+        };
+    };
+    accept_trip_api_v1_transporter_trips__shipment_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trip"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_trip_api_v1_transporter_trips__shipment_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trip_event_api_v1_transporter_trips__shipment_id__events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shipment_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TripEventIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Trip"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trip_photo_api_v1_transporter_photos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_trip_photo_api_v1_transporter_photos_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    earnings_api_v1_transporter_earnings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    score_api_v1_transporter_score_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    registered_api_v1_fpo_transporters_registered_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    verify_api_v1_fpo_transporters__transporter_id__verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transporter_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    overview_api_v1_admin_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    sync_prices_now_api_v1_admin_prices_sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    fpos_api_v1_admin_fpos_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    create_fpo_api_v1_admin_fpos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FpoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    users_api_v1_admin_users_get: {
+        parameters: {
+            query?: {
+                role?: string | null;
+                q?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_status_api_v1_admin_users__user_id__status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assign_fpo_role_api_v1_admin_users__user_id__fpo_role_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disputes_api_v1_admin_disputes_get: {
+        parameters: {
+            query?: {
+                escalated?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    alerts_api_v1_admin_alerts_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audit_log_api_v1_admin_audit_get: {
+        parameters: {
+            query?: {
+                entity?: string | null;
+                action?: string | null;
+                entityId?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    broadcast_api_v1_admin_broadcast_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BroadcastIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    counter_api_v1_offers__offer_id__counter_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CounterIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reply_api_v1_offers__offer_id__counter_reply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_expenses_api_v1_farm_expenses_get: {
+        parameters: {
+            query?: {
+                crop?: string | null;
+                caseId?: components["schemas"]["PydanticObjectId"] | null;
+                from?: string | null;
+                to?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_expense_api_v1_farm_expenses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_expense_api_v1_farm_expenses__expense_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                expense_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_expense_api_v1_farm_expenses__expense_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                expense_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpensePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    profit_api_v1_farm_profit_get: {
+        parameters: {
+            query?: {
+                crop?: string | null;
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_harvests_api_v1_farm_harvests_get: {
+        parameters: {
+            query?: {
+                include?: "active" | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_harvest_api_v1_farm_harvests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HarvestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_harvest_api_v1_farm_harvests__harvest_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                harvest_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HarvestPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_performance_api_v1_farm_performance_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    offline_bundle_api_v1_farm_offline_bundle_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    get_cart_api_v1_buyer_cart_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    put_item_api_v1_buyer_cart_items__case_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_item_api_v1_buyer_cart_items__case_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_capacity_api_v1_buyer_cart_capacity_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CapacityIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    checkout_api_v1_buyer_cart_checkout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckoutIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    history_api_v1_buyer_cart_history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    run_scan_api_v1_fpo_anomalies_scan_post: {
+        parameters: {
+            query?: {
+                fpoId?: components["schemas"]["PydanticObjectId"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_flags_api_v1_fpo_anomalies_get: {
+        parameters: {
+            query?: {
+                fpoId?: components["schemas"]["PydanticObjectId"] | null;
+                status?: "open" | "reviewed_ok" | "confirmed" | "dismissed" | "all";
+                rule?: string | null;
+                activeOnly?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_api_v1_fpo_anomalies__flag_id__review_post: {
+        parameters: {
+            query?: {
+                fpoId?: components["schemas"]["PydanticObjectId"] | null;
+            };
+            header?: never;
+            path: {
+                flag_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    nearby_api_v1_map_nearby_get: {
+        parameters: {
+            query: {
+                lat: number;
+                lng: number;
+                radiusKm?: number;
+                crop?: string | null;
+                sort?: "net" | "urgency" | "distance";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NearbyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    extract_fields_api_v1_extract_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExtractIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtractOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    link_code_api_v1_whatsapp_link_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkCodeOut"];
+                };
+            };
+        };
+    };
+    unlink_api_v1_whatsapp_link_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    channel_status_api_v1_whatsapp_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };

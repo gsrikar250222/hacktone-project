@@ -23,10 +23,10 @@ export class ApiError extends Error {
   constructor(public status: number, message: string, public body?: unknown) { super(message) }
 }
 
-type Opts = { method?: string; body?: unknown; auth?: boolean; form?: FormData; retried?: boolean; idempotencyKey?: string }
+type Opts = { method?: string; body?: unknown; auth?: boolean; form?: FormData; retried?: boolean; idempotencyKey?: string; headers?: Record<string, string> }
 
 async function send(path: string, o: Opts): Promise<Response> {
-  const headers: Record<string, string> = { 'X-Client': 'mobile' }
+  const headers: Record<string, string> = { 'X-Client': 'mobile', ...(o.headers ?? {}) }
   if (o.body !== undefined) headers['Content-Type'] = 'application/json'
   if (o.auth !== false && accessToken) headers.Authorization = `Bearer ${accessToken}`
   // Same key on every retry of the same action: the server replays the first response instead of acting twice.

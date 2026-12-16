@@ -3,8 +3,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 import type { CaseDetail } from '@harvest/shared'
 import { LotHistory } from '../../components/LotHistory'
+import { WhatIf } from '../../components/WhatIf'
 import { PlanHero, PlanLines } from '../../components/PlanView'
-import { Button, Card, ErrorView, GradeBar, Loading, Radar, Screen, Txt, s } from '../../components/ui'
+import { Button, Card, ErrorView, Field, GradeBar, Loading, Radar, Screen, Txt, s } from '../../components/ui'
 import { ApiError, api, inr, newActionId } from '../../lib/api'
 import { useI18n } from '../../lib/i18n'
 import { cache, cachedGet } from '../../lib/offline'
@@ -92,7 +93,10 @@ export default function CaseScreen() {
         <Txt variant="h2">{c.crop} · {c.qtyKg.toLocaleString('en-IN')} {t.kg}</Txt>
         <Txt variant="small">{t.reasons[c.reason]} · {t.status[c.status]}{hoursLeft != null ? ` · ⏱ ${hoursLeft} ${t.hoursLeft}` : ''}</Txt>
         {c.aiGrade && <GradeBar A={c.aiGrade.A} B={c.aiGrade.B} C={c.aiGrade.C} />}
+        {c.verification && <Txt variant="small" style={{ color: c.verification.status === 'approved' ? colors.leaf700 : c.verification.status === 'pending' ? colors.stone500 : colors.tomato700 }}>
+          {t.fpoCheck}: {t.verification[c.verification.status as keyof typeof t.verification] ?? String(c.verification.status)}</Txt>}
       </Card>
+      {c.verification?.status === 'correction_requested' && <Correction caseId={String(id)} v={c.verification as unknown as Fix} onDone={load} />}
 
       {!!live && <Card style={{ backgroundColor: colors.tomato100, borderColor: colors.tomato500 }}><Txt variant="bold">🔔 {live}</Txt></Card>}
       {prevAccepted && proposed && (
@@ -123,6 +127,9 @@ export default function CaseScreen() {
           {proposed && <Button title={`✓ ${t.accept}`} variant="secondary" onPress={() => accept(proposed.version)} busy={busy} />}
           <PlanLines plan={plan} caseData={c} />
         </>
+      )}
+      {!accepted && c.aiGrade && ['searching', 'plan_ready', 'no_feasible_plan'].includes(c.status) && (
+        <WhatIf caseId={String(id)} grade={{ A: Number(c.aiGrade.A), B: Number(c.aiGrade.B), C: Number(c.aiGrade.C) }} />
       )}
 
       {accepted && activeShips.length > 0 && (
@@ -167,4 +174,39 @@ function diff(a: CaseDetail['plans'][number], b: CaseDetail['plans'][number]) {
   const ka = kg(a), kb = kg(b)
   const names = [...new Set([...Object.keys(ka), ...Object.keys(kb)])]
   return names.filter((n) => ka[n] !== kb[n]).map((n) => `${n}: ${ka[n] ?? 0} → ${kb[n] ?? 0} kg`)
+}
+
+type Fix = { reason?: string; fields?: string[] }
+const EDITABLE: Record<string, 'number' | 'text'> = { qtyKg: 'number', variety: 'text', harvestDate: 'text', readyFrom: 'text',
+  expectedPricePerKg: 'number', minPricePerKg: 'number', notes: 'text' }
+
+/** The FPO asked for corrections: show their reason, let the farmer change only those details, confirm and resend. */
+function Correction({ caseId, v, onDone }: { caseId: string; v: Fix; onDone: () => void }) {
+  const { t } = useI18n()
+  const fields = (v.fields ?? []).filter((f) => f in EDITABLE)
+  const other = (v.fields ?? []).filter((f) => !(f in EDITABLE))
+  const [vals, setVals] = useState<Record<string, string>>({})
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const send = async () => {
+    setBusy(true); setMsg('')
+    const body: Record<string, unknown> = { confirmed: true }
+    for (const f of fields) if (vals[f]) body[f] = EDITABLE[f] === 'number' ? Number(vals[f]) : vals[f]
+    try { await api(`/api/v1/cases/${caseId}`, { method: 'PATCH', body }); await cache.set(`/api/v1/cases/${caseId}`, null); onDone() }
+    catch (e) { setMsg(e instanceof Error ? e.message : String(e)) } finally { setBusy(false) }
+  }
+  return (
+    <Card style={{ borderColor: colors.tomato500, borderWidth: 2 }}>
+      <Txt variant="h2" style={{ color: colors.tomato600 }}>{t.verification.correction_requested}</Txt>
+      {!!v.reason && <Txt>“{v.reason}”</Txt>}
+      {fields.map((f) => (
+        <Field key={f} label={f === 'qtyKg' ? t.qty : f === 'variety' ? t.variety : f === 'harvestDate' ? `${t.harvestDate} (YYYY-MM-DD)`
+          : f === 'readyFrom' ? `${t.readyFrom} (YYYY-MM-DD)` : f === 'expectedPricePerKg' ? t.expectedPrice : f === 'minPricePerKg' ? `🔒 ${t.minPrice}` : t.notes}
+          keyboardType={EDITABLE[f] === 'number' ? 'decimal-pad' : 'default'} value={vals[f] ?? ''} onChangeText={(x) => setVals({ ...vals, [f]: x })} />
+      ))}
+      {other.length > 0 && <Txt variant="small">{t.callFpo}: {other.join(', ')}</Txt>}
+      {!!msg && <Txt style={{ color: colors.tomato700 }}>{msg}</Txt>}
+      <Button title={`✓ ${t.fixListing}`} busy={busy} onPress={send} disabled={fields.length > 0 && !fields.some((f) => vals[f])} />
+    </Card>
+  )
 }

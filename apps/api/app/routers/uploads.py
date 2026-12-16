@@ -16,11 +16,11 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Reques
 from pydantic import BaseModel
 
 from ..config import get_settings
-from ..deps import client_ip, current_farmer, current_user
+from ..deps import client_ip, current_farmer, current_user, require_roles
 from ..integrations.grading import get_grader
 from ..integrations.storage import ALLOWED_TYPES, get_storage, verify_local_signature
 from ..integrations.stt import get_stt
-from ..models import User
+from ..models import PhotoKind, User
 from ..schemas import CaseOut
 from ..security import read_upload_token, upload_token
 from ..services.audit import audit
@@ -94,8 +94,9 @@ async def _grade(images: list[tuple[bytes, str]], crop: str) -> GradeSuggestion 
 
 
 @router.post("/uploads/voice", response_model=VoiceUploadOut, status_code=201)
-async def upload_voice(file: UploadFile = File(...), language: str = Form("te"), fu=Depends(current_farmer)):
-    user, _ = fu
+async def upload_voice(file: UploadFile = File(...), language: str = Form("te"),
+                       user: User = Depends(require_roles("farmer"))):
+    """Any farmer account, also one still registering (voice registration fills the sign-up form)."""
     data, ct = await _read(file, "audio")
     key = _key(f"uploads/{user.id}", "voice", ct)
     await get_storage().put(key, data, ct)
@@ -106,13 +107,14 @@ async def upload_voice(file: UploadFile = File(...), language: str = Form("te"),
 
 @router.post("/uploads/photo", response_model=PhotoUploadOut, status_code=201)
 async def upload_photo(file: UploadFile = File(...), crop: str = Form("Tomato", max_length=40),
-                       fu=Depends(current_farmer)):
+                       kind: PhotoKind = Form("full_lot"), fu=Depends(current_farmer)):
     user, _ = fu
     data, ct = await _read(file, "image")
     key = _key(f"uploads/{user.id}", "photo", ct)
     await get_storage().put(key, data, ct)
-    grade = await _grade([(data, ct)], crop)
-    token = upload_token(user.id, "photo", key, {"grade": grade.model_dump() if grade else None})
+    # Only lot photos are graded; a scale or packaging photo says nothing about quality.
+    grade = await _grade([(data, ct)], crop) if kind in ("full_lot", "close_up") else None
+    token = upload_token(user.id, "photo", key, {"grade": grade.model_dump() if grade else None, "kind": kind})
     return PhotoUploadOut(token=token, url=get_storage().signed_url(key), grade=grade, provider=get_grader().name)
 
 

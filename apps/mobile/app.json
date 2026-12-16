@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Harvest Rescue",
+    "name": "Panta Mitra",
     "slug": "harvest-rescue",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,17 +8,17 @@
     "scheme": "harvestrescue",
     "userInterfaceStyle": "light",
     "ios": {
-      "icon": "./assets/expo.icon",
+      "icon": "./assets/images/icon.png",
       "bundleIdentifier": "ai.harvestrescue.app",
       "infoPlist": {
-        "NSMicrophoneUsageDescription": "Record your voice to describe the stuck lot.",
-        "NSCameraUsageDescription": "Take a photo of your produce for quality grading.",
+        "NSMicrophoneUsageDescription": "Speak to fill your details and describe your crop.",
+        "NSCameraUsageDescription": "Take photos of your crop for your listing and quality check.",
         "NSLocationWhenInUseUsageDescription": "Find buyers near your farm."
       }
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0d1a12",
+        "backgroundColor": "#ffffff",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -41,9 +41,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0d1a12",
+          "backgroundColor": "#ffffff",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 220
         }
       ],
       "expo-secure-store",

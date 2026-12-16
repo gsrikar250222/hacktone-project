@@ -1,4 +1,10 @@
-# Harvest Rescue AI
+# Panta Mitra (పంట మిత్ర)
+
+<img src="apps/web/public/brand/panta-mitra-logo-360.webp" alt="Panta Mitra – Your Friend for Every Harvest" width="220" />
+
+*Your Friend for Every Harvest.* Panta Mitra is the product (formerly "Harvest Rescue AI"); DARE is the recovery
+engine inside it. Brand assets live in `apps/web/public/brand/` and `apps/mobile/assets/images/`, cut from the
+supplied print PDF without redrawing; small icons use a round crop of the logo's field-and-sun scene.
 
 SOS platform for farmers whose produce sale has failed. A farmer reports the lot by voice and photo. The
 DARE engine (Dynamic Agricultural Recovery Engine) then splits the lot across verified buyers to get the
@@ -11,13 +17,25 @@ Live site: https://harvest-rescue-ai.onrender.com
 the offers, mandi price, distances and cost settings it used. When nothing beats the mandi, it says
 "No feasible recovery plan".
 
+## Farm, buyer and FPO tools (beyond the rescue flow)
+All deterministic and local, with no external APIs or AI providers. See [docs/feature-expansion.md](docs/feature-expansion.md).
+
+- **What-if simulator**: re-runs DARE on a lot's real offers with a change (wait, regrade, a buyer drops out). Nothing is saved.
+- **Farm money**: farmers add costs and see profit from actual settlements, with break-even ₹/kg. Estimates are kept apart.
+- **Harvest calendar**: suggests the harvest day with the least FPO supply pressure, plus "sell by" times and the mandi trend.
+- **Buyer cart**: one truck's capacity is spread over several lots, rescue-first, and checkout sends one offer per lot.
+- **FPO finance**: P&L from the ledger, receivables aging, by crop, buyer and month, and a CSV ledger export.
+- **Offline farmer mode**: records save on the phone, sync with retry and idempotency, and a sync status screen.
+- **Farmer performance**: a transparent, guidance-only score with every part shown.
+- **Anomaly alerts**: robust statistics and rules flag patterns for an FPO admin to review. Nothing is penalised automatically.
+
 ## Monorepo layout
 ```
 apps/web         React 19 + Vite: website, live demo, FPO dashboard and FPO tools (Render static site)
 apps/api         Python FastAPI + Beanie (MongoDB): REST + WebSocket API, DARE engine, worker
 apps/mobile      Expo (React Native + TypeScript): farmer and buyer app, English + Telugu, offline-first
 packages/shared  TypeScript types generated from the API's OpenAPI schema
-e2e              Playwright end-to-end checks (two-phone rescue flow, FPO web)
+e2e              Playwright end-to-end checks (rescue flow, FPO web, admin, transporter, FPO insights, farm + cart)
 ```
 npm workspaces cover `apps/web` and `packages/*`. `apps/mobile` and `e2e` install on their own, and
 `apps/api` is Python (managed with uv).
@@ -57,7 +75,7 @@ Secrets live only in a local `.env` or in Render env vars, never in git.
 npm run lint && npm test -w @harvest/web               # web lint + Vitest
 npm run check -w @harvest/shared                       # shared types match the API
 cd apps/api && uv run ruff check . && uv run pytest    # API: engine parity, DB, auth, realtime, integrations
-cd apps/mobile && npx tsc --noEmit
+cd apps/mobile && npx tsc --noEmit && npm test       # types + offline sync queue unit tests
 cd e2e && npm install && ./run.sh                      # end to end (see e2e/README.md)
 cd apps/api && uv run python -m scripts.restore_drill --build-source   # backup → restore drill
 ```

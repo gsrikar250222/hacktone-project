@@ -1,69 +1,60 @@
-import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, useAudioRecorderState } from 'expo-audio'
 import { router } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Steps } from '../../components/Steps'
 import { Button, Field, Screen, Txt } from '../../components/ui'
-import { upload } from '../../lib/api'
 import { useI18n } from '../../lib/i18n'
-import { useSos } from '../../lib/sos'
+import { applyVoice, useSos } from '../../lib/sos'
 import { colors } from '../../lib/theme'
+import { extractFields, speak, useVoiceRecorder } from '../../lib/voice'
 
-/** SOS step 1: the farmer explains the problem by voice. The transcript stays editable. */
+/** Listing step 1: the farmer says what happened. DARE writes it down, fills the details it heard (never guesses),
+ *  and reads out what is still missing. The transcript stays editable and typing always works. */
 export default function Voice() {
   const { t, lang } = useI18n()
   const { draft, set } = useSos()
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY)
-  const state = useAudioRecorderState(recorder)
-  const [err, setErr] = useState('')
-  const [transcribing, setTranscribing] = useState(false)
+  const [msg, setMsg] = useState('')
+  const [filling, setFilling] = useState(false)
 
-  const sendRecording = async (uri: string) => {
-    setTranscribing(true)
+  const fill = async (text: string) => {
+    if (!text.trim()) return
+    setFilling(true); setMsg('')
     try {
-      const ext = uri.split('.').pop()?.toLowerCase()
-      const type = ext === 'webm' ? 'audio/webm' : ext === 'wav' ? 'audio/wav' : 'audio/m4a'
-      const r = await upload<{ token: string; transcript: string | null }>('/api/v1/uploads/voice', uri, `voice.${ext || 'm4a'}`, type, { language: lang ?? 'te' })
-      set({ voiceToken: r.token })
-      if (r.transcript) set({ transcript: draft.transcript ? `${draft.transcript}\n${r.transcript}` : r.transcript })
-      else setErr(t.noTranscript)
-    } catch {
-      setErr(t.uploadFailed) // the recording is not required; the farmer can type and still send
-    } finally { setTranscribing(false) }
+      const r = await extractFields('listing', text, lang)
+      set((d) => applyVoice(d, r.fields))
+      const ask = r.prompts.map((p) => (lang === 'en' ? p.en : p.te)).join(' ')
+      const n = Object.keys(r.fields).length
+      const head = n ? t.filled.replace('{n}', String(n)) : t.nothingHeard
+      setMsg(ask ? `${head} ${ask}` : head)
+      speak(ask ? `${head} ${ask}` : head, lang)
+    } catch { setMsg(t.nothingHeard) } finally { setFilling(false) }
   }
 
-  const toggle = async () => {
-    setErr('')
-    try {
-      if (state.isRecording) {
-        await recorder.stop()
-        set({ voiceUri: recorder.uri })
-        if (recorder.uri) void sendRecording(recorder.uri)
-        return
-      }
-      const perm = await requestRecordingPermissionsAsync()
-      if (!perm.granted) return setErr(t.micDenied)
-      await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true })
-      await recorder.prepareToRecordAsync()
-      recorder.record()
-    } catch (e) { setErr(e instanceof Error ? e.message : String(e)) }
-  }
+  const rec = useVoiceRecorder(lang, (text, token, uri) => {
+    const full = text ? (draft.transcript ? `${draft.transcript}\n${text}` : text) : draft.transcript
+    set({ voiceToken: token, voiceUri: uri, transcript: full })
+    if (text) void fill(full)
+  })
+  const errText = rec.error === 'mic' ? t.micDenied : rec.error === 'upload' ? t.uploadFailed : rec.error === 'empty' ? t.noTranscript : rec.error
 
   return (
     <Screen>
       <Steps step={1} title={t.speak} />
+      <Txt variant="small">{t.speakListingHint}</Txt>
       <View style={{ alignItems: 'center', gap: 12, paddingVertical: 12 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={state.isRecording ? t.stop : t.record} onPress={toggle}
+        <Pressable accessibilityRole="button" accessibilityLabel={rec.recording ? t.stop : t.record} onPress={rec.toggle}
           style={{ width: 150, height: 150, borderRadius: 75, alignItems: 'center', justifyContent: 'center',
-            backgroundColor: state.isRecording ? colors.tomato500 : colors.soil900 }}>
-          <Text style={{ fontSize: 56 }}>{state.isRecording ? '⏹' : '🎙️'}</Text>
+            backgroundColor: rec.recording ? colors.tomato500 : colors.soil900 }}>
+          <Text style={{ fontSize: 56 }}>{rec.recording ? '⏹' : '🎙️'}</Text>
         </Pressable>
-        <Txt variant="bold">{state.isRecording ? `${t.listening} ${Math.round((state.durationMillis ?? 0) / 1000)}s` : draft.voiceUri ? '✓' : t.record}</Txt>
+        <Txt variant="bold">{rec.recording ? `${t.listening} ${rec.seconds}s` : draft.voiceUri ? '✓' : t.record}</Txt>
       </View>
       <Field label={t.transcript} multiline value={draft.transcript} onChangeText={(v) => set({ transcript: v })} />
-      <Txt variant="small">{transcribing ? t.transcribing : t.transcriptHint}</Txt>
-      {!!err && <Txt style={{ color: colors.tomato700 }}>{err}</Txt>}
-      <Button title={t.next} onPress={() => router.push('/sos/details')} disabled={state.isRecording || transcribing} />
+      <Txt variant="small">{rec.busy ? t.transcribing : filling ? '…' : t.transcriptHint}</Txt>
+      {!!draft.transcript.trim() && <Button variant="ghost" title={`✨ ${t.fillFromVoice}`} busy={filling} onPress={() => fill(draft.transcript)} />}
+      {!!msg && <View accessibilityLiveRegion="polite"><Txt style={{ color: colors.leaf700 }}>{msg}</Txt></View>}
+      {!!errText && <Txt style={{ color: colors.tomato700 }}>{errText}</Txt>}
+      <Button title={t.next} onPress={() => router.push('/sos/details')} disabled={rec.recording || rec.busy} />
       <Button variant="ghost" title={t.back} onPress={() => router.back()} />
     </Screen>
   )

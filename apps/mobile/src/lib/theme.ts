@@ -1,9 +1,9 @@
 // Design tokens shared with apps/web (tailwind.config.js).
 export const colors = {
-  soil900: '#0d1a12', soil800: '#14261b', soil700: '#1d3425',
+  soil900: '#023902', soil800: '#064a0b', soil700: '#0d5c14', // Panta Mitra deep leaf green
   tomato500: '#f4432a', tomato600: '#e02d18', tomato100: '#ffe3dc', tomato700: '#bb2213',
   leaf500: '#2a9853', leaf600: '#1c7a41', leaf100: '#d8f3de', leaf50: '#effaf1', leaf700: '#186137',
-  sun400: '#ffc23a', sun500: '#f5a70f', sun300: '#ffd36b',
+  sun400: '#fdbb02', sun500: '#f5a70f', sun300: '#ffd36b',
   bg: '#f6f8f4', white: '#ffffff', stone100: '#f5f5f4', stone200: '#e7e5e4', stone400: '#a8a29e',
   stone500: '#78716c', stone700: '#44403c', violet600: '#7c3aed', sky100: '#e0f2fe', sky800: '#075985',
 }

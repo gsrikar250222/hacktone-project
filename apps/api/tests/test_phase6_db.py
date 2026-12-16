@@ -15,7 +15,7 @@ from tests.helpers import Api
 
 pytestmark = needs_mongo
 JPEG = b"\xff\xd8\xff\xe0" + b"0" * 200
-CASE = {"crop": "Tomato", "qtyKg": 1000, "reason": "buyer_cancelled", "hoursLeft": 36}
+CASE = {"confirmed": True, "crop": "Tomato", "qtyKg": 1000, "reason": "buyer_cancelled", "hoursLeft": 36}
 
 
 async def _farmer(api, c, phone="+919822200001"):
@@ -40,7 +40,7 @@ async def test_sos_with_voice_and_photo_suggestions(db):
         assert p.json()["grade"]["A"] == 60 and grader.calls == 1
 
         # The farmer edits the transcript and corrects the grade before sending.
-        r = await c.post("/api/v1/cases", json={**CASE, "transcript": "1000 kg tomato, buyer cancelled",
+        r = await c.post("/api/v1/cases", json={"confirmed": True, **CASE, "transcript": "1000 kg tomato, buyer cancelled",
                                                 "grade": {"A": 50, "B": 30, "C": 20},
                                                 "voiceToken": v.json()["token"], "photoTokens": [p.json()["token"]]})
         assert r.status_code == 201, r.text
@@ -67,11 +67,11 @@ async def test_matching_grade_is_the_models_and_tokens_are_per_user(db):
     async with api.client() as c, api.client() as other:
         await _farmer(api, c)
         p = (await c.post("/api/v1/uploads/photo", files={"file": ("p.jpg", JPEG, "image/jpeg")})).json()
-        r = await c.post("/api/v1/cases", json={**CASE, "grade": {"A": 60, "B": 30, "C": 10},
+        r = await c.post("/api/v1/cases", json={"confirmed": True, **CASE, "grade": {"A": 60, "B": 30, "C": 10},
                                                 "photoTokens": [p["token"]]})
         assert r.json()["aiGrade"]["correctedByFarmer"] is False
         await _farmer(api, other, "+919822200002")
-        r = await other.post("/api/v1/cases", json={**CASE, "photoTokens": [p["token"]]})
+        r = await other.post("/api/v1/cases", json={"confirmed": True, **CASE, "photoTokens": [p["token"]]})
         assert r.status_code == 422
 
 
@@ -120,11 +120,35 @@ async def test_price_sync_stores_and_dedupes(db, monkeypatch):
     assert p.source == "agmarknet" and p.modalPrice == 650 and p.ingestedAt
 
 
+async def test_start_up_price_sync_runs_only_when_stale(db, monkeypatch):
+    from datetime import timedelta
+
+    from app import worker
+    from app.config import get_settings
+    from app.models import AuditLog, utcnow
+    monkeypatch.setattr(get_settings(), "data_gov_api_key", "k")
+    runs = []
+
+    async def fake_sync():
+        runs.append(1)
+        await AuditLog(actorId=None, action="prices.synced", entity="mandi_prices", entityId="agmarknet",
+                       after={}).insert()
+        return {"fetched": 0, "inserted": 0, "errors": []}
+
+    monkeypatch.setattr(worker, "sync_once", fake_sync)
+    await AuditLog.find(AuditLog.action == "prices.synced").delete()
+    assert await worker.catch_up_if_stale() is not None  # never synced
+    assert await worker.catch_up_if_stale() is None  # just synced
+    later = utcnow() + timedelta(hours=get_settings().price_sync_stale_hours + 1)
+    assert await worker.catch_up_if_stale(now=later) is not None
+    assert len(runs) == 2
+
+
 async def test_road_distances_are_used_and_recorded(db):
     api = Api()
     async with api.client() as c:
         await _farmer(api, c)
-        case = (await c.post("/api/v1/cases", json={**CASE, "grade": {"A": 50, "B": 30, "C": 20}})).json()
+        case = (await c.post("/api/v1/cases", json={"confirmed": True, **CASE, "grade": {"A": 50, "B": 30, "C": 20}})).json()
         plan = (await c.post(f"/api/v1/cases/{case['id']}/plan")).json()
         assert plan["net"] == 7836 and plan["inputsSnapshot"]["distanceMethod"].startswith("haversine")
         set_router(FakeRouter([2000.0] * 20))  # every buyer 2000 km by road → nobody reachable in time
@@ -144,7 +168,7 @@ async def test_buyer_gets_whatsapp_on_new_load(db):
         await b.save()
     async with api.client() as c:
         await _farmer(api, c)
-        case = (await c.post("/api/v1/cases", json={**CASE, "grade": {"A": 50, "B": 30, "C": 20}})).json()
+        case = (await c.post("/api/v1/cases", json={"confirmed": True, **CASE, "grade": {"A": 50, "B": 30, "C": 20}})).json()
         await c.post(f"/api/v1/cases/{case['id']}/plan")
         await c.post(f"/api/v1/cases/{case['id']}/plans/1/accept")
     for _ in range(20):

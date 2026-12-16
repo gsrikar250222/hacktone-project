@@ -41,7 +41,6 @@ services:
     plan: free
     region: singapore
     healthCheckPath: /healthz
-    dockerCommand: sh -c "python -m scripts.setup_db && exec uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'"
     autoDeploy: true
     envVars:
       - fromGroup: harvest-api
@@ -59,8 +58,18 @@ services:
         sync: false
       - key: MSG91_FLOW_TEMPLATE_ID
         sync: false
-      - key: WHATSAPP_PROVIDER
+      - key: WHATSAPP_PROVIDER    # none until the Meta app exists; then meta (docs/whatsapp.md)
         value: none
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: WHATSAPP_ACCESS_TOKEN
+        sync: false
+      - key: WHATSAPP_APP_SECRET    # webhook signature check
+        sync: false
+      - key: WHATSAPP_VERIFY_TOKEN
+        generateValue: true
+      - key: WHATSAPP_BUSINESS_NUMBER
+        sync: false
       - key: STT_PROVIDER
         value: none
       - key: GRADING_PROVIDER

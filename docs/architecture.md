@@ -29,6 +29,14 @@
 6. **Deliver and pay.** Delivery proof, then payment records. Every state change is written to
    `audit_logs`.
 
+## WhatsApp channel
+
+Farmers, buyers, transporters and FPO staff can do their routine work on WhatsApp (Meta Cloud API, official
+only). The channel is a client of this API: each message is handled by `app/whatsapp/` and turned into the same
+HTTP calls the apps make, in-process and as the linked user, so no rule is implemented twice. Linking a number
+needs an SMS or in-app code; roles are never granted from the chat; FPO high-risk actions need a fresh SMS code.
+Details: [whatsapp.md](whatsapp.md).
+
 ## Realtime
 Each API instance has an in-memory hub with rooms (`user:`, `fpo:`, `buyer:`, `case:`, `admin`). Events are
 also inserted into `realtime_events`, and a change stream on that collection relays them to every other

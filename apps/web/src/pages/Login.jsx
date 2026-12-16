@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
-import { Loader2, Phone, ShieldCheck, Sprout, Store, Clock, WifiOff } from 'lucide-react'
+import { Loader2, Phone, ShieldCheck, Sprout, Store, Clock, Truck, WifiOff } from 'lucide-react'
 import { apiEnabled, auth } from '../lib/api'
 import { isFpoRole, useAuth } from '../lib/auth'
 
@@ -9,18 +9,18 @@ const T = {
   en: {
     title: 'Sign in', lang: 'Choose your language', phone: 'Mobile number', send: 'Send code',
     code: 'Enter the 6-digit code sent to', verify: 'Verify', role: 'Who are you?', farmer: 'Farmer',
-    farmerSub: 'My produce sale failed', buyer: 'Buyer', buyerSub: 'I buy produce in bulk', change: 'Change number',
+    farmerSub: 'My produce sale failed', buyer: 'Buyer', buyerSub: 'I buy produce in bulk', transporter: 'Transporter', transporterSub: 'I own trucks and carry produce', change: 'Change number',
     pending: 'Thanks! Your FPO will verify your business before loads are sent to you.',
-    mobileOnly: 'Farmers and buyers use the Harvest Rescue mobile app. This website sign-in is for FPO staff.',
+    mobileOnly: 'Farmers and buyers use the Panta Mitra mobile app. This website sign-in is for FPO staff.',
     offline: 'You are offline. Connect to the internet to sign in.', notConfigured: 'Sign-in is not available on the demo site.',
     resend: 'Resend code',
   },
   te: {
     title: 'లాగిన్', lang: 'మీ భాషను ఎంచుకోండి', phone: 'మొబైల్ నంబర్', send: 'కోడ్ పంపండి',
     code: 'పంపిన 6 అంకెల కోడ్ నమోదు చేయండి', verify: 'ధృవీకరించండి', role: 'మీరు ఎవరు?', farmer: 'రైతు',
-    farmerSub: 'నా పంట అమ్మకం విఫలమైంది', buyer: 'కొనుగోలుదారు', buyerSub: 'నేను పెద్ద మొత్తంలో కొంటాను', change: 'నంబర్ మార్చండి',
+    farmerSub: 'నా పంట అమ్మకం విఫలమైంది', buyer: 'కొనుగోలుదారు', buyerSub: 'నేను పెద్ద మొత్తంలో కొంటాను', transporter: 'రవాణాదారు', transporterSub: 'నాకు లారీలు ఉన్నాయి, పంటను తరలిస్తాను', change: 'నంబర్ మార్చండి',
     pending: 'ధన్యవాదాలు! మీ వ్యాపారాన్ని FPO ధృవీకరించిన తర్వాత లోడ్లు పంపబడతాయి.',
-    mobileOnly: 'రైతులు మరియు కొనుగోలుదారులు హార్వెస్ట్ రెస్క్యూ మొబైల్ యాప్ ఉపయోగిస్తారు. ఈ వెబ్‌సైట్ లాగిన్ FPO సిబ్బంది కోసం.',
+    mobileOnly: 'రైతులు మరియు కొనుగోలుదారులు పంట మిత్ర మొబైల్ యాప్ ఉపయోగిస్తారు. ఈ వెబ్‌సైట్ లాగిన్ FPO సిబ్బంది కోసం.',
     offline: 'మీరు ఆఫ్‌లైన్‌లో ఉన్నారు. లాగిన్ కోసం ఇంటర్నెట్‌కు కనెక్ట్ అవ్వండి.', notConfigured: 'డెమో సైట్‌లో లాగిన్ అందుబాటులో లేదు.',
     resend: 'కోడ్ మళ్ళీ పంపండి',
   },
@@ -51,6 +51,7 @@ export default function Login() {
 
   useEffect(() => {
     if (user && isFpoRole(user)) nav('/dashboard')
+    else if (user?.role === 'transporter') nav('/transporter')
     else if (user && !user.role) setStep('role')
     else if (user) setStep('mobileOnly')
   }, [user, nav])
@@ -65,7 +66,7 @@ export default function Login() {
   return (
     <section className="grid min-h-screen place-items-center bg-soil-900 px-6 pb-16 pt-28 text-white grid-bg">
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md rounded-3xl border border-white/10 bg-white/5 p-8 backdrop-blur" lang={lang || 'en'}>
-        <div className="flex items-center gap-2 text-sun-400"><ShieldCheck size={18} /><span className="text-sm font-semibold uppercase tracking-widest">Harvest Rescue</span></div>
+        <div className="flex items-center gap-2 text-sun-400"><ShieldCheck size={18} /><span className="text-sm font-semibold uppercase tracking-widest">Panta Mitra</span></div>
         <h1 className="mt-3 text-3xl font-extrabold">{t.title}</h1>
         {!apiEnabled && <p className="mt-4 rounded-2xl bg-sun-400/15 p-4 text-sm text-sun-300">{t.notConfigured}</p>}
         {!online && <p role="status" className="mt-4 flex items-center gap-2 rounded-2xl bg-tomato-500/20 p-4 text-sm"><WifiOff size={16} /> {t.offline}</p>}
@@ -110,6 +111,7 @@ export default function Login() {
               <div className="mt-4 grid gap-3">
                 <RoleCard icon={Sprout} title={t.farmer} sub={t.farmerSub} onClick={() => setStep('mobileOnly')} />
                 <RoleCard icon={Store} title={t.buyer} sub={t.buyerSub} onClick={() => setStep('mobileOnly')} />
+                <RoleCard icon={Truck} title={t.transporter} sub={t.transporterSub} onClick={() => nav('/transporter')} />
               </div>
             </motion.div>
           ) : (

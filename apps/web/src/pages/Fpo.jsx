@@ -1,12 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, NavLink, Navigate, useParams } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ArrowLeft, CheckCircle2, RefreshCw, Save, ShieldOff, WifiOff } from 'lucide-react'
 import { api, apiEnabled, fmtINR } from '../lib/api'
 import { isFpoRole, useAuth } from '../lib/auth'
 import { LotCard, ReliabilityBadge } from './Trust'
+import { ListingFacts, VerifyLabel } from './Listing'
 
 /* FPO staff screens on the live API: case detail, buyer network, analytics, settings. */
+
+const WhatIfPanel = lazy(() => import('./FpoInsights').then((m) => ({ default: m.WhatIfPanel })))
 
 export function useLoad(path) {
   const [state, setState] = useState({ data: null, error: null, loading: true })
@@ -30,19 +33,26 @@ export function Guard({ children, adminOnly = false }) {
 }
 
 export function Shell({ title, children, actions }) {
+  const { user } = useAuth()
   const tab = ({ isActive }) => `rounded-full px-3 py-1.5 text-sm font-semibold ${isActive ? 'bg-soil-900 text-white' : 'bg-white text-stone-600 hover:text-soil-900'}`
   return (
     <section className="mx-auto max-w-7xl px-6 pb-24 pt-28">
       <nav aria-label="FPO" className="flex flex-wrap gap-2">
         <NavLink to="/dashboard" end className={tab}>Overview</NavLink>
         <NavLink to="/fpo/ops" className={tab}>Today</NavLink>
+        <NavLink to="/map" className={tab}>Map</NavLink>
         <NavLink to="/fpo/disputes" className={tab}>Disputes</NavLink>
         <NavLink to="/fpo/money" className={tab}>Payments</NavLink>
         <NavLink to="/fpo/quotes" className={tab}>Transport</NavLink>
         <NavLink to="/fpo/farmers" className={tab}>Farmers</NavLink>
         <NavLink to="/fpo/buyers" className={tab}>Buyers</NavLink>
         <NavLink to="/fpo/analytics" className={tab}>Analytics</NavLink>
+        <NavLink to="/fpo/finance" className={tab}>Finance</NavLink>
+        <NavLink to="/fpo/harvests" className={tab}>Harvests</NavLink>
+        <NavLink to="/fpo/performance" className={tab}>Performance</NavLink>
+        <NavLink to="/fpo/alerts" className={tab}>Alerts</NavLink>
         <NavLink to="/fpo/settings" className={tab}>Settings</NavLink>
+        {user?.role === 'super_admin' && <NavLink to="/admin" className={tab}>DARE admin</NavLink>}
       </nav>
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-extrabold text-soil-900">{title}</h1>
@@ -100,12 +110,14 @@ function CaseDetail({ id }) {
           <dl className="grid grid-cols-2 gap-y-2 text-sm">
             <dt className="text-stone-500">Farmer</dt><dd>{c.farmerName || '—'} · {c.village || '—'}</dd>
             <dt className="text-stone-500">Status</dt><dd className="font-semibold">{c.status}</dd>
+            {c.verification && <><dt className="text-stone-500">FPO check</dt><dd><VerifyLabel v={c.verification} /></dd></>}
             <dt className="text-stone-500">Spoils by</dt><dd>{c.spoilageDeadline ? new Date(c.spoilageDeadline).toLocaleString('en-IN') : '—'}</dd>
             <dt className="text-stone-500">Mandi baseline</dt><dd>{c.baselinePricePerKg != null ? `₹${c.baselinePricePerKg}/kg` : 'No stored price'}</dd>
           </dl>
           {c.baselineSource && <p className="mt-2 text-xs text-stone-500">From {c.baselineSource.market} modal price ₹{c.baselineSource.modalPricePerQuintal}/quintal on {c.baselineSource.date?.slice(0, 10)} ({c.baselineSource.source}), minus ₹{c.baselineSource.deductionPerKg}/kg.</p>}
           {c.transcript && <blockquote className="mt-3 rounded-xl bg-stone-50 p-3 text-sm">“{c.transcript}”{c.transcriptSource && <span className="mt-1 block text-xs text-stone-500">Speech-to-text: {c.transcriptSource.provider}{c.transcriptSource.editedByFarmer ? ', edited by farmer' : ''}</span>}</blockquote>}
           {c.voiceNoteUrl && <audio className="mt-3 w-full" controls src={c.voiceNoteUrl} />}
+          <div className="mt-3"><ListingFacts c={c} /></div>
         </Card>
         <Card title="Quality">
           {c.aiGrade ? <>
@@ -126,19 +138,24 @@ function CaseDetail({ id }) {
             })}</ul>)}
         </Card>
       </div>
+      {!['in_transit', 'rescued', 'cancelled', 'expired'].includes(c.status) && c.aiGrade &&
+        <div className="mt-6"><Suspense fallback={<Skeleton />}><WhatIfPanel caseId={id} /></Suspense></div>}
       <h2 className="mt-10 text-xl font-bold text-soil-900">Plan versions</h2>
       {plans.length === 0 && <p className="mt-2 text-sm text-stone-500">No plan yet.</p>}
       <div className="mt-4 space-y-4">
-        {plans.map((p) => <PlanCard key={p.id} p={p} />)}
+        {plans.map((p) => <PlanCard key={p.id} p={p} caseId={id}
+          canCounter={p.id === c.activePlanId && ['searching', 'plan_ready', 'no_feasible_plan'].includes(c.status)} />)}
       </div>
       <div className="mt-4"><LotCard caseId={id} /></div>
     </Shell>
   )
 }
 
-function PlanCard({ p }) {
+function PlanCard({ p, caseId, canCounter }) {
   const [open, setOpen] = useState(false)
+  const [asking, setAsking] = useState(null)
   const snap = p.inputsSnapshot || {}
+  const priceOf = (offerId) => (snap.offers || []).find((o) => o.offerId === offerId)?.pricesPerKg || {}
   return (
     <Card>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -146,9 +163,11 @@ function PlanCard({ p }) {
         <div className="text-sm">{p.feasible ? <>Net <b>{fmtINR(p.net)}</b> vs mandi {fmtINR(p.baseline)} ({p.extra >= 0 ? '+' : ''}{fmtINR(p.extra)})</> : <b className="text-tomato-700">No feasible recovery plan</b>}</div>
       </div>
       <table className="mt-3 w-full text-left text-sm">
-        <thead className="text-stone-500"><tr><th>Buyer</th><th>kg</th><th>km</th><th>Gross</th><th>Costs</th><th>Net</th></tr></thead>
-        <tbody>{p.lines.map((l) => <tr key={l.offerId} className="border-t border-stone-100"><td>{l.buyerName}</td><td>{l.kg}</td><td>{l.km}</td><td>{fmtINR(l.gross)}</td><td>{fmtINR(l.costs)}</td><td className="font-semibold">{fmtINR(l.net)}</td></tr>)}</tbody>
+        <thead className="text-stone-500"><tr><th>Buyer</th><th>kg</th><th>km</th><th>Gross</th><th>Costs</th><th>Net</th>{canCounter && <th />}</tr></thead>
+        <tbody>{p.lines.map((l) => <tr key={l.offerId} className="border-t border-stone-100"><td>{l.buyerName}</td><td>{l.kg}</td><td>{l.km}</td><td>{fmtINR(l.gross)}</td><td>{fmtINR(l.costs)}</td><td className="font-semibold">{fmtINR(l.net)}</td>
+          {canCounter && <td>{l.offerId && <button onClick={() => setAsking(asking === l.offerId ? null : l.offerId)} className="text-xs font-semibold text-leaf-700 underline">Ask a better price</button>}</td>}</tr>)}</tbody>
       </table>
+      {asking && <CounterForm offerId={asking} caseId={caseId} prices={priceOf(asking)} close={() => setAsking(null)} />}
       {p.rejected.length > 0 && <p className="mt-2 text-xs text-stone-500">Not picked: {p.rejected.map((r) => `${r.buyerName} (${r.reason})`).join('; ')}</p>}
       <button onClick={() => setOpen(!open)} className="mt-3 text-sm font-semibold text-leaf-700 underline" aria-expanded={open}>{open ? 'Hide' : 'Show'} inputs behind these numbers</button>
       {open && <div className="mt-2 space-y-1 text-xs text-stone-600">
@@ -157,6 +176,40 @@ function PlanCard({ p }) {
         <ul className="list-disc pl-5">{(snap.offers || []).map((o) => <li key={o.offerId}>{o.buyerName}: {Object.entries(o.pricesPerKg).map(([g, v]) => `${g} ₹${v}`).join(', ')}; {o.remainingKg} kg free{o.heldByThisCaseKg ? ` (+${o.heldByThisCaseKg} held for this case)` : ''}; offer valid until {o.validUntil?.slice(0, 10)}</li>)}</ul>
       </div>}
     </Card>
+  )
+}
+
+function CounterForm({ offerId, caseId, prices, close }) {
+  const grades = ['A', 'B', 'C'].filter((g) => prices[g] != null)
+  const [ask, setAsk] = useState(Object.fromEntries(grades.map((g) => [g, prices[g]])))
+  const [note, setNote] = useState('')
+  const [state, setState] = useState({ busy: false, msg: '', sent: false })
+  const send = async (e) => {
+    e.preventDefault()
+    setState({ busy: true, msg: '', sent: false })
+    try {
+      const pricesPerKg = Object.fromEntries(grades.map((g) => [g, Number(ask[g])]))
+      await api(`/api/v1/offers/${offerId}/counter`, { method: 'POST', body: { caseId, pricesPerKg, note: note || null } })
+      setState({ busy: false, msg: '', sent: true })
+    } catch (err) { setState({ busy: false, msg: err.message, sent: false }) }
+  }
+  if (state.sent) return <p role="status" className="mt-3 rounded-xl bg-leaf-50 p-3 text-sm text-leaf-800">Sent to the buyer. If they accept, DARE re-plans and the farmer approves the new plan as usual.</p>
+  return (
+    <form onSubmit={send} className="mt-3 grid gap-2 rounded-xl bg-stone-50 p-3 text-sm">
+      <p className="font-semibold">Ask this buyer for more (₹/kg). A counter can only ask above the current price.</p>
+      <div className="flex flex-wrap gap-2">{grades.map((g) => (
+        <label key={g} className="grid gap-1 text-xs font-semibold text-stone-600">Grade {g} (now ₹{prices[g]})
+          <input type="number" step="0.5" min={prices[g]} required value={ask[g]} onChange={(e) => setAsk({ ...ask, [g]: e.target.value })} className="w-28 rounded-lg border border-stone-300 px-2 py-1.5 text-sm" />
+        </label>))}</div>
+      <label className="grid gap-1 text-xs font-semibold text-stone-600">Note to the buyer
+        <input maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} className="rounded-lg border border-stone-300 px-2 py-1.5 text-sm" placeholder="Firm, freshly picked, sorted" />
+      </label>
+      {state.msg && <p role="alert" className="text-tomato-700">{state.msg}</p>}
+      <div className="flex gap-2">
+        <button disabled={state.busy} className="rounded-lg bg-soil-900 px-3 py-1.5 font-semibold text-white disabled:opacity-50">Send counter-offer</button>
+        <button type="button" onClick={close} className="rounded-lg bg-white px-3 py-1.5 font-semibold shadow-sm">Cancel</button>
+      </div>
+    </form>
   )
 }
 

@@ -5,12 +5,12 @@ from datetime import timedelta
 from typing import Literal
 
 from beanie import PydanticObjectId
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
 from pydantic import BaseModel, Field, model_validator
 
 from ..config import get_settings
 from ..deps import FPO_ROLES, client_ip, current_buyer, require_roles
-from ..integrations.storage import sign_key
+from ..integrations.storage import get_storage, sign_key
 from ..models import (
     Buyer,
     BuyerOffer,
@@ -66,8 +66,11 @@ async def _replan_for_offer(offer: BuyerOffer, buyer: Buyer) -> int:
     if not fpo_ids:
         return 0
     near = {"$geoWithin": {"$centerSphere": [buyer.location.coordinates, 400 / 6378.1]}}
-    cases = await RescueCase.find({"crop": offer.crop, "status": {"$in": OPEN_CASE}, "location": near,
-                                   "fpoId": {"$in": fpo_ids}, "spoilageDeadline": {"$gt": utcnow()}}).to_list()
+    flt = {"crop": offer.crop, "status": {"$in": OPEN_CASE}, "location": near,
+           "fpoId": {"$in": fpo_ids}, "spoilageDeadline": {"$gt": utcnow()}}
+    if offer.targetCaseId is not None:  # a lot-specific offer (multi-lot cart) can only rescue that lot
+        flt = {k: v for k, v in flt.items() if k != "location"} | {"_id": offer.targetCaseId}
+    cases = await RescueCase.find(flt).to_list()
     improved = 0
     for case in cases:
         if case.aiGrade is None or case.baselinePricePerKg is None:
@@ -156,12 +159,19 @@ class SurplusLot(BaseModel):
     status: str
     lat: float
     lng: float
+    locationApproximate: bool = False  # rounded to ~1 km until this buyer confirms a load on the lot
 
 
 @router.get("/surplus", response_model=list[SurplusLot])
 async def surplus(near: str | None = Query(None, pattern=r"^-?\d+(\.\d+)?,-?\d+(\.\d+)?$"),
-                  radiusKm: float = Query(300, gt=0, le=1000), crop: str | None = None, bu=Depends(current_buyer)):
-    """Stuck lots near the buyer. Farmer identity and phone are never shown, only village and district."""
+                  radiusKm: float = Query(300, gt=0, le=1000), crop: str | None = None,
+                  minKg: float | None = Query(None, ge=0), maxKg: float | None = Query(None, gt=0),
+                  grade: Literal["A", "B", "C"] | None = None, minGradePct: float = Query(30, ge=0, le=100),
+                  sort: Literal["distance", "urgency", "qty"] = "distance", bu=Depends(current_buyer)):
+    """Stuck lots near the buyer. Farmer identity and phone are never shown, only village and district.
+
+    Filters: quantity range, a grade the lot must hold at least `minGradePct`% of (graded lots only), and
+    sort by distance, urgency (fewest hours left first) or quantity (largest first)."""
     _, buyer = bu
     lng, lat = buyer.location.coordinates
     if near:
@@ -170,14 +180,24 @@ async def surplus(near: str | None = Query(None, pattern=r"^-?\d+(\.\d+)?,-?\d+(
     crops = [crop] if crop else buyer.acceptedCrops
     if crops:
         match["crop"] = {"$in": crops}
+    if minKg is not None or maxKg is not None:
+        match["qtyKg"] = {k: v for k, v in (("$gte", minKg), ("$lte", maxKg)) if v is not None}
+    if grade:
+        match[f"aiGrade.{grade}"] = {"$gte": minGradePct}
     pipeline = [
         {"$geoNear": {"near": {"type": "Point", "coordinates": [lng, lat]}, "distanceField": "dist",
                       "maxDistance": radiusKm * 1000, "query": match, "spherical": True}},
         {"$limit": 100},
     ]
     rows = await RescueCase.get_pymongo_collection().aggregate(pipeline)
+    # A lot's exact pickup point is shared only once this buyer has confirmed a load on it; before that,
+    # pins are rounded to about 1 km so a farm can't be located from the surplus list.
+    confirmed = {s.caseId for s in await Shipment.find({"buyerId": buyer.id, "buyerConfirmed": True,
+                                                       "status": {"$nin": ["cancelled", "lapsed"]}}).to_list()}
     out = []
     async for r in rows:
+        exact = r["_id"] in confirmed
+        plat, plng = r["location"]["coordinates"][1], r["location"]["coordinates"][0]
         farmer = await Farmer.get(r["farmerId"])
         g = r.get("aiGrade")
         hours = (r["spoilageDeadline"] - utcnow()).total_seconds() / 3600 if r.get("spoilageDeadline") else None
@@ -187,7 +207,12 @@ async def surplus(near: str | None = Query(None, pattern=r"^-?\d+(\.\d+)?,-?\d+(
             photos=[u for u in (sign_key(k) for k in r.get("photos", [])) if u], hoursLeft=round(hours, 1) if hours is not None else None,
             distanceKm=round(r["dist"] / 1000, 1), village=farmer.village if farmer else None,
             district=farmer.district if farmer else None, status=r["status"],
-            lat=r["location"]["coordinates"][1], lng=r["location"]["coordinates"][0]))
+            lat=plat if exact else round(plat, 2), lng=plng if exact else round(plng, 2),
+            locationApproximate=not exact))
+    if sort == "urgency":
+        out.sort(key=lambda x: (x.hoursLeft is None, x.hoursLeft or 0))
+    elif sort == "qty":
+        out.sort(key=lambda x: -x.qtyKg)
     return out
 
 
@@ -414,16 +439,38 @@ class ShipmentStatusIn(BaseModel):
     lng: float | None = Field(default=None, ge=-180, le=180)
 
 
+async def _fpo_shipment(shipment_id: PydanticObjectId, user: User) -> tuple[Shipment, RescueCase]:
+    s = await Shipment.get(shipment_id)
+    case = await RescueCase.get(s.caseId) if s else None
+    if s is None or case is None or (user.role != "super_admin" and case.fpoId != user.fpoId):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Shipment not found")
+    return s, case
+
+
+@router.post("/shipments/{shipment_id}/pickup-photos", status_code=201, tags=["fpo"])
+async def pickup_photo(shipment_id: PydanticObjectId, file: UploadFile = File(...),
+                       user: User = Depends(require_roles(*FPO_ROLES))):
+    """Digital weight proof: a photo of the scale / loaded crates, taken at the weigh step. Pass the returned
+    key in `photos` when recording pickup."""
+    from .uploads import _key, _read
+    s, _ = await _fpo_shipment(shipment_id, user)
+    if s.pickupWeighed or s.status in ("cancelled", "delivered"):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Pickup photos can only be added before pickup is recorded")
+    data, ct = await _read(file, "image")
+    key = _key(f"pickups/{s.id}", "photo", ct)
+    await get_storage().put(key, data, ct)
+    return {"key": key, "url": sign_key(key)}
+
+
 @router.post("/shipments/{shipment_id}/status", response_model=ShipmentOut, tags=["fpo"])
 async def shipment_status(shipment_id: PydanticObjectId, body: ShipmentStatusIn, request: Request,
                           user: User = Depends(require_roles(*FPO_ROLES))):
     """Pickup: FPO staff weigh each grade; those kg are frozen from then on. Needs the buyer's confirmation
     and a booked truck (vehicle number + driver)."""
     from ..services import workflow
-    s = await Shipment.get(shipment_id)
-    case = await RescueCase.get(s.caseId) if s else None
-    if s is None or (user.role != "super_admin" and case.fpoId != user.fpoId):
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Shipment not found")
+    s, case = await _fpo_shipment(shipment_id, user)
+    if any(not k.startswith(f"pickups/{s.id}/") for k in body.photos):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Upload pickup photos for this load first")
     tp = TrackPoint(at=utcnow(), location=GeoPoint.of(body.lat, body.lng)) if body.lat is not None and body.lng is not None else None
     s = await workflow.pickup(s, user.id, weighed=dict(body.weighedKg), photos=body.photos, vehicle_no=body.vehicleNo,
                               driver_phone=body.driverPhone, track_point=tp)

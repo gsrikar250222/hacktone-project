@@ -1,4 +1,4 @@
-# Harvest Rescue AI — Web (apps/web)
+# Panta Mitra — Web (apps/web)
 
 An SOS app that connects farmers whose sale has failed with buyers who need produce,
 and shows the farmer how much they earn **after** transport and handling costs.

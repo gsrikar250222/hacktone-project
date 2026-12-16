@@ -86,14 +86,14 @@ async def test_rbac(db, api):
         await api.farmer(farmer_c, "+919800000007")
         assert (await anon.get("/api/v1/me")).status_code == 401
         assert (await farmer_c.get("/api/v1/fpo/overview")).status_code == 403
-        r = await farmer_c.post("/api/v1/cases", json={"crop": "Tomato", "qtyKg": 500, "reason": "price_crash",
+        r = await farmer_c.post("/api/v1/cases", json={"confirmed": True, "crop": "Tomato", "qtyKg": 500, "reason": "price_crash",
                                                         "grade": {"A": 50, "B": 30, "C": 20}})
         case_id = r.json()["id"]
         await api.login(other_c, "+919800000008")
         await other_c.post("/api/v1/me/onboarding/buyer", json={
             "name": "B", "businessName": "Test Buyer", "type": "retail", "location": {"lat": 13.6, "lng": 79.4},
             "city": "Tirupati", "acceptedCrops": ["Tomato"], "acceptedGrades": ["A"]})
-        assert (await other_c.post("/api/v1/cases", json={"crop": "Tomato", "qtyKg": 5, "reason": "other"})).status_code == 403
+        assert (await other_c.post("/api/v1/cases", json={"confirmed": True, "crop": "Tomato", "qtyKg": 5, "reason": "other"})).status_code == 403
         assert (await other_c.get(f"/api/v1/cases/{case_id}")).status_code == 404
         # A farmer cannot become a buyer with the same account
         r = await farmer_c.post("/api/v1/me/onboarding/buyer", json={
@@ -115,7 +115,7 @@ async def test_farmer_flow_matches_demo_numbers(db, api):
     async with api.client() as c:
         fpo = (await c.get("/api/v1/fpos")).json()[0]
         await api.farmer(c, "+919800000010", fpo["id"])
-        r = await c.post("/api/v1/cases", json={"crop": "Tomato", "qtyKg": 1000, "reason": "buyer_cancelled",
+        r = await c.post("/api/v1/cases", json={"confirmed": True, "crop": "Tomato", "qtyKg": 1000, "reason": "buyer_cancelled",
                                                 "hoursLeft": 36, "grade": {"A": 50, "B": 30, "C": 20}})
         assert r.status_code == 201, r.text
         case = r.json()
