@@ -37,6 +37,11 @@ const FpoDisputesPage = ops('FpoDisputesPage')
 const FpoMoneyPage = ops('FpoMoneyPage')
 const FpoQuotesPage = ops('FpoQuotesPage')
 const FpoFarmersPage = ops('FpoFarmersPage')
+const insights = (name) => lazy(() => import('./pages/FpoInsights').then((m) => ({ default: m[name] })))
+const FpoFinancePage = insights('FpoFinancePage')
+const FpoHarvestPage = insights('FpoHarvestPage')
+const FpoPerformancePage = insights('FpoPerformancePage')
+const FpoAnomaliesPage = insights('FpoAnomaliesPage')
 
 function PageLoading() {
   return <div className="flex min-h-[60vh] items-center justify-center pt-24" role="status" aria-live="polite">
@@ -88,6 +93,10 @@ function AnimatedRoutes() {
           <Route path="/fpo/money" element={<FpoMoneyPage />} />
           <Route path="/fpo/quotes" element={<FpoQuotesPage />} />
           <Route path="/fpo/farmers" element={<FpoFarmersPage />} />
+          <Route path="/fpo/finance" element={<FpoFinancePage />} />
+          <Route path="/fpo/harvests" element={<FpoHarvestPage />} />
+          <Route path="/fpo/performance" element={<FpoPerformancePage />} />
+          <Route path="/fpo/alerts" element={<FpoAnomaliesPage />} />
           <Route path="/admin" element={<AdminPage />} />
           <Route path="/transporter" element={<TransporterPage />} />
           <Route path="/map" element={<MapExplorer />} />
