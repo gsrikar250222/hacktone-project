@@ -227,3 +227,20 @@ async def test_claude_grader_request_and_result():
 async def test_claude_grader_refusal_returns_none():
     client, _ = fake_client(stop_reason="refusal")
     assert await ClaudeGrader("claude-opus-5-5", client).grade([(b"x", "image/png")], "Tomato") is None
+
+
+def test_outbound_urls_are_not_logged():
+    """httpx logs full URLs (with api-key query params) at INFO; setup_logging must keep that out."""
+    import logging
+
+    from app import observability
+    root = logging.getLogger()
+    handlers, level, configured = list(root.handlers), root.level, observability._configured
+    observability._configured = False
+    try:
+        observability.setup_logging(False, "INFO")
+    finally:
+        root.handlers[:], observability._configured = handlers, configured
+        root.setLevel(level)
+    assert not logging.getLogger("httpx").isEnabledFor(logging.INFO)
+    assert not logging.getLogger("httpcore").isEnabledFor(logging.INFO)
