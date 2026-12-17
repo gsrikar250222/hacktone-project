@@ -33,8 +33,29 @@ caches the hashed assets for a year and keeps `index.html` fresh.
 2. **QR links.** Set `PUBLIC_WEB_URL` on Render to the same site origin, so lot QR codes open this site.
 3. **Rotate leaked secrets.** Change the MongoDB Atlas database user's password and the data.gov.in API key,
    then update `MONGODB_URI` and `DATA_GOV_API_KEY` on Render (and in the PC price-sync `.env`).
-4. **SMS sign-in.** `SMS_PROVIDER` must be `msg91` or `twilio` with real keys; production refuses console OTP.
-5. **Admin phone.** `SUPER_ADMIN_PHONES` holds the phone numbers that become DARE admins on first sign-in.
+4. **Google sign-in (the only sign-in on the website).**
+   1. Open https://console.cloud.google.com/ → pick or create a project → **APIs & Services → OAuth consent
+      screen**: User type *External*, app name "Panta Mitra", your support email, then **Publish app**
+      (only the basic email/profile scopes are used, so no Google review is needed).
+   2. **APIs & Services → Credentials → Create credentials → OAuth client ID** → Application type
+      **Web application**. Under **Authorised JavaScript origins** add
+      `https://capable-darkturquoise-otter-17.hostingersite.com` (and your own domain later, plus
+      `http://localhost:5173` for local work). No redirect URI is needed (popup sign-in).
+   3. Copy the **Client ID** (`…apps.googleusercontent.com`; it is public, not a secret). On Render →
+      `pantamitra-api` → Environment set `GOOGLE_CLIENT_ID` to it, `AUTH_PHONE_OTP_ENABLED` to `false`, and
+      `SUPER_ADMIN_EMAILS` to a JSON list of the Google accounts that become DARE admins, e.g.
+      `["you@gmail.com"]`. The website reads the client ID from the API, so Hostinger needs no change.
+   New users pick Farmer or Buyer after their first Google sign-in, then add their mobile number, village and
+   FPO (farmers) or business details (buyers). FPO admins sign in with Google too; a DARE admin gives them the
+   FPO role in the admin console.
+5. **SMS (optional now).** With phone sign-in off, SMS is not needed to log in. Set `SMS_PROVIDER`
+   (`msg91`/`twilio`) only if you turn phone sign-in back on for the mobile app.
+5a. **Online payments (Cashfree).** On Render set `CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY` and
+   `CASHFREE_ENV` (`test` now, `production` after Cashfree activates your live account, with the live keys).
+   Set `PUBLIC_API_URL` to the API's https URL: Cashfree sends payment webhooks to
+   `<PUBLIC_API_URL>/api/v1/payments/cashfree/webhook`. In the Cashfree dashboard → Developers → Webhooks,
+   add that URL too (Payment events, latest version). Never put the secret key in git, in `VITE_` variables
+   or in chat; if it was shared anywhere, regenerate it in Cashfree and update Render.
 6. **Mandi prices.** data.gov.in blocks Render, so prices come from the price sync on the office PC
    (`pantamitra-sync`). Until it runs, the farmer dashboard says prices are not updated yet.
 7. **Cold starts.** Render's free plan sleeps after ~15 idle minutes; the first request then takes up to a
@@ -47,6 +68,6 @@ caches the hashed assets for a year and keeps `index.html` fresh.
 
 ## After each deploy
 
-- Open the site, check the landing page loads and the "Sign in" button opens the phone sign-in.
+- Open the site, check the landing page loads and the "Sign in" button shows "Continue with Google".
 - Sign in as FPO staff → `#/dashboard`, as a farmer → `#/farmer`, as a buyer → `#/buyer`, as admin → `#/admin`.
 - Open `https://<site>/some/unknown/path`: it should show the app's "not found" page, not a server 404.

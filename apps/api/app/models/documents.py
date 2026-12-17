@@ -22,7 +22,10 @@ MembershipStatus = Literal["pending", "approved", "rejected"]
 
 # ── 1. users ──────────────────────────────────────────────────────────────
 class User(TimestampedDocument):
-    phone: E164
+    phone: E164 | None = None  # Google accounts add it on the profile step (contact number, not a login)
+    email: str | None = Field(default=None, max_length=254)
+    googleSub: str | None = Field(default=None, max_length=64)  # Google account id ("sub" claim)
+    phoneVerified: bool = False  # True only when the number was proven with an SMS code
     name: str | None = Field(default=None, max_length=120)
     role: Role | None = None  # None until the user picks Farmer / Buyer on the role-select screen
     language: Literal["en", "te"] = "te"
@@ -35,7 +38,11 @@ class User(TimestampedDocument):
     class Settings(TimestampedDocument.Settings):
         name = "users"
         indexes = [
-            IndexModel([("phone", ASCENDING)], unique=True, name="phone_unique"),
+            IndexModel([("phone", ASCENDING)], unique=True, name="phone_unique_v2",
+                       partialFilterExpression={"phone": {"$type": "string"}}),
+            IndexModel([("googleSub", ASCENDING)], unique=True, name="google_sub_unique",
+                       partialFilterExpression={"googleSub": {"$type": "string"}}),
+            IndexModel([("email", ASCENDING)], name="email"),
             IndexModel([("role", ASCENDING), ("fpoId", ASCENDING)], name="role_fpo"),
         ]
 
@@ -425,13 +432,15 @@ class Payment(TimestampedDocument):
     amountPaise: int = Field(default=0, ge=0)  # owed by the buyer for accepted produce (ledger: buyer_receivable)
     receivedPaise: int = Field(default=0, ge=0)  # confirmed received by the farmer (ledger: payment_received)
     status: Literal["pending", "claimed", "paid", "disputed"] = "pending"
-    method: Literal["upi", "bank_transfer", "cash", "other"] | None = None
+    method: Literal["upi", "bank_transfer", "cash", "other", "cashfree"] | None = None
     reference: str | None = None
     dueAt: datetime | None = None
     claimedAt: datetime | None = None
     paidAt: datetime | None = None  # when receipt was confirmed
     confirmedBy: PydanticObjectId | None = None
-    confirmedByRole: Literal["farmer", "fpo_admin", "super_admin"] | None = None
+    confirmedByRole: Literal["farmer", "fpo_admin", "super_admin", "gateway"] | None = None
+    gatewayOrderId: str | None = None  # the Cashfree order that paid it (when paid through the platform)
+    gatewayPaymentId: str | None = None
     confirmEvidence: str | None = Field(default=None, max_length=500)
     settlementJournalId: PydanticObjectId | None = None
     receiptJournalId: PydanticObjectId | None = None
@@ -446,6 +455,33 @@ class Payment(TimestampedDocument):
             # One bank/UPI reference can settle one payment only (duplicate payment records).
             IndexModel([("buyerId", ASCENDING), ("method", ASCENDING), ("reference", ASCENDING)], unique=True,
                        name="buyer_reference_unique", partialFilterExpression={"reference": {"$type": "string"}}),
+        ]
+
+
+class GatewayOrder(TimestampedDocument):
+    """One checkout attempt through the payment gateway (Cashfree) for one Payment. The buyer pays the
+    platform; the gateway's webhook (signature checked) or a status re-check marks the Payment paid."""
+
+    orderId: str = Field(max_length=45)  # our id, sent to Cashfree as order_id
+    paymentId: PydanticObjectId
+    buyerId: PydanticObjectId
+    fpoId: PydanticObjectId | None = None
+    provider: Literal["cashfree"] = "cashfree"
+    env: Literal["test", "production"] = "test"
+    amountPaise: int = Field(ge=100)
+    status: Literal["created", "paid", "failed", "expired"] = "created"
+    cfOrderId: str | None = None
+    cfPaymentId: str | None = None
+    paymentSessionId: str | None = Field(default=None, max_length=500)
+    paymentMethod: str | None = Field(default=None, max_length=40)
+    paidAt: datetime | None = None
+    lastEvent: str | None = Field(default=None, max_length=60)
+
+    class Settings(TimestampedDocument.Settings):
+        name = "gateway_orders"
+        indexes = [
+            IndexModel([("orderId", ASCENDING)], unique=True, name="order_unique"),
+            IndexModel([("paymentId", ASCENDING), ("status", ASCENDING)], name="payment_status"),
         ]
 
 
@@ -977,5 +1013,5 @@ ALL_DOCUMENTS: list[type[Document]] = [
     User, Farmer, Buyer, BuyerOffer, Fpo, RescueCase, RescuePlan, Shipment, Payment, Transporter,
     MandiPrice, Notification, AuditLog, OtpSession, AuthSession, RateLimit, RealtimeEvent, Counter,
     OrgBuyerLink, IdempotencyRecord, LedgerJournal, Dispute, TransportQuote, OutboxEvent,
-    WaContact, WaMessage, WaCode, FarmExpense, HarvestPlan, BuyerCart, AnomalyFlag,
+    WaContact, WaMessage, WaCode, FarmExpense, HarvestPlan, BuyerCart, AnomalyFlag, GatewayOrder,
 ]

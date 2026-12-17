@@ -1,4 +1,4 @@
-"""Phone OTP login → JWT access token + rotating refresh token.
+"""Google sign-in (web) and phone OTP login (mobile, when enabled) → JWT access token + rotating refresh token.
 
 Web: refresh token in an httpOnly Secure cookie (path /api/v1/auth). Mobile (header `X-Client: mobile`):
 refresh token in the response body, kept in the device's secure storage.
@@ -11,9 +11,11 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
+from pymongo.errors import DuplicateKeyError
 
 from ..config import get_settings
 from ..deps import client_ip, current_user
+from ..integrations import google_auth
 from ..integrations.sms import get_sms
 from ..models import AuthSession, OtpSession, User, utcnow
 from ..security import access_token, hash_otp, hash_refresh, new_otp, new_refresh_token, otp_matches
@@ -45,9 +47,19 @@ class RefreshIn(BaseModel):
     refreshToken: str | None = None
 
 
+class GoogleIn(BaseModel):
+    credential: str = Field(min_length=20, max_length=4096, description="Google Identity Services ID token")
+
+
+class AuthConfigOut(BaseModel):
+    googleClientId: str | None
+    phoneOtp: bool
+
+
 class UserOut(BaseModel):
     id: str
-    phone: str
+    phone: str | None
+    email: str | None = None
     name: str | None
     role: str | None
     language: str
@@ -56,7 +68,7 @@ class UserOut(BaseModel):
 
     @classmethod
     def of(cls, u: User) -> UserOut:
-        return cls(id=str(u.id), phone=u.phone, name=u.name, role=u.role, language=u.language,
+        return cls(id=str(u.id), phone=u.phone, email=u.email, name=u.name, role=u.role, language=u.language,
                    fpoId=str(u.fpoId) if u.fpoId else None, status=u.status)
 
 
@@ -75,8 +87,21 @@ OTP_TEXT = {
 }
 
 
+@router.get("/config", response_model=AuthConfigOut)
+async def auth_config():
+    """Which sign-in methods are on. The Google client ID is public (it is in every sign-in page)."""
+    s = get_settings()
+    return AuthConfigOut(googleClientId=s.google_client_id, phoneOtp=s.auth_phone_otp_enabled)
+
+
+def _otp_on() -> None:
+    if not get_settings().auth_phone_otp_enabled:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Phone sign-in is turned off. Sign in with Google.")
+
+
 @router.post("/otp/request", response_model=OtpRequestOut)
 async def otp_request(body: OtpRequest, request: Request):
+    _otp_on()
     s = get_settings()
     ip = client_ip(request) or "unknown"
     if not await hit("otp_ip", ip, s.otp_requests_per_ip_per_hour, 3600) or \
@@ -113,6 +138,7 @@ async def _issue(user: User, response: Response, client: str, request: Request, 
 @router.post("/otp/verify", response_model=TokenOut)
 async def otp_verify(body: OtpVerify, request: Request, response: Response,
                      x_client: Annotated[str | None, Header()] = None):
+    _otp_on()
     s = get_settings()
     otp = await OtpSession.find_one(OtpSession.phone == body.phone)
     if otp is None or otp.expiresAt < utcnow():
@@ -129,7 +155,7 @@ async def otp_verify(body: OtpVerify, request: Request, response: Response,
     is_new = user is None
     if user is None:
         role = "super_admin" if body.phone in s.super_admin_phones else None
-        user = await User(phone=body.phone, role=role).insert()
+        user = await User(phone=body.phone, phoneVerified=True, role=role).insert()
         await audit(user.id, "user.created", "users", user.id, after={"phone": user.phone, "role": role},
                     ip=client_ip(request))
     if user.status != "active":
@@ -137,6 +163,45 @@ async def otp_verify(body: OtpVerify, request: Request, response: Response,
     user.lastLoginAt = utcnow()
     await user.save()
     await audit(user.id, "auth.login", "users", user.id, ip=client_ip(request))
+    return await _issue(user, response, x_client or "web", request, is_new=is_new)
+
+
+@router.post("/google", response_model=TokenOut)
+async def google_sign_in(body: GoogleIn, request: Request, response: Response,
+                         x_client: Annotated[str | None, Header()] = None):
+    """Sign in (or sign up) with a Google account. New accounts pick Farmer / Buyer and add their mobile
+    number, village and FPO on the next screens."""
+    s = get_settings()
+    ip = client_ip(request) or "unknown"
+    if not await hit("google_ip", ip, s.otp_requests_per_ip_per_hour * 4, 3600):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many sign-in attempts. Try again later.")
+    try:
+        claims = await google_auth.verify_id_token(body.credential)
+    except google_auth.GoogleTokenError as e:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, str(e)) from None
+    sub, email = str(claims["sub"]), str(claims["email"]).strip().lower()
+    user = await User.find_one(User.googleSub == sub)
+    is_new = user is None
+    if user is None:
+        admins = {e.strip().lower() for e in s.super_admin_emails}
+        role = "super_admin" if email in admins else None
+        name = (claims.get("name") or "").strip()[:120] or None
+        try:
+            user = await User(googleSub=sub, email=email, name=name, role=role,
+                              language="en" if (claims.get("locale") or "").startswith("en") else "te").insert()
+        except DuplicateKeyError:  # two tabs signing up at once
+            user = await User.find_one(User.googleSub == sub)
+            is_new = False
+        else:
+            await audit(user.id, "user.created", "users", user.id, after={"email": email, "role": role, "via": "google"},
+                        ip=client_ip(request))
+    if user.status != "active":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Account suspended. Contact your FPO.")
+    if user.email != email:
+        user.email = email
+    user.lastLoginAt = utcnow()
+    await user.save()
+    await audit(user.id, "auth.login", "users", user.id, after={"via": "google"}, ip=client_ip(request))
     return await _issue(user, response, x_client or "web", request, is_new=is_new)
 
 

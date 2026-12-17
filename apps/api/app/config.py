@@ -30,6 +30,20 @@ class Settings(BaseSettings):
     sms_provider: str = "console"  # console | msg91 | twilio
     super_admin_phones: list[str] = []  # E.164 numbers promoted to super_admin on first login
     cookie_secure: bool = True
+    # Google sign-in (Google Identity Services). The web app sends the Google ID token; the API checks its
+    # signature against Google's public keys, the audience (this client ID) and the issuer.
+    google_client_id: str | None = None  # OAuth 2.0 Web client ID, e.g. 1234-abc.apps.googleusercontent.com
+    super_admin_emails: list[str] = []  # Google accounts promoted to super_admin on first sign-in
+    google_certs_url: str = "https://www.googleapis.com/oauth2/v3/certs"
+    # Phone OTP login. The web app signs in with Google only; keep this on only for the mobile app / WhatsApp
+    # linking, and only with a real SMS provider in production.
+    auth_phone_otp_enabled: bool = True
+
+    # Payments collected through the platform (Cashfree Payment Gateway). Keys only in env vars.
+    cashfree_app_id: str | None = None
+    cashfree_secret_key: str | None = None
+    cashfree_env: str = "test"  # test (sandbox.cashfree.com) | production (api.cashfree.com)
+    cashfree_api_version: str = "2025-01-01"
 
     # SMS + WhatsApp (keys only in env vars)
     msg91_auth_key: str | None = None
@@ -105,8 +119,15 @@ class Settings(BaseSettings):
         if self.env == "production":
             if self.jwt_secret.startswith("dev-only") or self.otp_pepper.startswith("dev-only"):
                 raise RuntimeError("Set JWT_SECRET and OTP_PEPPER in production")
-            if self.otp_dev_echo or self.sms_provider == "console":
-                raise RuntimeError("OTP_DEV_ECHO / console SMS are not allowed in production")
+            if self.otp_dev_echo:
+                raise RuntimeError("OTP_DEV_ECHO is not allowed in production")
+            if self.auth_phone_otp_enabled and self.sms_provider == "console":
+                raise RuntimeError("Phone OTP login needs a real SMS_PROVIDER in production "
+                                   "(or set AUTH_PHONE_OTP_ENABLED=false and sign in with Google)")
+            if not self.auth_phone_otp_enabled and not self.google_client_id:
+                raise RuntimeError("Set GOOGLE_CLIENT_ID: with phone OTP off, nobody could sign in")
+            if self.cashfree_env not in ("test", "production"):
+                raise RuntimeError("CASHFREE_ENV must be test or production")
             if "*" in self.cors_origins:
                 raise RuntimeError("CORS_ORIGINS must list exact origins in production")
             if self.whatsapp_provider == "mock":

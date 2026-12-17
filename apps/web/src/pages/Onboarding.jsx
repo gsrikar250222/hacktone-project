@@ -57,6 +57,22 @@ function Chips({ options, value, onChange }) {
   )
 }
 
+const toE164 = (s) => {
+  const d = (s || '').replace(/\D/g, '')
+  return d.length === 10 ? '+91' + d : '+' + d
+}
+
+/** Google accounts have no number yet: SMS / WhatsApp alerts and payment receipts need one. */
+function PhoneField({ user, value, onChange }) {
+  if (user.phone) return null
+  return (
+    <Field label="Mobile number" hint="For alerts about your loads and payments. We never show it publicly.">
+      <input className={field} type="tel" inputMode="tel" autoComplete="tel" required pattern="[0-9 +]{10,16}"
+        placeholder="98765 43210" value={value} onChange={(e) => onChange(e.target.value)} />
+    </Field>
+  )
+}
+
 async function finish(path, body, onDone) {
   const me = await send(path, 'POST', body)
   auth.setUser(me.user) // the API reads the role from the database, so the current token keeps working
@@ -70,6 +86,7 @@ export function FarmerOnboarding({ user, onDone }) {
   const [crops, setCrops] = useState(['Tomato'])
   const [acres, setAcres] = useState('')
   const [fpoId, setFpoId] = useState('')
+  const [phone, setPhone] = useState('')
   const [fpos, setFpos] = useState([])
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -80,7 +97,7 @@ export function FarmerOnboarding({ user, onDone }) {
     try {
       await finish('/api/v1/me/onboarding/farmer', {
         name: name.trim(), village: village.trim(), district: district.trim(), location: loc.point, crops,
-        landAcres: acres ? Number(acres) : null, fpoId: fpoId || null,
+        landAcres: acres ? Number(acres) : null, fpoId: fpoId || null, phone: user.phone ? undefined : toE164(phone),
       }, onDone)
     } catch (e2) { setErr(e2.message) } finally { setBusy(false) }
   }
@@ -89,6 +106,7 @@ export function FarmerOnboarding({ user, onDone }) {
       <Panel className="max-w-2xl">
         <form onSubmit={submit} className="grid gap-4">
           <Field label="Your name"><input className={field} required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} /></Field>
+          <PhoneField user={user} value={phone} onChange={setPhone} />
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Village"><input className={field} required maxLength={80} value={village} onChange={(e) => setVillage(e.target.value)} /></Field>
             <Field label="District"><input className={field} required maxLength={80} value={district} onChange={(e) => setDistrict(e.target.value)} /></Field>
@@ -120,6 +138,7 @@ export function BuyerOnboarding({ user, onDone }) {
   const [grades, setGrades] = useState(['A', 'B'])
   const [gstin, setGstin] = useState('')
   const [hours, setHours] = useState('2')
+  const [phone, setPhone] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const loc = useLocation('Bengaluru')
@@ -129,7 +148,7 @@ export function BuyerOnboarding({ user, onDone }) {
       await finish('/api/v1/me/onboarding/buyer', {
         name: name.trim(), businessName: business.trim(), type, city: loc.town, location: loc.point,
         acceptedCrops: crops, acceptedGrades: grades, receiveHours: Number(hours) || 2,
-        gstin: gstin.trim().toUpperCase() || null,
+        gstin: gstin.trim().toUpperCase() || null, phone: user.phone ? undefined : toE164(phone),
       }, onDone)
     } catch (e2) { setErr(e2.message) } finally { setBusy(false) }
   }
@@ -141,6 +160,7 @@ export function BuyerOnboarding({ user, onDone }) {
             <Field label="Your name"><input className={field} required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} /></Field>
             <Field label="Business name"><input className={field} required minLength={2} maxLength={160} value={business} onChange={(e) => setBusiness(e.target.value)} /></Field>
           </div>
+          <PhoneField user={user} value={phone} onChange={setPhone} />
           <Field label="Business type">
             <select className={field} value={type} onChange={(e) => setType(e.target.value)}>
               {Object.entries(BUYER_TYPES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}

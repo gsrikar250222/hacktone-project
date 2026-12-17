@@ -197,6 +197,8 @@ function ReportLot({ crop, crops, onDone, onCancel }) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [draftId] = useState(() => newKey().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32))
+  const [photos, setPhotos] = useState([])
+  const [voice, setVoice] = useState(null)
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
   const gradeGiven = ['A', 'B', 'C'].some((g) => form[g] !== '')
   const gradeSum = ['A', 'B', 'C'].reduce((s, g) => s + (Number(form[g]) || 0), 0)
@@ -210,6 +212,20 @@ function ReportLot({ crop, crops, onDone, onCancel }) {
         grade: gradeGiven ? { A: Number(form.A) || 0, B: Number(form.B) || 0, C: Number(form.C) || 0 } : null,
       })
       let msg = `Lot ${c.caseNo} is saved. Buyers found for it appear below.`
+      // Photos (graded by AI when the server has a grader) and a voice note go on the saved lot.
+      const extra = []
+      if (photos.length) {
+        const fd = new FormData()
+        photos.slice(0, 4).forEach((f) => fd.append('files', f))
+        extra.push(send(`/api/v1/cases/${c.id}/photos`, 'POST', fd).catch((e2) => { msg += ` Photos were not saved: ${e2.message}.` }))
+      }
+      if (voice) {
+        const fd = new FormData()
+        fd.append('file', voice)
+        fd.append('language', 'te')
+        extra.push(send(`/api/v1/cases/${c.id}/voice`, 'POST', fd).catch((e2) => { msg += ` The voice note was not saved: ${e2.message}.` }))
+      }
+      await Promise.all(extra)
       try { await send(`/api/v1/cases/${c.id}/plan`, 'POST') } catch (e2) {
         // Saved, but planning waits for something (FPO approval, triage, a grade, fresh prices). Say what.
         msg = `Lot ${c.caseNo} is saved. Before we can find buyers: ${e2.message}.`
@@ -235,9 +251,15 @@ function ReportLot({ crop, crops, onDone, onCancel }) {
           </div>
         </Field>
         <Field label="Notes for buyers (optional)"><input className={field} maxLength={500} value={form.notes} onChange={set('notes')} /></Field>
+        <Field label="Photos of the lot (optional, up to 4)" hint={photos.length ? `${photos.length} photo${photos.length > 1 ? 's' : ''} chosen.` : 'Photos help buyers trust the grade and can grade the lot for you.'}>
+          <input className={field} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" multiple
+            onChange={(e) => setPhotos([...e.target.files].slice(0, 4))} />
+        </Field>
+        <Field label="Voice note (optional)" hint="Say in Telugu what happened. Record it on your phone and choose the file.">
+          <input className={field} type="file" accept="audio/*" capture onChange={(e) => setVoice(e.target.files[0] || null)} />
+        </Field>
         <div className="sm:col-span-2">
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} /> I checked these details. Send them to buyers.</label>
-          <p className="mt-1 text-xs text-stone-500">Photos and voice notes can be added from the Panta Mitra app; they improve the price buyers offer.</p>
         </div>
         {err && <div className="sm:col-span-2"><ErrorState error={err} /></div>}
         <div className="flex gap-2 sm:col-span-2">

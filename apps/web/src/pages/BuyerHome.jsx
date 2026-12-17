@@ -13,6 +13,42 @@ const LOAD_STATUS = {
   cancelled: 'Cancelled', lapsed: 'Lapsed (not confirmed in time)', disputed: 'Disputed',
 }
 const PAY_TONE = { pending: 'bg-sun-300 text-soil-900', claimed: 'bg-sky-100 text-sky-800', paid: 'bg-leaf-100 text-leaf-800', disputed: 'bg-tomato-100 text-tomato-700' }
+let cfScript
+const loadCashfree = () => (cfScript ||= new Promise((resolve, reject) => {
+  if (window.Cashfree) return resolve(window.Cashfree)
+  const el = document.createElement('script')
+  el.src = 'https://sdk.cashfree.com/js/v3/cashfree.js'
+  el.async = true
+  el.onload = () => resolve(window.Cashfree)
+  el.onerror = () => { cfScript = null; reject(new Error('Could not load the payment page. Check your connection.')) }
+  document.head.appendChild(el)
+}))
+
+/** Pay through the platform: the API creates a Cashfree order, Cashfree's hosted checkout takes the money
+ * (UPI, cards, net banking) and sends the buyer back here with ?cf_order=… */
+async function payOnline(paymentId) {
+  const co = await send(`/api/v1/payments/${paymentId}/checkout`, 'POST')
+  const Cashfree = await loadCashfree()
+  await Cashfree({ mode: co.mode }).checkout({ paymentSessionId: co.paymentSessionId, redirectTarget: '_self' })
+}
+
+/** Back from Cashfree: ask the API to read the order's status, then tidy the address bar. */
+function useCashfreeReturn(onDone) {
+  const [notice, setNotice] = useState(null)
+  useEffect(() => {
+    const order = new URLSearchParams(window.location.search).get('cf_order')
+    if (!order) return
+    window.history.replaceState(null, '', window.location.pathname + window.location.hash)
+    send(`/api/v1/payments/gateway/${encodeURIComponent(order)}/refresh`, 'POST')
+      .then((r) => setNotice(r.status === 'paid'
+        ? { ok: true, text: 'Payment received. The farmer has been told.' }
+        : { ok: false, text: 'The payment is not complete yet. If money left your account, it will show here once the bank confirms it.' }))
+      .catch((e) => setNotice({ ok: false, text: e.message }))
+      .finally(onDone)
+  }, [onDone])
+  return notice
+}
+
 const BAND_TONE = { strong: 'text-leaf-700', fair: 'text-sun-500', weak: 'text-tomato-600', new: 'text-stone-500' }
 
 export default function BuyerHome() {
@@ -46,6 +82,7 @@ function BuyerDashboard({ me }) {
   const payments = useData('/api/v1/payments')
   const rel = useData('/api/v1/buyer/reliability')
   const [posting, setPosting] = useState(false)
+  const payNotice = useCashfreeReturn(payments.reload)
 
   const toConfirm = (loads.data || []).filter((l) => l.status === 'assigned' && !l.buyerConfirmed)
   const due = (payments.data || []).filter((p) => p.status === 'pending')
@@ -56,6 +93,7 @@ function BuyerDashboard({ me }) {
     <Page eyebrow="Buyer dashboard" title={b.businessName} sub={`${b.city} · buys ${b.acceptedCrops.join(', ')} · grades ${b.acceptedGrades.join(', ')}`}
       actions={<><Btn tone="green" onClick={() => setPosting((x) => !x)}><PlusCircle size={15} /> Post capacity</Btn><SignOut /></>}>
       {!b.verified && <p className="mb-4 rounded-2xl bg-sun-300/30 p-3 text-sm">Your business is waiting for an FPO to verify it. Until then you can see lots, but loads and lot offers need verification.</p>}
+      {payNotice && <p role="status" className={`mb-4 rounded-2xl p-3 text-sm ${payNotice.ok ? 'bg-leaf-100 text-leaf-800' : 'bg-sun-300/30'}`}>{payNotice.text}</p>}
       {posting && <PostOffer buyer={b} onDone={() => { setPosting(false); offers.reload() }} onCancel={() => setPosting(false)} />}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -147,9 +185,15 @@ function PaymentRow({ p, onChange }) {
     <div className="rounded-xl bg-stone-50 p-3 text-sm">
       <div className="flex items-center justify-between gap-2">
         <span><b>{fmt(p.amount)}</b> · {p.caseNo || 'Load'}<span className="block text-xs text-stone-500">{p.paidAt ? `Paid ${when(p.paidAt)}` : `Created ${when(p.createdAt)}`}</span></span>
-        <Badge tone={PAY_TONE[p.status]}>{p.status === 'claimed' ? 'Waiting for farmer' : p.status}</Badge>
+        <Badge tone={PAY_TONE[p.status]}>{p.status === 'claimed' ? 'Waiting for farmer' : p.status === 'paid' && p.method === 'cashfree' ? 'paid online' : p.status}</Badge>
       </div>
-      {p.status === 'pending' && !open && <button className="mt-2 text-sm font-semibold text-leaf-700 underline" onClick={() => setOpen(true)}>I have paid</button>}
+      {p.payOnline && !open && (
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <Btn tone="green" busy={busy} onClick={() => run(() => payOnline(p.id))}><Wallet size={15} /> Pay {fmt((p.duePaise || 0) / 100)} now</Btn>
+          <span className="text-xs text-stone-500">UPI, card or net banking through Panta Mitra (Cashfree)</span>
+        </div>
+      )}
+      {p.status === 'pending' && !p.payOnline && !open && <button className="mt-2 text-sm font-semibold text-leaf-700 underline" onClick={() => setOpen(true)}>I have paid</button>}
       {open && (
         <form className="mt-2 grid gap-2" onSubmit={(e) => { e.preventDefault(); run(() => send(`/api/v1/payments/${p.id}/paid`, 'POST', { method, reference: ref.trim() })).then((ok) => ok && setOpen(false)) }}>
           <div className="flex gap-2">

@@ -14,7 +14,7 @@ vi.mock('../lib/api', () => ({
   }),
   send: vi.fn(() => Promise.resolve({})),
   newKey: () => 'test-key-123456',
-  auth: { token: () => 'x', logout: vi.fn(), setUser: vi.fn() },
+  auth: { token: () => 'x', logout: vi.fn(), setUser: vi.fn(), config: () => Promise.resolve(responses['/api/v1/auth/config']), google: vi.fn() },
   refresh: vi.fn(() => Promise.reject(new Error('no session'))),
   onAuthChange: () => () => {},
   fmtINR: (n) => '₹' + Math.round(n ?? 0).toLocaleString('en-IN'),
@@ -29,6 +29,7 @@ const { default: FarmerHome } = await import('../pages/FarmerHome')
 const { default: BuyerHome } = await import('../pages/BuyerHome')
 const { default: Landing } = await import('../pages/Landing')
 const { Navbar } = await import('../components/ui')
+const { default: Login } = await import('../pages/Login')
 
 const at = (ui) => render(<MemoryRouter>{ui}</MemoryRouter>)
 const geo = { type: 'Point', coordinates: [78.5, 13.55] }
@@ -77,6 +78,41 @@ describe('buyer dashboard', () => {
     expect(await screen.findByRole('button', { name: /confirm load/i })).toBeInTheDocument()
     expect(screen.getByText('Asha Foods')).toBeInTheDocument()
     expect(await screen.findByText(/No stuck lots within 300 km/)).toBeInTheDocument()
+  })
+})
+
+describe('payments through the platform', () => {
+  it('offers Pay now for a settled payment and hides the manual claim', async () => {
+    currentUser = { id: 'u4', role: 'buyer', name: 'Asha', phone: '+919800000003' }
+    Object.assign(responses, {
+      '/api/v1/me': { user: currentUser, onboardingComplete: true, buyer: { id: 'b1', businessName: 'Asha Foods', city: 'Tirupati', acceptedCrops: ['Tomato'], acceptedGrades: ['A'], verified: true, type: 'retail', location: geo } },
+      '/api/v1/loads': [], '/api/v1/surplus': [], '/api/v1/offers': [],
+      '/api/v1/payments': [{ id: 'p1', shipmentId: 's1', caseNo: 'HR-2002', amount: 4200, status: 'pending', method: null, reference: null, paidAt: null, createdAt: new Date().toISOString(), duePaise: 420000, payOnline: true }],
+      '/api/v1/buyer/reliability': { score: null, band: 'new', loadsDelivered: 0, loadsCancelled: 0, windowDays: 90 },
+    })
+    at(<BuyerHome />)
+    expect(await screen.findByRole('button', { name: /pay ₹4,200 now/i })).toBeInTheDocument()
+    expect(screen.queryByText('I have paid')).not.toBeInTheDocument()
+  })
+})
+
+describe('sign in', () => {
+  it('signs in with Google; no phone-code form when the server has phone codes off', async () => {
+    currentUser = null
+    localStorage.setItem('hr_lang', 'en')
+    responses['/api/v1/auth/config'] = { googleClientId: '123-abc.apps.googleusercontent.com', phoneOtp: false }
+    at(<Login />)
+    expect(await screen.findByTestId('google-signin')).toBeInTheDocument()
+    expect(screen.queryByText(/Send code/)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/Mobile number/)).not.toBeInTheDocument()
+  })
+
+  it('says so when Google sign-in is not set up on the server', async () => {
+    currentUser = null
+    localStorage.setItem('hr_lang', 'en')
+    responses['/api/v1/auth/config'] = { googleClientId: null, phoneOtp: false }
+    at(<Login />)
+    expect(await screen.findByText(/GOOGLE_CLIENT_ID/)).toBeInTheDocument()
   })
 })
 

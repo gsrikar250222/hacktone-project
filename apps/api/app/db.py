@@ -17,8 +17,22 @@ async def connect(uri: str | None = None, db_name: str | None = None, *, create_
     _client = AsyncMongoClient(uri or s.mongodb_uri, appname="harvest-rescue-api", tz_aware=True,
                                serverSelectionTimeoutMS=5000)
     db = _client[db_name or s.mongodb_db]
+    if create_indexes:
+        await _migrate_indexes(db)
     await init_beanie(database=db, document_models=ALL_DOCUMENTS, skip_indexes=not create_indexes)
     return db
+
+
+async def _migrate_indexes(db) -> None:
+    """Indexes whose definition changed under the same field. users.phone_unique (every user had a phone)
+    became phone_unique_v2 (partial: Google accounts may have no phone yet)."""
+    from pymongo.errors import OperationFailure
+    try:
+        existing = await db["users"].index_information()
+        if "phone_unique" in existing:
+            await db["users"].drop_index("phone_unique")
+    except OperationFailure:
+        pass
 
 
 def client() -> AsyncMongoClient:
