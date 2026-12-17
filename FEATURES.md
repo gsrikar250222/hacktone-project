@@ -53,6 +53,14 @@ Features are marked:
 - 🆕 ✅ **Share a lot on WhatsApp:** one tap sends crop, quantity, place, urgency and the lot's public link to buyers the farmer knows.
 - 🆕 ✅ **Listen:** reads the plan aloud in Telugu or English using the phone's own voice, for farmers who prefer listening to reading.
 - 🆕 ✅ **Install as an app:** the website installs on a phone's home screen (web app manifest, Panta Mitra icon).
+- 🆕 ✅ **Price trend forecast:** on the "Best price" card, a straight-line fit of the last days' mandi prices predicts the next 3 days, shown only when the fit is good (R² ≥ 0.5). It says "waiting may pay" or "selling sooner is safer".
+- 🆕 ✅ **Farm tools** (`/#/tools`, Telugu and English). Six calculators that run on the phone with no API and no internet after the page loads:
+  - **Water:** how much to irrigate today. Reference evapotranspiration (Hargreaves–Samani, FAO-56 radiation formula) × crop coefficient, minus effective rain, divided by drip/sprinkler/flood efficiency. Gives mm, litres for the farm size and pump hours.
+  - **Heat clock:** growing degree days (GDD) above the crop's base temperature, so the farmer sees how many days until harvest at today's temperatures.
+  - **Shelf life:** a Q10 temperature model. Every 10 °C warmer roughly halves to thirds the shelf life, so it shows days left at the current temperature and how much is lost to spoilage while waiting.
+  - **Which market pays most:** for up to three mandis, net money after round-trip truck cost (the right truck is picked by load), handling, and spoilage on the road. Shows the winner and by how much.
+  - **Fertilizer:** from N-P-K need per acre (crop defaults included), how many bags of urea, DAP and MOP to buy and the cost.
+  - **Money:** break-even price per kg and break-even yield from the farmer's costs, plus profit at today's price.
 
 ## 3. Buyer
 - ✅ **Loads:** confirm or cancel (with a reason). Delivery is recorded as received kg and grade, and a shortfall or rejection opens a dispute.
@@ -123,7 +131,7 @@ Features are marked:
   - JSON logs.
 - ✅ **Tests and CI:**
   - API: 479 tests.
-  - Web: 21 tests.
+  - Web: 32 tests (including checks of the maths against the FAO-56 worked example).
   - Mobile: unit tests and a type check.
   - Seven end-to-end browser flows (farmer, buyer, FPO, admin, transporter, insights, mobile cart), run in GitHub Actions on every PR.
 
@@ -137,6 +145,52 @@ Features are marked:
 | Live payments | Cashfree live keys, `CASHFREE_ENV=production` |
 | Paying farmers out automatically | Cashfree Easy Split or Payouts, with farmer KYC (not built yet) |
 | Google sign-in in the mobile app | not built yet (the mobile app uses phone OTP) |
+
+## 9. External APIs: how many we need
+
+**Short answer: 6 are required to run the product. Everything else is optional.** Every required one is already wired; you only set keys.
+
+### Required (6)
+| # | Service | What it does | Cost | Wired? | What to set |
+| --- | --- | --- | --- | --- | --- |
+| 1 | MongoDB Atlas | Database | Free M0 tier | ✅ | `MONGODB_URI` |
+| 2 | Render | Runs the API | Free plan (sleeps when idle; paid plan removes that) | ✅ | render.production.yaml |
+| 3 | Hostinger | Hosts the website | Your plan | ✅ | `VITE_API_URL` at build |
+| 4 | Google Identity Services | Google sign-in | Free | ✅ | `GOOGLE_CLIENT_ID` |
+| 5 | Cashfree Payment Gateway | Buyers pay online | Free to integrate, fee per transaction | ✅ | `CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY`, `CASHFREE_ENV` |
+| 6 | data.gov.in (AGMARKNET) | Mandi prices | Free key | ✅ (nightly + office-PC sync) | `DATA_GOV_API_KEY` |
+
+### Optional, free, no key needed
+| Service | What it does | Note |
+| --- | --- | --- |
+| Open-Meteo | Weather card | Free for non-commercial use. A commercial launch needs their paid plan (or self-host, it is open source). |
+| OpenFreeMap | Map tiles | Free, no key. |
+| Expo push | Mobile notifications | Free, no key. |
+| OSRM / OpenRouteService | Road distances | Default is straight-line (haversine) × road factor, no API at all. OSRM demo is fair-use; ORS needs a free key. |
+
+### Optional, need a key (some paid)
+| Service | What it does | Cost |
+| --- | --- | --- |
+| Anthropic (Claude) | AI grading from lot photos | Paid per use |
+| Whisper (OpenAI) or Bhashini | Telugu speech-to-text | Whisper paid; Bhashini free after registration |
+| Meta WhatsApp Cloud API | WhatsApp alerts and chat channel | Per-conversation charges |
+| MSG91 or Twilio | SMS codes | Paid, only if phone OTP sign-in is turned back on |
+| S3 / Cloudflare R2 | Photo storage | Default is MongoDB GridFS, so not needed |
+| Sentry | Error tracking | Free tier |
+
+Scripts loaded by the website: Google Fonts, the Google sign-in script and the Cashfree checkout script.
+
+### Built in-house: maths and physics, no API at all
+These run in our own code, so they cost nothing and work even when every outside service is down:
+- **Rescue optimiser** (Google OR-Tools CP-SAT, runs inside our API): splits a lot across buyers for the most money.
+- **Irrigation** (evapotranspiration, FAO-56 / Hargreaves–Samani).
+- **Growing degree days** harvest clock.
+- **Shelf life and spoilage** (Q10 temperature model).
+- **Transport and cold-chain loss:** truck choice by load, round-trip cost, spoilage on the road.
+- **Fertilizer dosing** (N-P-K to bags of urea, DAP, MOP).
+- **Break-even** price and yield.
+- **Price forecast** (least-squares trend line with an R² quality check).
+- **Distances** (haversine great-circle formula).
 
 Open-source data and libraries used:
 - Open-Meteo (CC BY 4.0) for weather.

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Bell, BellRing, CalendarDays, CheckCircle2, CloudSun, LineChart, Siren, Sprout, Truck } from 'lucide-react'
+import { Bell, BellRing, Calculator, CalendarDays, CheckCircle2, CloudSun, LineChart, Siren, Sprout, Truck } from 'lucide-react'
 import { api, newKey, send } from '../lib/api'
 import { useLang } from '../lib/lang'
 import { CASE_REASON, CASE_STATUS, day, fmt, fromPaise, when } from '../lib/labels'
@@ -20,7 +20,7 @@ const T = {
     prices: 'Mandi prices', noPrices: 'Mandi prices have not been updated yet. They refresh every morning.',
     harvests: 'Upcoming harvests', noHarvests: 'No harvests planned. Plan them in the Panta Mitra app to get selling advice.',
     alerts: 'Notifications', noAlerts: 'No notifications yet.', accept: 'Accept plan', youEarn: 'You earn', mandi: 'Mandi only',
-    pending: 'Your FPO has not approved your membership yet.', findBuyers: 'Find buyers', weather: 'Weather', priceAlerts: 'Price alerts', share: 'Share on WhatsApp',
+    pending: 'Your FPO has not approved your membership yet.', findBuyers: 'Find buyers', tools: 'Farm tools', weather: 'Weather', priceAlerts: 'Price alerts', share: 'Share on WhatsApp',
   },
   te: {
     eyebrow: 'రైతు డాష్‌బోర్డ్', hello: 'నమస్కారం', sos: 'నా అమ్మకం విఫలమైంది: పంటను నమోదు చేయండి', received: 'అందిన డబ్బు',
@@ -29,7 +29,7 @@ const T = {
     prices: 'మండి ధరలు', noPrices: 'మండి ధరలు ఇంకా నవీకరించబడలేదు. ప్రతి ఉదయం నవీకరించబడతాయి.',
     harvests: 'రాబోయే కోతలు', noHarvests: 'కోతలు ప్లాన్ చేయలేదు. అమ్మకపు సలహా కోసం పంట మిత్ర యాప్‌లో ప్లాన్ చేయండి.',
     alerts: 'నోటిఫికేషన్లు', noAlerts: 'నోటిఫికేషన్లు లేవు.', accept: 'ప్లాన్ అంగీకరించండి', youEarn: 'మీకు వచ్చేది', mandi: 'మండి మాత్రమే',
-    pending: 'మీ FPO ఇంకా మీ సభ్యత్వాన్ని ఆమోదించలేదు.', findBuyers: 'కొనుగోలుదారులను కనుగొనండి', weather: 'వాతావరణం', priceAlerts: 'ధర అలర్ట్‌లు', share: 'వాట్సాప్‌లో పంపండి',
+    pending: 'మీ FPO ఇంకా మీ సభ్యత్వాన్ని ఆమోదించలేదు.', findBuyers: 'కొనుగోలుదారులను కనుగొనండి', tools: 'వ్యవసాయ లెక్కలు', weather: 'వాతావరణం', priceAlerts: 'ధర అలర్ట్‌లు', share: 'వాట్సాప్‌లో పంపండి',
   },
 }
 
@@ -77,7 +77,7 @@ function FarmerDashboard({ me }) {
 
   return (
     <Page eyebrow={t.eyebrow} title={`${t.hello}, ${me.user.name || 'farmer'}`} sub={[f.village, f.district].filter(Boolean).join(', ')}
-      actions={<><Btn tone="red" onClick={() => setReporting((x) => !x)}><Siren size={15} /> {t.sos}</Btn><InstallApp lang={lang} /><SignOut /></>}>
+      actions={<><Btn tone="red" onClick={() => setReporting((x) => !x)}><Siren size={15} /> {t.sos}</Btn><Link to="/tools" className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-2 text-sm font-semibold text-leaf-700 shadow-sm ring-1 ring-stone-200 hover:bg-leaf-50"><Calculator size={15} /> {t.tools}</Link><InstallApp lang={lang} /><SignOut /></>}>
       {f.membershipStatus === 'pending' && f.fpoId && <p className="mb-4 rounded-2xl bg-sun-300/30 p-3 text-sm">{t.pending}</p>}
       {reporting && <ReportLot crop={crop} crops={f.crops} onDone={(msg) => { setReporting(false); setNotice(msg); cases.reload() }} onCancel={() => setReporting(false)} />}
       {notice && <p role="status" className="mb-4 rounded-2xl bg-leaf-50 p-3 text-sm text-leaf-800">{notice}</p>}

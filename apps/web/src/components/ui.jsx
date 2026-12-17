@@ -112,6 +112,7 @@ export function Logo({ dark = false }) {
 const NAV = [
   { to: '/', label: 'Home', end: true },
   { to: '/how-it-works', label: 'How it works' },
+  { to: '/tools', label: 'Farm tools' },
   { to: '/fpos', label: 'For FPOs' },
   { to: '/impact', label: 'Impact' },
 ]
@@ -177,6 +178,7 @@ export function Footer() {
           <div className="mb-3 text-sm font-semibold text-white">Product</div>
           <ul className="space-y-2 text-sm">
             <li><Link to="/farmer" className="hover:text-white">Farmer dashboard</Link></li>
+            <li><Link to="/tools" className="hover:text-white">Farm tools (calculators)</Link></li>
             <li><Link to="/buyer" className="hover:text-white">Buyer dashboard</Link></li>
             <li><Link to="/dashboard" className="hover:text-white">FPO dashboard</Link></li>
             <li><Link to="/login" className="hover:text-white">Sign in</Link></li>

@@ -3,6 +3,7 @@ import { BellRing, CloudRain, Download, Share2, Sun, Thermometer, Trash2, Volume
 import { api, send } from '../lib/api'
 import { day } from '../lib/labels'
 import { bestMarket, weatherAdvice } from '../lib/insights'
+import { priceForecast } from '../lib/agromath'
 import { Btn, Field, field } from './portal'
 import { Empty, ErrorState, Loading } from './states'
 
@@ -65,6 +66,7 @@ export function WeatherCard({ lat, lng, lang = 'en' }) {
 export function BestPriceHint({ items, lang = 'en' }) {
   const b = bestMarket(items)
   if (!b) return null
+  const fc = priceForecast(items, 3)
   const trend = b.change == null ? '' : b.change > 2
     ? (lang === 'te' ? ` · ఈ వారం ${b.change}% పెరిగింది` : ` · up ${b.change}% this week`)
     : b.change < -2 ? (lang === 'te' ? ` · ఈ వారం ${-b.change}% తగ్గింది` : ` · down ${-b.change}% this week`)
@@ -73,6 +75,13 @@ export function BestPriceHint({ items, lang = 'en' }) {
     <p className="mb-3 rounded-xl bg-leaf-50 p-3 text-sm text-leaf-800">
       {lang === 'te' ? 'ఈ రోజు మంచి ధర: ' : 'Best price now: '}<b>₹{b.perKg.toFixed(1)}/kg</b> {lang === 'te' ? '' : 'at '}<b>{b.market}</b>
       <span className="text-leaf-700">{trend}</span>
+      {fc && fc.r2 >= 0.5 && (
+        <span className="mt-1 block text-xs text-leaf-700">
+          {lang === 'te' ? 'రాబోయే 3 రోజుల అంచనా (సగటు): ' : 'Next 3 days, rough trend (average of mandis): '}
+          {fc.next.map((x) => `₹${x}`).join(' → ')} {lang === 'te' ? '/kg' : 'per kg'}
+          {fc.slopePerDay > 0 ? (lang === 'te' ? ' · ఆగితే ఎక్కువ రావచ్చు, కానీ పంట నిల్వను చూసుకోండి' : ' · waiting may pay, if your crop keeps') : fc.slopePerDay < 0 ? (lang === 'te' ? ' · త్వరగా అమ్మడం మంచిది' : ' · selling sooner is safer') : ''}
+        </span>
+      )}
     </p>
   )
 }

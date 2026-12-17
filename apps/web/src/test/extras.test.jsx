@@ -35,3 +35,19 @@ describe('share text', () => {
     expect(t).toContain('https://x/#/lot/HR-1?t=abc')
   })
 })
+
+describe('farm tools page', async () => {
+  const { render, screen } = await import('@testing-library/react')
+  const { MemoryRouter } = await import('react-router-dom')
+  const { LangProvider } = await import('../lib/lang')
+  const { default: Tools } = await import('../pages/Tools')
+  it('shows all six calculators with answers from the default values', () => {
+    render(<MemoryRouter><LangProvider><Tools /></LangProvider></MemoryRouter>)
+    for (const h of ['How much water today', 'When will it be ready', 'How long will it keep', 'Which mandi pays more after transport', 'Fertilizer: how many bags', 'Break-even and profit']) {
+      expect(screen.getByText(h)).toBeInTheDocument()
+    }
+    expect(screen.getByText(/You break even at/)).toHaveTextContent('₹6/kg')
+    expect(screen.getByText(/leaves you/)).toBeInTheDocument()
+    expect(screen.getByText(/DAP:/)).toBeInTheDocument()
+  })
+})
