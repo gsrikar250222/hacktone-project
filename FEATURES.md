@@ -131,7 +131,7 @@ Features are marked:
   - JSON logs.
 - ✅ **Tests and CI:**
   - API: 479 tests.
-  - Web: 32 tests (including checks of the maths against the FAO-56 worked example).
+  - Web: 33 tests (including checks of the maths against the FAO-56 worked example).
   - Mobile: unit tests and a type check.
   - Seven end-to-end browser flows (farmer, buyer, FPO, admin, transporter, insights, mobile cart), run in GitHub Actions on every PR.
 
