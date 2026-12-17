@@ -1427,6 +1427,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lots/{case_id}/share-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lot Share Link
+         * @description The lot's public page link (same as its QR code), for sharing on WhatsApp. No people, prices or places.
+         */
+        get: operations["lot_share_link_api_v1_lots__case_id__share_link_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/lots/{case_no}": {
         parameters: {
             query?: never;
@@ -2380,6 +2400,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/price-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Alerts */
+        get: operations["list_alerts_api_v1_price_alerts_get"];
+        put?: never;
+        /** Create Alert */
+        post: operations["create_alert_api_v1_price_alerts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/price-alerts/{alert_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Alert */
+        delete: operations["delete_alert_api_v1_price_alerts__alert_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2426,6 +2481,36 @@ export interface components {
             suggested?: {
                 [key: string]: number;
             } | null;
+        };
+        /** AlertIn */
+        AlertIn: {
+            /** Commodity */
+            commodity: string;
+            /** Market */
+            market?: string | null;
+            /** Targetperkg */
+            targetPerKg: number;
+        };
+        /** AlertOut */
+        AlertOut: {
+            /** Id */
+            id: string;
+            /** Commodity */
+            commodity: string;
+            /** Market */
+            market: string | null;
+            /** Targetperkg */
+            targetPerKg: number;
+            /** Active */
+            active: boolean;
+            /** Lastnotifiedat */
+            lastNotifiedAt: string | null;
+            /** Lastnotifiedperkg */
+            lastNotifiedPerKg: number | null;
+            /** Currentperkg */
+            currentPerKg?: number | null;
+            /** Currentmarket */
+            currentMarket?: string | null;
         };
         /** AuthConfigOut */
         AuthConfigOut: {
@@ -4577,6 +4662,11 @@ export interface components {
             minPricePerKg?: number | null;
             /** Requirequotedtransport */
             requireQuotedTransport?: boolean | null;
+        };
+        /** ShareLink */
+        ShareLink: {
+            /** Url */
+            url: string;
         };
         /** ShipmentOut */
         ShipmentOut: {
@@ -7697,6 +7787,37 @@ export interface operations {
             };
         };
     };
+    lot_share_link_api_v1_lots__case_id__share_link_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShareLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     public_lot_api_v1_public_lots__case_no__get: {
         parameters: {
             query: {
@@ -9400,6 +9521,88 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["GatewayStatusOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_alerts_api_v1_price_alerts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertOut"][];
+                };
+            };
+        };
+    };
+    create_alert_api_v1_price_alerts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlertIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_alert_api_v1_price_alerts__alert_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alert_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -46,6 +46,7 @@ describe('farmer dashboard', () => {
       '/api/v1/prices': { items: [], lastUpdated: null },
       '/api/v1/farm/harvests': [],
       '/api/v1/notifications': [],
+      '/api/v1/price-alerts': [],
     })
     at(<FarmerHome />)
     expect(await screen.findByText('₹12,345')).toBeInTheDocument()

@@ -28,6 +28,7 @@ from .routers import (
     negotiation,
     notifications,
     payments_gateway,
+    price_alerts,
     public,
     transporter,
     trust,
@@ -86,7 +87,7 @@ def create_app(*, with_lifespan: bool = True) -> FastAPI:
     for r in (public.router, auth.router, me.router, cases.router, buyer.router, notifications.router, fpo.router,
               uploads.router, finance.router, workflow.router, fpo_ops.router, trust.router, transporter.router,
               admin.router, negotiation.router, farm.router, buyer_cart.router, anomalies.router, map.router, extract.router, whatsapp.router, realtime.router,
-              payments_gateway.router):
+              payments_gateway.router, price_alerts.router):
         app.include_router(r)
     from .whatsapp.api import bind_app
     bind_app(app)  # the WhatsApp channel calls this same app in-process, as the linked user

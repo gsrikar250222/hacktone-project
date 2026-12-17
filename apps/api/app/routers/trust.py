@@ -121,6 +121,17 @@ async def lot_history(case_id: PydanticObjectId, user: User = Depends(current_us
     return await _history(case, await _timeline(case, only))
 
 
+class ShareLink(BaseModel):
+    url: str
+
+
+@router.get("/lots/{case_id}/share-link", response_model=ShareLink)
+async def lot_share_link(case_id: PydanticObjectId, user: User = Depends(current_user)):
+    """The lot's public page link (same as its QR code), for sharing on WhatsApp. No people, prices or places."""
+    case, _ = await _case_for_viewer(user, case_id)
+    return ShareLink(url=lot_url(case.caseNo))
+
+
 @router.get("/lots/{case_id}/qr.svg", include_in_schema=False)
 async def lot_qr(case_id: PydanticObjectId, user: User = Depends(current_user)):
     case, _ = await _case_for_viewer(user, case_id)

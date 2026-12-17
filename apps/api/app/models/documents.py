@@ -661,6 +661,25 @@ class MandiPrice(Document):
         ]
 
 
+class PriceAlert(TimestampedDocument):
+    """"Tell me when Tomato reaches ₹X/kg" (at one mandi, or any mandi). Checked after prices arrive; a
+    notification goes out once per new price date that meets the target."""
+
+    userId: PydanticObjectId
+    commodity: str = Field(min_length=2, max_length=40)
+    market: str | None = Field(default=None, max_length=80)  # None = any mandi
+    targetPerKg: float = Field(gt=0, le=10000)
+    active: bool = True
+    lastNotifiedPriceDate: datetime | None = None
+    lastNotifiedAt: datetime | None = None
+    lastNotifiedPerKg: float | None = None
+
+    class Settings(TimestampedDocument.Settings):
+        name = "price_alerts"
+        indexes = [IndexModel([("userId", ASCENDING), ("active", ASCENDING)], name="user_active"),
+                   IndexModel([("active", ASCENDING), ("commodity", ASCENDING)], name="active_commodity")]
+
+
 # ── 12. notifications ─────────────────────────────────────────────────────
 class Notification(TimestampedDocument):
     userId: PydanticObjectId
@@ -1013,5 +1032,5 @@ ALL_DOCUMENTS: list[type[Document]] = [
     User, Farmer, Buyer, BuyerOffer, Fpo, RescueCase, RescuePlan, Shipment, Payment, Transporter,
     MandiPrice, Notification, AuditLog, OtpSession, AuthSession, RateLimit, RealtimeEvent, Counter,
     OrgBuyerLink, IdempotencyRecord, LedgerJournal, Dispute, TransportQuote, OutboxEvent,
-    WaContact, WaMessage, WaCode, FarmExpense, HarvestPlan, BuyerCart, AnomalyFlag, GatewayOrder,
+    WaContact, WaMessage, WaCode, FarmExpense, HarvestPlan, BuyerCart, AnomalyFlag, GatewayOrder, PriceAlert,
 ]

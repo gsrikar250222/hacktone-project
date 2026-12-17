@@ -61,6 +61,9 @@ async def test_lot_history_qr_and_public_scan_hide_people_and_prices(db, api):
         other = await Buyer.find_one({"_id": {"$nin": on_lot}, "userId": None})
         await _buyer(api, other_buyer, other.id, "+919866600009")
         assert (await other_buyer.get(f"/api/v1/lots/{case['id']}/history")).status_code == 404
+        share = await farmer.get(f"/api/v1/lots/{case['id']}/share-link")
+        assert share.status_code == 200 and share.json()["url"] == h["qrUrl"]
+        assert (await other_buyer.get(f"/api/v1/lots/{case['id']}/share-link")).status_code == 404
         qr = await farmer.get(f"/api/v1/lots/{case['id']}/qr.svg")
         assert qr.status_code == 200 and qr.headers["content-type"].startswith("image/svg+xml") and b"<svg" in qr.content
         # public scan: needs the token; shows milestones only

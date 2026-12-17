@@ -5,6 +5,7 @@ import { fmt, when } from '../lib/labels'
 import { Badge, Btn, Field, Kpi, Page, Panel, RoleGate, SignOut, field } from '../components/portal'
 import { Empty, ErrorState, Loading } from '../components/states'
 import { BuyerOnboarding } from './Onboarding'
+import { InstallApp } from '../components/extras'
 
 /* Buyer dashboard on the live API: loads to confirm, stuck lots nearby, capacity offers, payments, reliability. */
 
@@ -91,7 +92,7 @@ function BuyerDashboard({ me }) {
 
   return (
     <Page eyebrow="Buyer dashboard" title={b.businessName} sub={`${b.city} · buys ${b.acceptedCrops.join(', ')} · grades ${b.acceptedGrades.join(', ')}`}
-      actions={<><Btn tone="green" onClick={() => setPosting((x) => !x)}><PlusCircle size={15} /> Post capacity</Btn><SignOut /></>}>
+      actions={<><Btn tone="green" onClick={() => setPosting((x) => !x)}><PlusCircle size={15} /> Post capacity</Btn><InstallApp /><SignOut /></>}>
       {!b.verified && <p className="mb-4 rounded-2xl bg-sun-300/30 p-3 text-sm">Your business is waiting for an FPO to verify it. Until then you can see lots, but loads and lot offers need verification.</p>}
       {payNotice && <p role="status" className={`mb-4 rounded-2xl p-3 text-sm ${payNotice.ok ? 'bg-leaf-100 text-leaf-800' : 'bg-sun-300/30'}`}>{payNotice.text}</p>}
       {posting && <PostOffer buyer={b} onDone={() => { setPosting(false); offers.reload() }} onCancel={() => setPosting(false)} />}
