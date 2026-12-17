@@ -47,7 +47,7 @@ export function LotPublicPage() {
   }, [caseNo, params])
   if (!apiEnabled) return <Page title={`Lot ${caseNo}`}><p className="text-stone-600">Lot tracking needs the Panta Mitra server, and this website is not connected to it.</p></Page>
   if (state.loading) return <Page title={`Lot ${caseNo}`}><Skeleton /></Page>
-  if (state.error) return <Page title={`Lot ${caseNo}`}><ErrorBox error={state.error.status === 404 ? 'This QR code is not valid for any lot.' : state.error} /></Page>
+  if (state.error) return <Page title={`Lot ${caseNo}`}><ErrorBox error={[400, 403, 404, 422].includes(state.error.status) ? 'This QR code is not valid for any lot.' : state.error} /></Page>
   const d = state.data
   return (
     <Page title={`Lot ${d.caseNo}`}>

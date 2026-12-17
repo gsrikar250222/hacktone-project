@@ -51,3 +51,12 @@ describe('farm tools page', async () => {
     expect(screen.getByText(/DAP:/)).toBeInTheDocument()
   })
 })
+
+describe('ErrorBox', async () => {
+  const { render, screen } = await import('@testing-library/react')
+  const { ErrorBox } = await import('../pages/Fpo')
+  it('shows the message of an Error object instead of crashing', () => {
+    render(<ErrorBox error={new Error('Server is waking up')} />)
+    expect(screen.getByRole('alert').textContent).toContain('Server is waking up')
+  })
+})

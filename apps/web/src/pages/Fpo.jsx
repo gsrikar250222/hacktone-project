@@ -67,10 +67,16 @@ export function Shell({ title, children, actions }) {
 
 export const Skeleton = Loading
 
+/** An API error can arrive as a string or an Error object: always show readable text. */
+function errorText(error) {
+  if (typeof error === 'string') return error
+  return error?.message || 'Something went wrong. Please try again.'
+}
+
 export function ErrorBox({ error, retry }) {
   return (
     <div role="alert" className="flex items-center gap-3 rounded-2xl border border-tomato-200 bg-tomato-50 p-4 text-tomato-800">
-      <WifiOff size={18} /> <span className="flex-1">{error}</span>
+      <WifiOff size={18} /> <span className="flex-1">{errorText(error)}</span>
       {retry && <button onClick={retry} className="inline-flex items-center gap-1 rounded-lg bg-white px-3 py-1.5 text-sm font-semibold"><RefreshCw size={14} /> Retry</button>}
     </div>
   )
