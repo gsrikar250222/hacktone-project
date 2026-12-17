@@ -112,6 +112,7 @@ export function Logo({ dark = false }) {
 const NAV = [
   { to: '/', label: 'Home', end: true },
   { to: '/how-it-works', label: 'How it works' },
+  { to: '/tools', label: 'Farm tools' },
   { to: '/fpos', label: 'For FPOs' },
   { to: '/impact', label: 'Impact' },
 ]
@@ -180,6 +181,7 @@ export function Footer() {
             <li><Link to="/buyer" className="hover:text-white">Buyer dashboard</Link></li>
             <li><Link to="/dashboard" className="hover:text-white">FPO dashboard</Link></li>
             <li><Link to="/login" className="hover:text-white">Sign in</Link></li>
+            <li><Link to="/tools" className="hover:text-white">Farm tools (calculators)</Link></li>
             <li><Link to="/how-it-works" className="hover:text-white">How it works</Link></li>
             <li><Link to="/fpos" className="hover:text-white">For FPOs</Link></li>
             <li><Link to="/impact" className="hover:text-white">Impact</Link></li>
@@ -190,6 +192,8 @@ export function Footer() {
           <ul className="space-y-2 text-sm">
             <li>AGMARKNET / data.gov.in mandi prices</li>
             <li>OpenStreetMap routing</li>
+            <li>Open-Meteo weather</li>
+            <li>FAO-56 crop water formulas</li>
             <li>NABCONS 2022 loss study</li>
           </ul>
           <div className="mb-3 mt-6 text-sm font-semibold text-white">Company</div>

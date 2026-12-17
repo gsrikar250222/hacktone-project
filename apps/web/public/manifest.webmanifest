@@ -1,0 +1,17 @@
+{
+  "name": "Panta Mitra (పంట మిత్ర)",
+  "short_name": "Panta Mitra",
+  "description": "When a sale fails, Panta Mitra finds buyers and trucks for the harvest, with your FPO.",
+  "start_url": "/#/app",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#023902",
+  "theme_color": "#023902",
+  "lang": "te",
+  "categories": ["business", "productivity", "food"],
+  "icons": [
+    { "src": "/brand/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/brand/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/brand/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

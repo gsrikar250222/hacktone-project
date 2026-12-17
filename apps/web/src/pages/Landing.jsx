@@ -4,7 +4,7 @@ import { motion, useScroll, useTransform, useSpring } from 'framer-motion'
 import { useRef } from 'react'
 import {
   ArrowRight, Mic, Camera, Timer, Split, RefreshCw, Store, LineChart, LayoutDashboard,
-  ShieldCheck, Siren, Sparkles, Truck, Factory, Users, TrendingDown, CheckCircle2, XCircle,
+  ShieldCheck, Siren, Sparkles, Truck, Factory, Users, TrendingDown, CheckCircle2, XCircle, CloudRain, BellRing, Share2, Wallet,
 } from 'lucide-react'
 import { CountUp, MediaSlot, Reveal, SplitText } from '../components/ui'
 import { FarmScene, FloatingProduce, Magnetic, TiltCard, FallingLeaves, Tomato, Carrot, Onion, Chilli, Mango, Brinjal, Banana, Leaf } from '../components/farm'
@@ -319,6 +319,10 @@ function Features() {
     { icon: Store, title: 'Buyer surplus alerts', body: 'Buyers post daily capacity and get pinged about cheap nearby lots.', tone: 'from-amber-50 to-white' },
     { icon: LineChart, title: 'Live mandi prices', body: 'AGMARKNET prices with 7-day trends for every nearby market.', tone: 'from-emerald-50 to-white' },
     { icon: LayoutDashboard, title: 'FPO command centre', body: 'Every case, every buyer, money recovered — on one dashboard.', tone: 'from-stone-100 to-white' },
+    { icon: CloudRain, title: 'Rain and heat alerts', body: 'A 4-day forecast for your own farm, with advice: cover the crop, sell picked crates first.', tone: 'from-sky-50 to-white' },
+    { icon: BellRing, title: 'Price alerts', body: 'Set a target ₹/kg. We tell you the morning a mandi gets there.', tone: 'from-amber-50 to-white' },
+    { icon: Share2, title: 'Share on WhatsApp', body: 'Send a lot to buyers you know in one tap, with its public page.', tone: 'from-emerald-50 to-white' },
+    { icon: Wallet, title: 'Safe online payment', body: 'Buyers pay through Panta Mitra (UPI, card, net banking); the farmer sees it at once.', tone: 'from-violet-50 to-white' },
     { icon: ShieldCheck, title: 'Honest by design', body: 'No fake buyers or prices. If nothing works, it says “No feasible plan”.', span: 'lg:col-span-2', tone: 'from-leaf-50 to-white' },
   ]
   return (

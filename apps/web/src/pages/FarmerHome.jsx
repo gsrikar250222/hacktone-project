@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Bell, CalendarDays, CheckCircle2, LineChart, Siren, Sprout, Truck } from 'lucide-react'
+import { Bell, BellRing, Calculator, CalendarDays, CheckCircle2, CloudSun, LineChart, Siren, Sprout, Truck } from 'lucide-react'
 import { api, newKey, send } from '../lib/api'
 import { useLang } from '../lib/lang'
 import { CASE_REASON, CASE_STATUS, day, fmt, fromPaise, when } from '../lib/labels'
 import { Badge, Btn, Field, Kpi, Page, Panel, RoleGate, SignOut, field } from '../components/portal'
 import { Empty, ErrorState, Loading } from '../components/states'
 import { FarmerOnboarding } from './Onboarding'
+import { BestPriceHint, InstallApp, ListenButton, PriceAlerts, ShareWhatsApp, WeatherCard } from '../components/extras'
+import { lotShareText } from '../lib/insights'
 
 /* Farmer dashboard on the live API: money, rescue cases (with plan accept), mandi prices, harvests, alerts. */
 
@@ -18,7 +20,7 @@ const T = {
     prices: 'Mandi prices', noPrices: 'Mandi prices have not been updated yet. They refresh every morning.',
     harvests: 'Upcoming harvests', noHarvests: 'No harvests planned. Plan them in the Panta Mitra app to get selling advice.',
     alerts: 'Notifications', noAlerts: 'No notifications yet.', accept: 'Accept plan', youEarn: 'You earn', mandi: 'Mandi only',
-    pending: 'Your FPO has not approved your membership yet.', findBuyers: 'Find buyers',
+    pending: 'Your FPO has not approved your membership yet.', findBuyers: 'Find buyers', tools: 'Farm tools', weather: 'Weather', priceAlerts: 'Price alerts', share: 'Share on WhatsApp',
   },
   te: {
     eyebrow: 'రైతు డాష్‌బోర్డ్', hello: 'నమస్కారం', sos: 'నా అమ్మకం విఫలమైంది: పంటను నమోదు చేయండి', received: 'అందిన డబ్బు',
@@ -27,7 +29,7 @@ const T = {
     prices: 'మండి ధరలు', noPrices: 'మండి ధరలు ఇంకా నవీకరించబడలేదు. ప్రతి ఉదయం నవీకరించబడతాయి.',
     harvests: 'రాబోయే కోతలు', noHarvests: 'కోతలు ప్లాన్ చేయలేదు. అమ్మకపు సలహా కోసం పంట మిత్ర యాప్‌లో ప్లాన్ చేయండి.',
     alerts: 'నోటిఫికేషన్లు', noAlerts: 'నోటిఫికేషన్లు లేవు.', accept: 'ప్లాన్ అంగీకరించండి', youEarn: 'మీకు వచ్చేది', mandi: 'మండి మాత్రమే',
-    pending: 'మీ FPO ఇంకా మీ సభ్యత్వాన్ని ఆమోదించలేదు.', findBuyers: 'కొనుగోలుదారులను కనుగొనండి',
+    pending: 'మీ FPO ఇంకా మీ సభ్యత్వాన్ని ఆమోదించలేదు.', findBuyers: 'కొనుగోలుదారులను కనుగొనండి', tools: 'వ్యవసాయ లెక్కలు', weather: 'వాతావరణం', priceAlerts: 'ధర అలర్ట్‌లు', share: 'వాట్సాప్‌లో పంపండి',
   },
 }
 
@@ -75,7 +77,7 @@ function FarmerDashboard({ me }) {
 
   return (
     <Page eyebrow={t.eyebrow} title={`${t.hello}, ${me.user.name || 'farmer'}`} sub={[f.village, f.district].filter(Boolean).join(', ')}
-      actions={<><Btn tone="red" onClick={() => setReporting((x) => !x)}><Siren size={15} /> {t.sos}</Btn><SignOut /></>}>
+      actions={<><Btn tone="red" onClick={() => setReporting((x) => !x)}><Siren size={15} /> {t.sos}</Btn><Link to="/tools" className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-2 text-sm font-semibold text-leaf-700 shadow-sm ring-1 ring-stone-200 hover:bg-leaf-50"><Calculator size={15} /> {t.tools}</Link><InstallApp lang={lang} /><SignOut /></>}>
       {f.membershipStatus === 'pending' && f.fpoId && <p className="mb-4 rounded-2xl bg-sun-300/30 p-3 text-sm">{t.pending}</p>}
       {reporting && <ReportLot crop={crop} crops={f.crops} onDone={(msg) => { setReporting(false); setNotice(msg); cases.reload() }} onCancel={() => setReporting(false)} />}
       {notice && <p role="status" className="mb-4 rounded-2xl bg-leaf-50 p-3 text-sm text-leaf-800">{notice}</p>}
@@ -98,12 +100,20 @@ function FarmerDashboard({ me }) {
         <Panel title={t.cases} right={<Sprout size={18} className="text-leaf-600" />}>
           {cases.error ? <ErrorState error={cases.error} retry={cases.reload} /> : !cases.data ? <Loading rows={2} />
             : cases.data.length === 0 ? <Empty>{t.noCases}</Empty>
-              : <div className="space-y-3">{cases.data.map((c) => <CaseRow key={c.id} c={c} t={t} onChange={cases.reload} />)}</div>}
+              : <div className="space-y-3">{cases.data.map((c) => <CaseRow key={c.id} c={c} t={t} lang={lang} place={f.village} onChange={cases.reload} />)}</div>}
         </Panel>
         <div className="grid content-start gap-5">
+          {f.location?.coordinates && (
+            <Panel title={t.weather} right={<CloudSun size={18} className="text-leaf-600" />}>
+              <WeatherCard lat={f.location.coordinates[1]} lng={f.location.coordinates[0]} lang={lang} />
+            </Panel>
+          )}
           <Panel title={`${t.prices} · ${crop}`} right={<LineChart size={18} className="text-leaf-600" />}>
             {prices.error ? <ErrorState error={prices.error} retry={prices.reload} /> : !prices.data ? <Loading rows={1} />
-              : <Prices data={prices.data} empty={t.noPrices} />}
+              : <><BestPriceHint items={prices.data.items} lang={lang} /><Prices data={prices.data} empty={t.noPrices} /></>}
+          </Panel>
+          <Panel title={t.priceAlerts} right={<BellRing size={18} className="text-leaf-600" />}>
+            <PriceAlerts crop={crop} lang={lang} />
           </Panel>
           <Panel title={t.alerts} right={<Bell size={18} className="text-leaf-600" />}>
             {notes.error ? <ErrorState error={notes.error} retry={notes.reload} /> : !notes.data ? <Loading rows={1} />
@@ -130,7 +140,7 @@ function FarmerDashboard({ me }) {
   )
 }
 
-function CaseRow({ c, t, onChange }) {
+function CaseRow({ c, t, lang, place, onChange }) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const p = c.activePlan
@@ -158,6 +168,14 @@ function CaseRow({ c, t, onChange }) {
           </div>
         </div>
       )}
+      <div className="mt-3 flex flex-wrap gap-4">
+        {!['rescued', 'cancelled', 'expired'].includes(c.status) && <ShareWhatsApp label={t.share} getText={async () => lotShareText({ crop: c.crop, qtyKg: c.qtyKg, place, spoilageDeadline: c.spoilageDeadline,
+          url: (await api(`/api/v1/lots/${c.id}/share-link`).catch(() => null))?.url })} />}
+        <ListenButton lang={lang} text={p?.feasible
+          ? (lang === 'te' ? `${c.crop} ${c.qtyKg} కిలోలు. ${p.lines.length} కొనుగోలుదారులు. మీకు ${Math.round(p.net)} రూపాయలు వస్తాయి. మండిలో ${Math.round(p.baseline)} రూపాయలు మాత్రమే.`
+            : `${c.crop}, ${c.qtyKg} kilos. ${p.lines.length} buyers. You earn ${Math.round(p.net)} rupees after costs. The mandi pays only ${Math.round(p.baseline)} rupees.`)
+          : `${c.crop}, ${c.qtyKg} ${lang === 'te' ? 'కిలోలు' : 'kilos'}. ${CASE_STATUS[c.status] || c.status}.`} />
+      </div>
       {(canAccept || canPlan) && (
         <div className="mt-3 flex flex-wrap gap-2">
           {canAccept && <Btn tone="green" busy={busy} onClick={() => run(() => send(`/api/v1/cases/${c.id}/plans/${p.version}/accept`, 'POST'))}><CheckCircle2 size={15} /> {t.accept} · {fmt(p.net)}</Btn>}

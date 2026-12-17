@@ -76,6 +76,8 @@ async def jobs_forever(every_s: float = 30.0) -> None:
         try:
             report = await workflow.run_periodic()
             report["whatsapp"] = await _whatsapp_sweep()
+            from .routers.price_alerts import check_price_alerts
+            report["priceAlerts"] = await check_price_alerts()
             if any(any(v.values()) if isinstance(v, dict) else v for v in report.values()):
                 log.info("jobs: %s", report)
         except Exception:

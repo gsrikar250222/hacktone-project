@@ -12,6 +12,7 @@ const FarmerPage = lazy(() => import('./pages/FarmerHome'))
 const BuyerPage = lazy(() => import('./pages/BuyerHome'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Login = lazy(() => import('./pages/Login'))
+const ToolsPage = lazy(() => import('./pages/Tools'))
 const info = (name) => lazy(() => import('./pages/Info').then((m) => ({ default: m[name] })))
 const HowItWorksPage = info('HowItWorksPage')
 const ForFposPage = info('ForFposPage')
@@ -111,6 +112,7 @@ function AnimatedRoutes() {
           <Route path="/map" element={<MapExplorer />} />
           <Route path="/lot/:caseNo" element={<LotPublicPage />} />
           <Route path="/receipt/:id" element={<ReceiptPage />} />
+          <Route path="/tools" element={<ToolsPage />} />
           <Route path="/how-it-works" element={<HowItWorksPage />} />
           <Route path="/fpos" element={<ForFposPage />} />
           <Route path="/impact" element={<ImpactPage />} />

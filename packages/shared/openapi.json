@@ -4528,6 +4528,53 @@
     }
    }
   },
+  "/api/v1/lots/{case_id}/share-link": {
+   "get": {
+    "tags": [
+     "trust"
+    ],
+    "summary": "Lot Share Link",
+    "description": "The lot's public page link (same as its QR code), for sharing on WhatsApp. No people, prices or places.",
+    "operationId": "lot_share_link_api_v1_lots__case_id__share_link_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ShareLink"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/public/lots/{case_no}": {
    "get": {
     "tags": [
@@ -7282,6 +7329,119 @@
      }
     }
    }
+  },
+  "/api/v1/price-alerts": {
+   "get": {
+    "tags": [
+     "price-alerts"
+    ],
+    "summary": "List Alerts",
+    "operationId": "list_alerts_api_v1_price_alerts_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/AlertOut"
+         },
+         "type": "array",
+         "title": "Response List Alerts Api V1 Price Alerts Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "price-alerts"
+    ],
+    "summary": "Create Alert",
+    "operationId": "create_alert_api_v1_price_alerts_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AlertIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AlertOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/price-alerts/{alert_id}": {
+   "delete": {
+    "tags": [
+     "price-alerts"
+    ],
+    "summary": "Delete Alert",
+    "operationId": "delete_alert_api_v1_price_alerts__alert_id__delete",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "alert_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -7416,6 +7576,126 @@
      "confidence"
     ],
     "title": "AiGrade"
+   },
+   "AlertIn": {
+    "properties": {
+     "commodity": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 2,
+      "title": "Commodity"
+     },
+     "market": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Market"
+     },
+     "targetPerKg": {
+      "type": "number",
+      "maximum": 10000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Targetperkg"
+     }
+    },
+    "type": "object",
+    "required": [
+     "commodity",
+     "targetPerKg"
+    ],
+    "title": "AlertIn"
+   },
+   "AlertOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "commodity": {
+      "type": "string",
+      "title": "Commodity"
+     },
+     "market": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Market"
+     },
+     "targetPerKg": {
+      "type": "number",
+      "title": "Targetperkg"
+     },
+     "active": {
+      "type": "boolean",
+      "title": "Active"
+     },
+     "lastNotifiedAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lastnotifiedat"
+     },
+     "lastNotifiedPerKg": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lastnotifiedperkg"
+     },
+     "currentPerKg": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Currentperkg"
+     },
+     "currentMarket": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Currentmarket"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "commodity",
+     "market",
+     "targetPerKg",
+     "active",
+     "lastNotifiedAt",
+     "lastNotifiedPerKg"
+    ],
+    "title": "AlertOut"
    },
    "AuthConfigOut": {
     "properties": {
@@ -14090,6 +14370,19 @@
     },
     "type": "object",
     "title": "Scenario"
+   },
+   "ShareLink": {
+    "properties": {
+     "url": {
+      "type": "string",
+      "title": "Url"
+     }
+    },
+    "type": "object",
+    "required": [
+     "url"
+    ],
+    "title": "ShareLink"
    },
    "ShipmentOut": {
     "properties": {

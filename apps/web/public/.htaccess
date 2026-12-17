@@ -1,6 +1,7 @@
 # Hostinger (LiteSpeed/Apache) settings for the Panta Mitra web app. Vite copies this file into dist/.
 Options -Indexes
 DirectoryIndex index.html
+AddType application/manifest+json .webmanifest
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
