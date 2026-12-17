@@ -96,6 +96,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Auth Config
+         * @description Which sign-in methods are on. The Google client ID is public (it is in every sign-in page).
+         */
+        get: operations["auth_config_api_v1_auth_config_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/otp/request": {
         parameters: {
             query?: never;
@@ -124,6 +144,27 @@ export interface paths {
         put?: never;
         /** Otp Verify */
         post: operations["otp_verify_api_v1_auth_otp_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Google Sign In
+         * @description Sign in (or sign up) with a Google account. New accounts pick Farmer / Buyer and add their mobile
+         *     number, village and FPO on the next screens.
+         */
+        post: operations["google_sign_in_api_v1_auth_google_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2302,6 +2343,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payments/{payment_id}/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Checkout */
+        post: operations["checkout_api_v1_payments__payment_id__checkout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/gateway/{order_id}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh
+         * @description After Cashfree sends the buyer back: read the order's status from Cashfree and record it.
+         */
+        post: operations["refresh_api_v1_payments_gateway__order_id__refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2348,6 +2426,13 @@ export interface components {
             suggested?: {
                 [key: string]: number;
             } | null;
+        };
+        /** AuthConfigOut */
+        AuthConfigOut: {
+            /** Googleclientid */
+            googleClientId: string | null;
+            /** Phoneotp */
+            phoneOtp: boolean;
         };
         /** AvailabilityIn */
         AvailabilityIn: {
@@ -2507,6 +2592,11 @@ export interface components {
              * @default 2
              */
             receiveHours: number;
+            /**
+             * Phone
+             * @example +919876543210
+             */
+            phone?: string | null;
         };
         /** BuyerOut */
         BuyerOut: {
@@ -2856,6 +2946,17 @@ export interface components {
              * @default 12
              */
             validHours: number;
+        };
+        /** CheckoutOut */
+        CheckoutOut: {
+            /** Orderid */
+            orderId: string;
+            /** Paymentsessionid */
+            paymentSessionId: string;
+            /** Mode */
+            mode: string;
+            /** Amount */
+            amount: number;
         };
         /** CorrectionIn */
         CorrectionIn: {
@@ -3258,6 +3359,11 @@ export interface components {
             /** Experienceyears */
             experienceYears?: number | null;
             fpoId?: components["schemas"]["PydanticObjectId"] | null;
+            /**
+             * Phone
+             * @example +919876543210
+             */
+            phone?: string | null;
             /** Upiid */
             upiId?: string | null;
         };
@@ -3348,6 +3454,17 @@ export interface components {
             name: string;
             settings: components["schemas"]["CostSettings"];
         };
+        /** GatewayStatusOut */
+        GatewayStatusOut: {
+            /** Orderid */
+            orderId: string;
+            /** Status */
+            status: string;
+            /** Paymentid */
+            paymentId: string;
+            /** Paymentstatus */
+            paymentStatus: string;
+        };
         /**
          * GeoPoint
          * @description GeoJSON Point. NOTE: coordinates are [longitude, latitude].
@@ -3361,6 +3478,14 @@ export interface components {
             type: "Point";
             /** Coordinates */
             coordinates: number[];
+        };
+        /** GoogleIn */
+        GoogleIn: {
+            /**
+             * Credential
+             * @description Google Identity Services ID token
+             */
+            credential: string;
         };
         /** GradeIn */
         GradeIn: {
@@ -3732,6 +3857,11 @@ export interface components {
         MePatch: {
             /** Name */
             name?: string | null;
+            /**
+             * Phone
+             * @example +919876543210
+             */
+            phone?: string | null;
             /** Language */
             language?: ("en" | "te") | null;
             /** Devicetoken */
@@ -4061,6 +4191,16 @@ export interface components {
             paidAt: string | null;
             /** Createdat */
             createdAt: string;
+            /**
+             * Duepaise
+             * @default 0
+             */
+            duePaise: number;
+            /**
+             * Payonline
+             * @default false
+             */
+            payOnline: boolean;
         };
         /** PaymentStatusOut */
         PaymentStatusOut: {
@@ -4789,7 +4929,9 @@ export interface components {
             /** Id */
             id: string;
             /** Phone */
-            phone: string;
+            phone: string | null;
+            /** Email */
+            email?: string | null;
             /** Name */
             name: string | null;
             /** Role */
@@ -5055,6 +5197,26 @@ export interface operations {
             };
         };
     };
+    auth_config_api_v1_auth_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthConfigOut"];
+                };
+            };
+        };
+    };
     otp_request_api_v1_auth_otp_request_post: {
         parameters: {
             query?: never;
@@ -5100,6 +5262,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["OtpVerify"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    google_sign_in_api_v1_auth_google_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-client"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleIn"];
             };
         };
         responses: {
@@ -9149,6 +9346,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    checkout_api_v1_payments__payment_id__checkout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: components["schemas"]["PydanticObjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refresh_api_v1_payments_gateway__order_id__refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GatewayStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

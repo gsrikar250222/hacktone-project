@@ -46,8 +46,11 @@ def _http(e: LedgerError) -> HTTPException:
     return HTTPException(e.status, str(e))
 
 
-async def confirm_received(p: Payment, user: User, role: str, evidence: str | None) -> Payment:
-    """One transaction: payment → paid (conditional) + payment_received journal for what is still owed."""
+async def confirm_received(p: Payment, user: User | None, role: str, evidence: str | None,
+                           extra: dict | None = None) -> Payment:
+    """One transaction: payment → paid (conditional) + payment_received journal for what is still owed.
+    `user` is None when the payment gateway confirmed the money (role "gateway")."""
+    actor = user.id if user else None
 
     async def tx(session):
         cur = await Payment.get(p.id, session=session)
@@ -65,16 +68,16 @@ async def confirm_received(p: Payment, user: User, role: str, evidence: str | No
         try:
             j, _ = await ledger.post("payment_received", f"receipt:{cur.id}:{cur.receivedPaise}", lines,
                                      f"Farmer received ₹{due / 100:,.2f} (confirmed by {role})", fpo_id=cur.fpoId,
-                                     case_id=cur.caseId, shipment_id=cur.shipmentId, payment_id=cur.id, actor=user.id,
+                                     case_id=cur.caseId, shipment_id=cur.shipmentId, payment_id=cur.id, actor=actor,
                                      actor_role=role, is_demo=cur.isDemo, session=session)
         except LedgerError as e:
             raise TxAbort(_http(e)) from None
         now = utcnow()
         res = await Payment.get_pymongo_collection().update_one(
             {"_id": cur.id, "status": cur.status, "receivedPaise": cur.receivedPaise},
-            {"$set": {"status": "paid", "receivedPaise": cur.amountPaise, "paidAt": now, "confirmedBy": user.id,
+            {"$set": {"status": "paid", "receivedPaise": cur.amountPaise, "paidAt": now, "confirmedBy": actor,
                       "confirmedByRole": role, "confirmEvidence": evidence, "receiptJournalId": j.id,
-                      "updatedAt": now}}, session=session)
+                      "updatedAt": now, **(extra or {})}}, session=session)
         if res.modified_count == 0:
             raise TxAbort(HTTPException(409, "Payment changed; retry"))
         return await Payment.get(cur.id, session=session)

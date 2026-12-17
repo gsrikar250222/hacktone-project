@@ -65,6 +65,16 @@ export async function api(path, opts = {}) {
 }
 
 export const auth = {
+  /** Which sign-in methods the server has on ({ googleClientId, phoneOtp }). */
+  config: () => api('/api/v1/auth/config', { auth: false }),
+  /** Sign in with a Google Identity Services ID token (the `credential` from the Google button). */
+  async google(credential) {
+    const t = await api('/api/v1/auth/google', { method: 'POST', body: { credential }, auth: false })
+    accessToken = t.accessToken
+    emit(t.user)
+    return t
+  },
+  // Phone OTP: used only by the local developer sign-in (npm run dev) and the end-to-end tests.
   requestOtp: (phone, language) => api('/api/v1/auth/otp/request', { method: 'POST', body: { phone, language }, auth: false }),
   async verifyOtp(phone, code) {
     const t = await api('/api/v1/auth/otp/verify', { method: 'POST', body: { phone, code }, auth: false })

@@ -29,8 +29,12 @@ class MeOut(BaseModel):
     onboardingComplete: bool
 
 
+Phone = Field(default=None, pattern=r"^\+[1-9]\d{6,14}$", examples=["+919876543210"])
+
+
 class MePatch(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=120)
+    phone: str | None = Phone
     language: Literal["en", "te"] | None = None
     deviceToken: str | None = Field(default=None, max_length=300)
 
@@ -46,6 +50,7 @@ class FarmerOnboarding(BaseModel):
     crops: list[str] = Field(default_factory=list, max_length=20)
     experienceYears: int | None = Field(default=None, ge=0, le=80)
     fpoId: PydanticObjectId | None = None
+    phone: str | None = Phone  # required when the account has no number yet (Google sign-in)
     upiId: str | None = Field(default=None, max_length=120, pattern=r"^[A-Za-z0-9._-]+@[A-Za-z]+$")
 
 
@@ -60,6 +65,7 @@ class BuyerOnboarding(BaseModel):
     acceptedCrops: list[str] = Field(min_length=1, max_length=20)
     acceptedGrades: list[Literal["A", "B", "C"]] = Field(min_length=1)
     receiveHours: float = Field(default=2, ge=0, le=72)
+    phone: str | None = Phone  # required when the account has no number yet (Google sign-in)
 
 
 async def _me(user: User) -> MeOut:
@@ -70,6 +76,19 @@ async def _me(user: User) -> MeOut:
                  buyer=BuyerOut.of(buyer) if buyer else None, onboardingComplete=done)
 
 
+async def _set_phone(user: User, phone: str | None, *, required: bool) -> None:
+    """A contact number for SMS / WhatsApp alerts and payment receipts. Google accounts add it here; it is
+    not a login, so it is stored unverified unless it was proven with an SMS code."""
+    if phone is None or phone == user.phone:
+        if required and not user.phone:
+            raise HTTPException(422, "Add your mobile number")
+        return
+    other = await User.find_one(User.phone == phone)
+    if other is not None and other.id != user.id:
+        raise HTTPException(status.HTTP_409_CONFLICT, "This mobile number is already used by another account")
+    user.phone, user.phoneVerified = phone, False
+
+
 @router.get("/me", response_model=MeOut)
 async def get_me(user: User = Depends(current_user)):
     return await _me(user)
@@ -77,7 +96,8 @@ async def get_me(user: User = Depends(current_user)):
 
 @router.patch("/me", response_model=MeOut)
 async def patch_me(body: MePatch, request: Request, user: User = Depends(current_user)):
-    before = user.model_dump(include={"name", "language"})
+    before = user.model_dump(include={"name", "language", "phone"})
+    await _set_phone(user, body.phone, required=False)
     if body.name is not None:
         user.name = body.name
     if body.language is not None:
@@ -85,7 +105,7 @@ async def patch_me(body: MePatch, request: Request, user: User = Depends(current
     if body.deviceToken and body.deviceToken not in user.deviceTokens:
         user.deviceTokens = [*user.deviceTokens[-4:], body.deviceToken]
     await user.save()
-    await audit(user.id, "user.updated", "users", user.id, before, user.model_dump(include={"name", "language"}),
+    await audit(user.id, "user.updated", "users", user.id, before, user.model_dump(include={"name", "language", "phone"}),
                 client_ip(request))
     return await _me(user)
 
@@ -98,6 +118,7 @@ def _check_role_free(user: User, role: str) -> None:
 @router.post("/me/onboarding/farmer", response_model=MeOut)
 async def onboard_farmer(body: FarmerOnboarding, request: Request, user: User = Depends(current_user)):
     _check_role_free(user, "farmer")
+    await _set_phone(user, body.phone, required=True)
     if body.fpoId and await Fpo.get(body.fpoId) is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "FPO not found")
     farmer = await Farmer.find_one(Farmer.userId == user.id)
@@ -125,8 +146,9 @@ async def onboard_farmer(body: FarmerOnboarding, request: Request, user: User = 
 @router.post("/me/onboarding/buyer", response_model=MeOut)
 async def onboard_buyer(body: BuyerOnboarding, request: Request, user: User = Depends(current_user)):
     _check_role_free(user, "buyer")
+    await _set_phone(user, body.phone, required=True)
     buyer = await Buyer.find_one(Buyer.userId == user.id)
-    data = body.model_dump(exclude={"name", "location"})
+    data = body.model_dump(exclude={"name", "location", "phone"})
     data["location"] = GeoPoint.of(body.location.lat, body.location.lng)
     before = buyer.model_dump(mode="json") if buyer else None
     if buyer:

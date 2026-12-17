@@ -196,6 +196,28 @@
     }
    }
   },
+  "/api/v1/auth/config": {
+   "get": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Auth Config",
+    "description": "Which sign-in methods are on. The Google client ID is public (it is in every sign-in page).",
+    "operationId": "auth_config_api_v1_auth_config_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AuthConfigOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/auth/otp/request": {
    "post": {
     "tags": [
@@ -268,6 +290,66 @@
       "application/json": {
        "schema": {
         "$ref": "#/components/schemas/OtpVerify"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TokenOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/google": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Google Sign In",
+    "description": "Sign in (or sign up) with a Google account. New accounts pick Farmer / Buyer and add their mobile\nnumber, village and FPO on the next screens.",
+    "operationId": "google_sign_in_api_v1_auth_google_post",
+    "parameters": [
+     {
+      "name": "x-client",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Client"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GoogleIn"
        }
       }
      }
@@ -7106,6 +7188,100 @@
      }
     ]
    }
+  },
+  "/api/v1/payments/{payment_id}/checkout": {
+   "post": {
+    "tags": [
+     "payments"
+    ],
+    "summary": "Checkout",
+    "operationId": "checkout_api_v1_payments__payment_id__checkout_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "payment_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/PydanticObjectId"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CheckoutOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/payments/gateway/{order_id}/refresh": {
+   "post": {
+    "tags": [
+     "payments"
+    ],
+    "summary": "Refresh",
+    "description": "After Cashfree sends the buyer back: read the order's status from Cashfree and record it.",
+    "operationId": "refresh_api_v1_payments_gateway__order_id__refresh_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "order_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Order Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GatewayStatusOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -7240,6 +7416,31 @@
      "confidence"
     ],
     "title": "AiGrade"
+   },
+   "AuthConfigOut": {
+    "properties": {
+     "googleClientId": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Googleclientid"
+     },
+     "phoneOtp": {
+      "type": "boolean",
+      "title": "Phoneotp"
+     }
+    },
+    "type": "object",
+    "required": [
+     "googleClientId",
+     "phoneOtp"
+    ],
+    "title": "AuthConfigOut"
    },
    "AvailabilityIn": {
     "properties": {
@@ -7650,6 +7851,21 @@
       "minimum": 0.0,
       "title": "Receivehours",
       "default": 2
+     },
+     "phone": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^\\+[1-9]\\d{6,14}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone",
+      "examples": [
+       "+919876543210"
+      ]
      }
     },
     "type": "object",
@@ -8815,6 +9031,34 @@
     "type": "object",
     "title": "CheckoutIn"
    },
+   "CheckoutOut": {
+    "properties": {
+     "orderId": {
+      "type": "string",
+      "title": "Orderid"
+     },
+     "paymentSessionId": {
+      "type": "string",
+      "title": "Paymentsessionid"
+     },
+     "mode": {
+      "type": "string",
+      "title": "Mode"
+     },
+     "amount": {
+      "type": "number",
+      "title": "Amount"
+     }
+    },
+    "type": "object",
+    "required": [
+     "orderId",
+     "paymentSessionId",
+     "mode",
+     "amount"
+    ],
+    "title": "CheckoutOut"
+   },
    "CorrectionIn": {
     "properties": {
      "crop": {
@@ -9971,6 +10215,21 @@
        }
       ]
      },
+     "phone": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^\\+[1-9]\\d{6,14}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone",
+      "examples": [
+       "+919876543210"
+      ]
+     },
      "upiId": {
       "anyOf": [
        {
@@ -10256,6 +10515,34 @@
     ],
     "title": "FpoSettingsOut"
    },
+   "GatewayStatusOut": {
+    "properties": {
+     "orderId": {
+      "type": "string",
+      "title": "Orderid"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "paymentId": {
+      "type": "string",
+      "title": "Paymentid"
+     },
+     "paymentStatus": {
+      "type": "string",
+      "title": "Paymentstatus"
+     }
+    },
+    "type": "object",
+    "required": [
+     "orderId",
+     "status",
+     "paymentId",
+     "paymentStatus"
+    ],
+    "title": "GatewayStatusOut"
+   },
    "GeoPoint": {
     "properties": {
      "type": {
@@ -10280,6 +10567,22 @@
     ],
     "title": "GeoPoint",
     "description": "GeoJSON Point. NOTE: coordinates are [longitude, latitude]."
+   },
+   "GoogleIn": {
+    "properties": {
+     "credential": {
+      "type": "string",
+      "maxLength": 4096,
+      "minLength": 20,
+      "title": "Credential",
+      "description": "Google Identity Services ID token"
+     }
+    },
+    "type": "object",
+    "required": [
+     "credential"
+    ],
+    "title": "GoogleIn"
    },
    "GradeIn": {
     "properties": {
@@ -11537,6 +11840,21 @@
       ],
       "title": "Name"
      },
+     "phone": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^\\+[1-9]\\d{6,14}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone",
+      "examples": [
+       "+919876543210"
+      ]
+     },
      "language": {
       "anyOf": [
        {
@@ -12595,6 +12913,16 @@
      "createdAt": {
       "type": "string",
       "title": "Createdat"
+     },
+     "duePaise": {
+      "type": "integer",
+      "title": "Duepaise",
+      "default": 0
+     },
+     "payOnline": {
+      "type": "boolean",
+      "title": "Payonline",
+      "default": false
      }
     },
     "type": "object",
@@ -14909,8 +15237,26 @@
       "title": "Id"
      },
      "phone": {
-      "type": "string",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
       "title": "Phone"
+     },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
      },
      "name": {
       "anyOf": [

@@ -51,7 +51,7 @@ services:
         sync: false
       - key: PUBLIC_WEB_URL       # printed in lot QR codes
         value: https://capable-darkturquoise-otter-17.hostingersite.com
-      - key: SMS_PROVIDER         # msg91 | twilio
+      - key: SMS_PROVIDER         # msg91 | twilio (only needed if phone sign-in is turned back on)
         sync: false
       - key: MSG91_AUTH_KEY
         sync: false
@@ -81,3 +81,15 @@ services:
         value: haversine
       - key: SUPER_ADMIN_PHONES
         sync: false
+      - key: GOOGLE_CLIENT_ID     # OAuth Web client ID (public); the website reads it from /api/v1/auth/config
+        sync: false
+      - key: SUPER_ADMIN_EMAILS   # JSON list of Google accounts that become DARE admins
+        sync: false
+      - key: AUTH_PHONE_OTP_ENABLED  # the website signs in with Google only
+        value: "false"
+      - key: CASHFREE_APP_ID      # Cashfree Payment Gateway (buyers pay through the platform)
+        sync: false
+      - key: CASHFREE_SECRET_KEY
+        sync: false
+      - key: CASHFREE_ENV         # test | production
+        value: test

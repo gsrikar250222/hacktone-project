@@ -372,6 +372,17 @@ class PaymentRow(BaseModel):
     reference: str | None
     paidAt: str | None
     createdAt: str
+    duePaise: int = 0  # still owed (0 until the delivery is settled)
+    payOnline: bool = False  # can be paid now through the platform (Cashfree)
+
+
+def _row(p: Payment, case_no: str | None) -> PaymentRow:
+    from ..integrations import cashfree
+    due = max(p.amountPaise - p.receivedPaise, 0) if p.settlementJournalId else 0
+    return PaymentRow(id=str(p.id), shipmentId=str(p.shipmentId), caseNo=case_no, amount=p.amount,
+                      status=p.status, method=p.method, reference=p.reference,
+                      paidAt=p.paidAt.isoformat() if p.paidAt else None, createdAt=p.createdAt.isoformat(),
+                      duePaise=due, payOnline=bool(due >= 100 and p.status in ("pending", "claimed") and cashfree.configured()))
 
 
 @router.get("/payments", response_model=list[PaymentRow])
@@ -382,9 +393,7 @@ async def payments(bu=Depends(current_buyer)):
     for p in rows:
         s = await Shipment.get(p.shipmentId)
         c = await RescueCase.get(s.caseId) if s else None
-        out.append(PaymentRow(id=str(p.id), shipmentId=str(p.shipmentId), caseNo=c.caseNo if c else None, amount=p.amount,
-                              status=p.status, method=p.method, reference=p.reference,
-                              paidAt=p.paidAt.isoformat() if p.paidAt else None, createdAt=p.createdAt.isoformat()))
+        out.append(_row(p, c.caseNo if c else None))
     return out
 
 
@@ -423,9 +432,7 @@ async def mark_paid(payment_id: PydanticObjectId, body: PaymentMark, request: Re
         raise HTTPException(409, "A different payment reference was already recorded")
     s = await Shipment.get(p.shipmentId)
     c = await RescueCase.get(s.caseId) if s else None
-    return PaymentRow(id=str(p.id), shipmentId=str(p.shipmentId), caseNo=c.caseNo if c else None, amount=p.amount,
-                      status=p.status, method=p.method, reference=p.reference,
-                      paidAt=p.paidAt.isoformat() if p.paidAt else None, createdAt=p.createdAt.isoformat())
+    return _row(p, c.caseNo if c else None)
 
 
 # ── FPO / transport: pickup + tracking ─────────────────────────────────────

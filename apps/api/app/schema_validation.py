@@ -88,7 +88,10 @@ def mongo_validator(model: type[Document]) -> dict:
     # ObjectId fields: Pydantic describes PydanticObjectId as a string; Mongo stores objectId.
     _patch_object_ids(model, props)
     required = [r for r in conv.get("required", []) if r != "id"]
-    return {"$jsonSchema": {"bsonType": "object", "required": required, "properties": props}}
+    schema = {"bsonType": "object", "properties": props}
+    if required:  # MongoDB refuses an empty "required" array
+        schema["required"] = required
+    return {"$jsonSchema": schema}
 
 
 def _nested_models(annotation) -> list[type[BaseModel]]:
