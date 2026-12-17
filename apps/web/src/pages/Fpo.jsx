@@ -4,6 +4,8 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { ArrowLeft, CheckCircle2, RefreshCw, Save, ShieldOff, WifiOff } from 'lucide-react'
 import { api, apiEnabled, fmtINR } from '../lib/api'
 import { isFpoRole, useAuth } from '../lib/auth'
+import { homeFor } from '../lib/roles'
+import { Loading, NotConnected } from '../components/states'
 import { LotCard, ReliabilityBadge } from './Trust'
 import { ListingFacts, VerifyLabel } from './Listing'
 
@@ -24,10 +26,10 @@ export function useLoad(path) {
 
 export function Guard({ children, adminOnly = false }) {
   const { user, ready } = useAuth()
-  if (!apiEnabled) return <Shell title="Live FPO tools"><p className="text-stone-600">This site is the public demo and is not connected to the live platform. <Link className="underline" to="/dashboard">See the demo dashboard</Link>.</p></Shell>
+  if (!apiEnabled) return <Shell title="FPO tools"><NotConnected /></Shell>
   if (!ready) return <Shell title=""><Skeleton /></Shell>
   if (!user) return <Navigate to="/login" replace />
-  if (!isFpoRole(user)) return <Shell title="Not available"><p>This page is for FPO staff.</p></Shell>
+  if (!isFpoRole(user)) return <Navigate to={homeFor(user)} replace />
   if (adminOnly && !['fpo_admin', 'super_admin'].includes(user.role)) return children(false)
   return children(true)
 }
@@ -63,7 +65,7 @@ export function Shell({ title, children, actions }) {
   )
 }
 
-export const Skeleton = () => <div className="grid gap-4" role="status" aria-label="Loading">{[0, 1, 2].map((i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-stone-200" />)}</div>
+export const Skeleton = Loading
 
 export function ErrorBox({ error, retry }) {
   return (
@@ -237,7 +239,7 @@ function Buyers({ isAdmin }) {
             <tbody>
               {data.map((b) => (
                 <tr key={b.id} className="border-t border-stone-100">
-                  <td className="p-3 font-semibold">{b.businessName}{b.isDemo && <span className="ml-2 rounded bg-stone-100 px-1.5 text-xs text-stone-500">demo</span>}</td>
+                  <td className="p-3 font-semibold">{b.businessName}{b.isDemo && <span className="ml-2 rounded bg-stone-100 px-1.5 text-xs text-stone-500">sample</span>}</td>
                   <td>{b.type}</td><td>{b.city}</td>
                   <td>{b.openOffers.map((o) => `${o.crop} ${o.remainingKg}/${o.capacityKg} kg`).join(', ') || '—'}</td>
                   <td><ReliabilityBadge buyerId={b.id} /></td>
@@ -293,7 +295,7 @@ function Analytics() {
               <div className="h-64"><ResponsiveContainer><BarChart data={rows}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="name" fontSize={12} /><YAxis allowDecimals={false} fontSize={12} /><Tooltip /><Bar dataKey="cases" fill="#2a9853" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></div>
             </Card>))}
         </div>
-        <p className="mt-3 text-xs text-stone-500">Based on the latest {data.items.length} of {data.total} cases. Demo records are included only if your FPO is the demo FPO.</p>
+        <p className="mt-3 text-xs text-stone-500">Based on the latest {data.items.length} of {data.total} cases. Sample (seed) records are included only for the sample FPO.</p>
       </>}
     </Shell>
   )

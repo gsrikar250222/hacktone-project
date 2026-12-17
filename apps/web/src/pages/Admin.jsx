@@ -135,7 +135,7 @@ function Fpos() {
     {error ? <ErrorBox error={error} retry={reload} /> : !data ? <Skeleton /> : (
       <Card><table className="w-full text-left text-sm"><thead className="text-stone-500"><tr><th className="py-2">FPO</th><th>District</th><th>Farmers</th><th>Staff</th><th>Open lots</th><th>Open disputes</th><th>Overdue payments</th></tr></thead>
         <tbody>{data.map((x) => (
-          <tr key={x.id} className="border-t border-stone-100"><td className="py-2 font-semibold">{x.name}{x.isDemo && <span className="ml-2 rounded bg-stone-100 px-1.5 text-xs text-stone-500">demo</span>}</td>
+          <tr key={x.id} className="border-t border-stone-100"><td className="py-2 font-semibold">{x.name}{x.isDemo && <span className="ml-2 rounded bg-stone-100 px-1.5 text-xs text-stone-500">sample</span>}</td>
             <td>{x.district}</td><td>{x.farmers}</td><td>{x.staff}</td><td>{x.openLots}</td><td>{x.openDisputes}</td><td className={x.overduePayments ? 'text-tomato-700' : ''}>{x.overduePayments}</td></tr>))}</tbody></table></Card>
     )}
   </>

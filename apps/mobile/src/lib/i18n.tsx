@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 
-// Farmer-facing text in English + Telugu (shared wording with apps/web/src/lib/i18n.js).
+// Farmer-facing text in English + Telugu .
 // Have a native Telugu speaker proof-read before launch.
 const en = {
   appName: 'Panta Mitra', hello: 'Namaskaram', sos: 'My sale failed', sosSub: 'Tap for help: we find new buyers in minutes',

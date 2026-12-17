@@ -12,7 +12,8 @@ class Settings(BaseSettings):
     env: str = Field(default="development", description="development | staging | production")
     mongodb_uri: str = "mongodb://localhost:27017/?directConnection=true"
     mongodb_db: str = "harvest_rescue"
-    cors_origins: list[str] = ["http://localhost:5173", "https://harvest-rescue-ai.onrender.com"]
+    cors_origins: list[str] = ["http://localhost:5173", "https://capable-darkturquoise-otter-17.hostingersite.com",
+                               "https://harvest-rescue-ai.onrender.com"]
     default_solver: str = "cpsat"  # cpsat (default, validated) | ortools | greedy (explanation only)
 
     # Auth

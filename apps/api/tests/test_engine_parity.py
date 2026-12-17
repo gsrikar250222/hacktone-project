@@ -1,4 +1,4 @@
-"""The Python DARE engine must give exactly the same result as apps/web/src/lib/engine.js."""
+"""The Python DARE engine must give exactly the same result as apps/api/tests/fixtures/js_engine/engine.js."""
 import copy
 import json
 import shutil
@@ -56,7 +56,7 @@ def test_full_output_matches_js_scenarios(i):
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
 def test_fixture_is_fresh():
-    """Fails if apps/web/src/lib/engine.js changed without regenerating the fixture."""
+    """Fails if apps/api/tests/fixtures/js_engine/engine.js changed without regenerating the fixture."""
     out = subprocess.run(["node", str(FIX / "gen_js_fixture.mjs")], capture_output=True, text=True, check=True)
     assert json.loads(out.stdout) == DATA
 

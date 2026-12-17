@@ -1,6 +1,6 @@
 """Rounding helpers that reproduce JavaScript number behaviour exactly.
 
-The DARE engine must give byte-for-byte the same numbers as apps/web/src/lib/engine.js,
+The DARE engine must give byte-for-byte the same numbers as apps/api/tests/fixtures/js_engine/engine.js,
 so we cannot use Python's round() (banker's rounding) anywhere in the engine.
 """
 import math

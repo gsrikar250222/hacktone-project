@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, useScroll, useTransform, useSpring } from 'framer-motion'
 import { useRef } from 'react'
@@ -6,10 +6,16 @@ import {
   ArrowRight, Mic, Camera, Timer, Split, RefreshCw, Store, LineChart, LayoutDashboard,
   ShieldCheck, Siren, Sparkles, Truck, Factory, Users, TrendingDown, CheckCircle2, XCircle,
 } from 'lucide-react'
-import { CountUp, MediaSlot, Reveal, SplitText, Money } from '../components/ui'
+import { CountUp, MediaSlot, Reveal, SplitText } from '../components/ui'
 import { FarmScene, FloatingProduce, Magnetic, TiltCard, FallingLeaves, Tomato, Carrot, Onion, Chilli, Mango, Brinjal, Banana, Leaf } from '../components/farm'
-import { buildRescuePlan } from '../lib/engine'
-import { BASELINE_PRICE, DEFAULT_LOT, INITIAL_BUYERS, fmt } from '../lib/data'
+import { api, apiEnabled } from '../lib/api'
+import { useAuth } from '../lib/auth'
+import { homeFor } from '../lib/roles'
+
+function useStart() {
+  const { user } = useAuth()
+  return user ? { to: homeFor(user), label: 'Open my dashboard' } : { to: '/login', label: 'Sign in with your phone' }
+}
 
 export default function Landing() {
   return (
@@ -23,7 +29,6 @@ export default function Landing() {
       <Journey />
       <HowItWorks />
       <Features />
-      <TryEngine />
       <ThreeUsers />
       <Compare />
       <FinalCTA />
@@ -33,6 +38,7 @@ export default function Landing() {
 
 /* ───────────────────────── HERO ───────────────────────── */
 function Hero() {
+  const start = useStart()
   const { scrollY } = useScroll()
   const y = useTransform(scrollY, [0, 600], [0, 120])
   const rotate = useTransform(scrollY, [0, 600], [0, -6])
@@ -81,14 +87,14 @@ function Hero() {
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.1 }}
             className="mt-9 flex flex-wrap gap-3">
             <Magnetic>
-              <Link to="/demo" className="group relative inline-flex items-center gap-2 overflow-hidden rounded-2xl bg-tomato-500 px-6 py-3.5 font-semibold shadow-xl shadow-tomato-600/40 transition hover:bg-tomato-400">
+              <Link to={start.to} className="group relative inline-flex items-center gap-2 overflow-hidden rounded-2xl bg-tomato-500 px-6 py-3.5 font-semibold shadow-xl shadow-tomato-600/40 transition hover:bg-tomato-400">
                 <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/30 to-transparent transition duration-700 group-hover:translate-x-full" />
-                <Tomato size={22} /> Watch a live rescue <ArrowRight size={18} className="transition group-hover:translate-x-1" />
+                <Tomato size={22} /> {start.label} <ArrowRight size={18} className="transition group-hover:translate-x-1" />
               </Link>
             </Magnetic>
             <Magnetic>
-              <Link to="/farmer" className="inline-flex items-center gap-2 rounded-2xl border border-white/25 bg-white/10 px-6 py-3.5 font-semibold backdrop-blur hover:bg-white/20">
-                Open farmer app
+              <Link to="/how-it-works" className="inline-flex items-center gap-2 rounded-2xl border border-white/25 bg-white/10 px-6 py-3.5 font-semibold backdrop-blur hover:bg-white/20">
+                How it works
               </Link>
             </Magnetic>
           </motion.div>
@@ -111,49 +117,64 @@ function Hero() {
   )
 }
 
+/** Live platform counters from the API (demo records excluded). No number is shown that the API did not send. */
 function HeroCard() {
+  const [state, setState] = useState({ loading: apiEnabled, data: null })
+  useEffect(() => {
+    if (!apiEnabled) return
+    let live = true
+    api('/api/v1/public/impact', { auth: false })
+      .then((data) => live && setState({ loading: false, data }))
+      .catch(() => live && setState({ loading: false, data: null }))
+    return () => { live = false }
+  }, [])
+  const d = state.data
+  const stats = d && [
+    { label: 'Lots rescued', value: d.casesRescued },
+    { label: 'Kg of produce saved', value: Math.round(d.kgSaved) },
+    { label: 'Paid to farmers', value: Math.round(d.rupeesRecovered), prefix: '₹' },
+    { label: 'Extra over the mandi', value: Math.round(d.extraOverMandi), prefix: '₹' },
+  ]
+  const steps = [
+    { icon: Siren, t: 'Report the lot', b: 'Crop, quantity and what went wrong, by voice in Telugu or a short form.' },
+    { icon: Split, t: 'Get a rescue plan', b: 'Buyers ranked by money in your hand after transport and handling.' },
+    { icon: CheckCircle2, t: 'Accept and get paid', b: 'Trucks are booked, buyers confirm, payment is tracked to your account.' },
+  ]
   return (
-    <div className="relative">
-      <motion.div initial={{ opacity: 0, y: 40, rotate: 4 }} animate={{ opacity: 1, y: 0, rotate: 2 }} transition={{ delay: 0.5, type: 'spring', bounce: 0.3 }}
-        className="rounded-[2rem] border border-white/10 bg-white p-5 text-soil-900 shadow-2xl">
-        <div className="flex items-center justify-between">
-          <div>
-            <div className="text-xs font-medium text-stone-500">Rescue plan · HR-1041 · <span className="font-semibold text-sun-500">example (demo data)</span></div>
-            <div className="font-display text-lg font-bold">1,000 kg tomatoes</div>
+    <motion.div initial={{ opacity: 0, y: 40, rotate: 4 }} animate={{ opacity: 1, y: 0, rotate: 2 }} transition={{ delay: 0.5, type: 'spring', bounce: 0.3 }}
+      className="rounded-[2rem] border border-white/10 bg-white p-6 text-soil-900 shadow-2xl">
+      {state.loading ? (
+        <div className="grid grid-cols-2 gap-3" role="status" aria-label="Loading">{[0, 1, 2, 3].map((i) => <div key={i} className="h-20 animate-pulse rounded-2xl bg-stone-100" />)}</div>
+      ) : d && d.casesRescued > 0 ? (
+        <>
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-leaf-700">
+            <span className="relative flex h-2 w-2"><span className="absolute h-full w-full animate-ping rounded-full bg-leaf-500 opacity-70" /><span className="relative h-2 w-2 rounded-full bg-leaf-500" /></span>
+            Live on Panta Mitra
           </div>
-          <span className="rounded-full bg-tomato-100 px-2.5 py-1 text-xs font-semibold text-tomato-700">⏱ 36h left</span>
-        </div>
-        <div className="mt-4 space-y-2.5">
-          {[
-            ['🍽️', 'Namma HoReCa · Bengaluru', '300 kg · A', '₹3,078'],
-            ['🏭', 'Sri Balaji Pulp · Chittoor', '500 kg · B+C', '₹2,670'],
-            ['🛒', 'FreshMart · Tirupati', '200 kg · A', '₹1,908'],
-          ].map(([e, n, q, v], i) => (
-            <motion.div key={n} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.9 + i * 0.15 }}
-              className="flex items-center gap-3 rounded-2xl bg-stone-50 p-3">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-white text-lg shadow-sm">{e}</span>
-              <div className="flex-1"><div className="text-sm font-semibold leading-tight">{n}</div><div className="text-xs text-stone-500">{q}</div></div>
-              <div className="text-sm font-bold text-leaf-700">{v}</div>
-            </motion.div>
-          ))}
-        </div>
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <div className="rounded-2xl bg-stone-100 p-3"><div className="text-[11px] text-stone-500">Local mandi</div><div className="font-bold text-stone-500 line-through">₹3,000</div></div>
-          <div className="rounded-2xl bg-leaf-600 p-3 text-white"><div className="text-[11px] text-leaf-100">You earn</div><div className="font-display text-xl font-extrabold"><CountUp to={7656} prefix="₹" /></div></div>
-        </div>
-      </motion.div>
-
-      <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1, y: [0, -8, 0] }}
-        transition={{ delay: 1.6, y: { duration: 4, repeat: Infinity, ease: 'easeInOut' } }}
-        className="absolute -left-2 -top-6 rounded-2xl bg-tomato-500 px-4 py-2.5 text-sm font-semibold text-white shadow-xl sm:-left-16">
-        🚨 Buyer cancelled
-      </motion.div>
-      <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1, y: [0, 8, 0] }}
-        transition={{ delay: 2, y: { duration: 5, repeat: Infinity, ease: 'easeInOut' } }}
-        className="absolute -bottom-6 -right-2 rounded-2xl bg-white px-4 py-2.5 text-sm font-semibold text-soil-900 shadow-xl sm:-right-12">
-        <span className="text-leaf-600">+₹4,656</span> recovered ✨
-      </motion.div>
-    </div>
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            {stats.map((x) => (
+              <div key={x.label} className="rounded-2xl bg-stone-50 p-3">
+                <div className="font-display text-2xl font-extrabold"><CountUp to={x.value} prefix={x.prefix} /></div>
+                <div className="text-xs text-stone-500">{x.label}</div>
+              </div>
+            ))}
+          </div>
+          <Link to="/impact" className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-tomato-600">See the impact <ArrowRight size={14} /></Link>
+        </>
+      ) : (
+        <>
+          <div className="text-xs font-semibold uppercase tracking-widest text-leaf-700">How a rescue works</div>
+          <ol className="mt-4 space-y-3">
+            {steps.map((s, i) => (
+              <li key={s.t} className="flex gap-3 rounded-2xl bg-stone-50 p-3">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-leaf-600 text-white"><s.icon size={17} /></span>
+                <span><span className="block text-sm font-bold">{i + 1}. {s.t}</span><span className="block text-xs text-stone-500">{s.b}</span></span>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+    </motion.div>
   )
 }
 
@@ -324,86 +345,12 @@ function Features() {
 }
 
 /* ───────────────────────── TRY THE ENGINE ───────────────────────── */
-function TryEngine() {
-  const [qty, setQty] = useState(1000)
-  const [hours, setHours] = useState(36)
-  const [gradeA, setGradeA] = useState(50)
-  const plan = useMemo(() => {
-    const B = Math.min(30, 100 - gradeA)
-    return buildRescuePlan({ ...DEFAULT_LOT, qtyKg: qty, hoursLeft: hours, gradeSplit: { A: gradeA, B, C: 100 - gradeA - B } }, INITIAL_BUYERS, BASELINE_PRICE)
-  }, [qty, hours, gradeA])
-  const max = Math.max(plan.net, plan.baseline, 1)
-
-  return (
-    <section className="bg-white py-24">
-      <div className="mx-auto grid max-w-7xl gap-12 px-6 lg:grid-cols-2">
-        <Reveal>
-          <div className="text-sm font-semibold uppercase tracking-widest text-tomato-600">Try the engine</div>
-          <h2 className="mt-3 text-4xl font-extrabold tracking-tight">Move the sliders. Watch the money.</h2>
-          <p className="mt-4 text-stone-600">This is the real DARE engine running in your browser on demo buyers around Madanapalle.</p>
-          <div className="mt-10 space-y-7">
-            <Slider label="Quantity" value={qty} min={200} max={5000} step={100} onChange={setQty} display={`${qty.toLocaleString('en-IN')} kg`} />
-            <Slider label="Hours before spoilage" value={hours} min={2} max={72} step={1} onChange={setHours} display={`${hours} h`} />
-            <Slider label="Grade A share (AI photo check)" value={gradeA} min={0} max={100} step={5} onChange={setGradeA} display={`${gradeA}%`} />
-          </div>
-        </Reveal>
-        <Reveal delay={0.1}>
-          <div className="card bg-gradient-to-br from-soil-900 to-soil-700 p-7 text-white">
-            <div className="space-y-5">
-              <Bar label="Dump at local mandi" value={plan.baseline} max={max} color="bg-stone-400" />
-              <Bar label="Panta Mitra plan" value={plan.net} max={max} color="bg-gradient-to-r from-leaf-400 to-sun-400" />
-            </div>
-            <div className="mt-7 grid grid-cols-3 gap-3 text-center">
-              <div className="rounded-2xl bg-white/10 p-3"><div className="text-xs text-stone-300">Extra money</div><div className="font-display text-xl font-extrabold text-leaf-300"><Money value={Math.max(plan.extra, 0)} /></div></div>
-              <div className="rounded-2xl bg-white/10 p-3"><div className="text-xs text-stone-300">Buyers used</div><div className="font-display text-xl font-extrabold">{plan.lines.length}</div></div>
-              <div className="rounded-2xl bg-white/10 p-3"><div className="text-xs text-stone-300">Unsold</div><div className="font-display text-xl font-extrabold">{plan.unallocated} kg</div></div>
-            </div>
-            <div className="mt-6 space-y-2">
-              {plan.lines.map((l) => (
-                <motion.div layout key={l.buyer.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-                  className="flex items-center justify-between rounded-xl bg-white/5 px-3 py-2 text-sm">
-                  <span>{l.buyer.name} <span className="text-stone-400">· {l.kg} kg</span></span>
-                  <span className="font-semibold text-leaf-300">{fmt(l.net)}</span>
-                </motion.div>
-              ))}
-              {plan.rejected.filter((r) => r.buyer.status !== 'cancelled').slice(0, 2).map((r) => (
-                <div key={r.buyer.id} className="flex items-center gap-2 px-3 text-xs text-stone-400"><XCircle size={13} /> {r.buyer.name}: {r.reason}</div>
-              ))}
-            </div>
-          </div>
-        </Reveal>
-      </div>
-    </section>
-  )
-}
-
-function Slider({ label, value, min, max, step, onChange, display }) {
-  return (
-    <label className="block">
-      <div className="mb-2 flex justify-between text-sm"><span className="font-medium">{label}</span><span className="font-bold text-tomato-600">{display}</span></div>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(+e.target.value)}
-        className="w-full accent-tomato-500" />
-    </label>
-  )
-}
-
-function Bar({ label, value, max, color }) {
-  return (
-    <div>
-      <div className="mb-1.5 flex justify-between text-sm"><span className="text-stone-300">{label}</span><Money value={value} className="font-bold" /></div>
-      <div className="h-4 overflow-hidden rounded-full bg-white/10">
-        <motion.div className={`h-full rounded-full ${color}`} animate={{ width: `${(value / max) * 100}%` }} transition={{ type: 'spring', stiffness: 80, damping: 18 }} />
-      </div>
-    </div>
-  )
-}
-
 /* ───────────────────────── THREE USERS ───────────────────────── */
 function ThreeUsers() {
   const users = [
-    { icon: Users, title: 'Farmers', body: 'Big SOS button, Telugu voice, photo grading, a clear “you earn ₹X” answer.', to: '/farmer', cta: 'Open farmer app', color: 'bg-tomato-500' },
-    { icon: Factory, title: 'Buyers', body: 'Processors, hotels, retailers, cold storage post capacity and grab cheap surplus.', to: '/buyer', cta: 'Open buyer app', color: 'bg-violet-600' },
-    { icon: Truck, title: 'FPOs', body: 'See every rescue live, manage buyers and track money recovered for members.', to: '/dashboard', cta: 'Open dashboard', color: 'bg-leaf-600' },
+    { icon: Users, title: 'Farmers', body: 'Big SOS button, Telugu voice, photo grading, a clear “you earn ₹X” answer.', to: '/farmer', cta: 'Farmer dashboard', color: 'bg-tomato-500' },
+    { icon: Factory, title: 'Buyers', body: 'Processors, hotels, retailers, cold storage post capacity and grab cheap surplus.', to: '/buyer', cta: 'Buyer dashboard', color: 'bg-violet-600' },
+    { icon: Truck, title: 'FPOs', body: 'See every rescue live, manage buyers and track money recovered for members.', to: '/dashboard', cta: 'FPO dashboard', color: 'bg-leaf-600' },
   ]
   return (
     <section className="mx-auto max-w-7xl px-6 py-24">
@@ -472,6 +419,7 @@ function Compare() {
 
 /* ───────────────────────── CTA ───────────────────────── */
 function FinalCTA() {
+  const start = useStart()
   return (
     <section className="px-6 py-24">
       <Reveal>
@@ -484,8 +432,8 @@ function FinalCTA() {
           <Sparkles className="mx-auto" />
           <h2 className="mx-auto mt-4 max-w-3xl text-4xl font-extrabold tracking-tight sm:text-5xl">A farmer spends months growing food. Let's not lose it in one bad day.</h2>
           <div className="mt-9 flex flex-wrap justify-center gap-3">
-            <Link to="/demo" className="rounded-2xl bg-white px-6 py-3.5 font-semibold text-tomato-600 shadow-lg hover:bg-stone-50">Watch a live rescue</Link>
-            <Link to="/dashboard" className="rounded-2xl border border-white/40 px-6 py-3.5 font-semibold hover:bg-white/10">See the FPO dashboard</Link>
+            <Link to={start.to} className="rounded-2xl bg-white px-6 py-3.5 font-semibold text-tomato-600 shadow-lg hover:bg-stone-50">{start.label}</Link>
+            <Link to="/fpos" className="rounded-2xl border border-white/40 px-6 py-3.5 font-semibold hover:bg-white/10">For FPOs</Link>
           </div>
           <div className="mt-6 text-sm text-white/80">Save food · Protect farmers · Recover value</div>
         </div>
@@ -545,17 +493,17 @@ function Journey() {
   useEffect(() => { setReady(true) }, [])
   const ptAt = (v) => {
     const el = pathRef.current
-    if (!el) return { x: v * 1000, y: 110 }
+    if (!el?.getTotalLength) return { x: v * 1000, y: 110 }
     return el.getPointAtLength(v * el.getTotalLength())
   }
   const tx = useTransform(p, (v) => ptAt(v).x)
   const ty = useTransform(p, (v) => ptAt(v).y)
   const stops = [
-    { C: Tomato, t: 'Farm', d: 'Stuck lot: 1,000 kg', at: 0 },
-    { C: Leaf, t: 'AI check', d: 'A 50% · B 30% · C 20%', at: 0.25 },
-    { C: Carrot, t: 'Plan', d: '3 buyers · +₹4,656', at: 0.5 },
-    { C: Onion, t: 'Trucks', d: 'Pickup 6:30 AM', at: 0.75 },
-    { C: Mango, t: 'Paid', d: '₹7,656 to farmer (example)', at: 1 },
+    { C: Tomato, t: 'Farm', d: 'Stuck lot reported', at: 0 },
+    { C: Leaf, t: 'AI check', d: 'Grade split from a photo', at: 0.25 },
+    { C: Carrot, t: 'Plan', d: 'Buyers ranked by net ₹', at: 0.5 },
+    { C: Onion, t: 'Trucks', d: 'Pickup booked', at: 0.75 },
+    { C: Mango, t: 'Paid', d: 'Money tracked to the farmer', at: 1 },
   ]
   return (
     <section ref={ref} className="relative overflow-hidden bg-gradient-to-b from-sky-100 via-[#eaf6e6] to-leaf-100 py-28">

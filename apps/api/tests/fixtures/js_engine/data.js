@@ -1,5 +1,5 @@
-// All names, prices and numbers here are DEMO DATA for the hackathon.
-// Replace with: AGMARKNET / data.gov.in mandi prices, real buyer sign-ups, transporter quotes.
+// Sample buyers, lot and cases for tests and the local seed script only. Never shipped in the web app.
+// The live site loads everything from the API.
 
 export const PLACES = {
   Madanapalle: { lat: 13.55, lng: 78.50 },

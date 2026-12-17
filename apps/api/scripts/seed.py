@@ -1,4 +1,4 @@
-"""Seed the demo data from apps/web/src/lib/data.js (exported to app/seed_data/demo.json).
+"""Seed the demo data from apps/api/tests/fixtures/js_engine/data.js (exported to app/seed_data/demo.json).
 
 Every record is flagged `isDemo: true`. Running it again replaces the previous demo records
 and leaves real data untouched.

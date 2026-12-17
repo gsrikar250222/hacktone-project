@@ -45,7 +45,7 @@ export function LotPublicPage() {
       .then((data) => setState({ loading: false, data, error: null }))
       .catch((error) => setState({ loading: false, data: null, error }))
   }, [caseNo, params])
-  if (!apiEnabled) return <Page title={`Lot ${caseNo}`}><p className="text-stone-600">Lot tracking needs the live platform. This site is the public demo.</p></Page>
+  if (!apiEnabled) return <Page title={`Lot ${caseNo}`}><p className="text-stone-600">Lot tracking needs the Panta Mitra server, and this website is not connected to it.</p></Page>
   if (state.loading) return <Page title={`Lot ${caseNo}`}><Skeleton /></Page>
   if (state.error) return <Page title={`Lot ${caseNo}`}><ErrorBox error={state.error.status === 404 ? 'This QR code is not valid for any lot.' : state.error} /></Page>
   const d = state.data
@@ -121,7 +121,7 @@ export function ReliabilityCard() {
 export function ReceiptPage() {
   const { id } = useParams()
   const { user, ready } = useAuth()
-  if (!apiEnabled) return <Page title="Receipt"><p className="text-stone-600">Receipts need the live platform. This site is the public demo.</p></Page>
+  if (!apiEnabled) return <Page title="Receipt"><p className="text-stone-600">Receipts need the Panta Mitra server, and this website is not connected to it.</p></Page>
   if (!ready) return <Page title="Receipt"><Skeleton /></Page>
   if (!user) return <Navigate to="/login" replace />
   return <Receipt id={id} />

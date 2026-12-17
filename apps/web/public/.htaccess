@@ -1,0 +1,30 @@
+# Hostinger (LiteSpeed/Apache) settings for the Panta Mitra web app. Vite copies this file into dist/.
+Options -Indexes
+DirectoryIndex index.html
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # Always HTTPS
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+  # Single-page app: any path that is not a real file or folder serves index.html
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^ index.html [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(self), microphone=(self), geolocation=(self)"
+  Header always set Strict-Transport-Security "max-age=31536000"
+  # Hashed build files never change; index.html must always be fresh so new deploys show at once
+  <FilesMatch "\.(js|css|woff2?|svg|png|webp|jpg|mp4)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <FilesMatch "(index\.html|\.htaccess)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

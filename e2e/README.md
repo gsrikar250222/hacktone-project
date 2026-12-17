@@ -3,8 +3,8 @@
 Playwright scripts that drive the real apps against a local API and a throwaway database:
 
 - `rescue-flow.mjs`: two phones (mobile web build). A farmer signs up, reports a failed sale with a photo, sees
-  ₹7,656 against ₹3,000 at the mandi and accepts; the buyer "Namma HoReCa Supply" cancels; the farmer's phone must
-  show the new ₹7,440 plan within 5 seconds.
+  ₹7,836 against ₹3,000 at the mandi (the API's default CP-SAT solver; the old browser greedy engine gave ₹7,656)
+  and accepts; the buyer "Namma HoReCa Supply" cancels; the farmer's phone must show the new plan within 5 seconds.
 - `fpo-web.mjs`: an FPO admin signs in on the web, opens a case and the inputs behind its plan, the buyer
   network, analytics and settings, and the content pages.
 - `transporter-web.mjs`, `admin-web.mjs`: the transporter portal and the super admin console.

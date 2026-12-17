@@ -11,7 +11,7 @@ docker run -d --name mongo -p 27017:27017 mongo:8 --replSet rs0
 docker exec mongo mongosh --eval 'rs.initiate()'   # replica set → change streams work locally
 cp .env.example .env
 uv run python -m scripts.setup_db         # collections + $jsonSchema validators + indexes
-uv run python -m scripts.seed             # demo data from apps/web/src/lib/data.js (isDemo: true)
+uv run python -m scripts.seed             # demo data from apps/api/tests/fixtures/js_engine/data.js (isDemo: true)
 uv run uvicorn app.main:app --reload      # http://localhost:8000/docs
 ```
 
@@ -23,7 +23,7 @@ uv run ruff check .
 `TEST_MONGODB_URI` points the DB tests at another server. Each test uses a throw-away database.
 
 ## DARE engine (`app/engine`)
-* `greedy.py` — line-for-line port of `apps/web/src/lib/engine.js` with JS-identical rounding.
+* `greedy.py` — line-for-line port of `apps/api/tests/fixtures/js_engine/engine.js` with JS-identical rounding.
   `tests/test_engine_parity.py` compares the full output against the JS engine on the demo data and
   120 extra scenarios (1000 kg → net ₹7,656 vs ₹3,000 baseline; ₹7,440 after Namma HoReCa Supply cancels).
   If `engine.js` changes, regenerate the fixture: `node apps/api/tests/fixtures/gen_js_fixture.mjs > apps/api/tests/fixtures/js_engine_demo.json`.

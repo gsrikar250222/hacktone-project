@@ -14,8 +14,7 @@ try {
   await p.getByRole('button', { name: 'Send code' }).click()
   await p.fill('#code', (await (await otp).json()).devCode)
   await p.getByRole('button', { name: 'Verify' }).click()
-  await p.waitForURL(/dashboard/)
-  await p.getByRole('link', { name: 'DARE admin' }).click()
+  await p.waitForURL(/#\/admin/) // super admins land on the DARE admin console
   await p.getByText('Database reachable').waitFor()
   await p.getByText(/Ledger reconciled/).waitFor()
   await p.getByRole('button', { name: 'FPOs' }).click()

@@ -61,7 +61,7 @@ export function HowItWorksPage() {
         <p>It never invents a buyer, a price, a truck or spare capacity. Every number in a plan comes from a stored offer, a stored mandi price or the FPO’s own cost settings, and the plan keeps a snapshot of all of them.</p>
       </Section>
       <div className="flex flex-wrap gap-3">
-        <Link to="/demo" className="rounded-xl bg-soil-900 px-5 py-3 font-semibold text-white">Try the demo</Link>
+        <Link to="/login" className="rounded-xl bg-soil-900 px-5 py-3 font-semibold text-white">Sign in</Link>
         <Link to="/fpos" className="rounded-xl border border-stone-300 px-5 py-3 font-semibold text-soil-900">For FPOs</Link>
       </div>
     </Page>
@@ -117,7 +117,7 @@ export function ImpactPage() {
       intro="These counters come straight from the database and leave out every demo record.">
       {!apiEnabled && (
         <div className="rounded-2xl border border-sun-300 bg-amber-50 p-5 text-soil-900">
-          This site is the public demo, so it is not connected to the live platform yet. The numbers appear here once it is. Nothing is estimated in the meantime.
+          This website is not connected to the Panta Mitra server, so there are no numbers to show. Nothing is estimated in the meantime.
         </div>
       )}
       {state.loading && <div className="grid gap-4 sm:grid-cols-4" aria-busy="true">{[0, 1, 2, 3].map((i) => <div key={i} className="h-28 animate-pulse rounded-3xl bg-stone-200" />)}</div>}

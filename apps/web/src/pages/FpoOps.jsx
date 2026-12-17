@@ -37,7 +37,7 @@ const Input = ({ label, ...p }) => (
     <input {...p} className="rounded-lg border border-stone-300 px-2 py-1.5 text-sm font-normal text-soil-900" />
   </label>
 )
-const Demo = ({ on }) => (on ? <span className="ml-2 rounded bg-stone-100 px-1.5 text-xs font-normal text-stone-500">demo data</span> : null)
+const Demo = ({ on }) => (on ? <span className="ml-2 rounded bg-stone-100 px-1.5 text-xs font-normal text-stone-500">sample record</span> : null)
 
 function GradeInputs({ value, onChange, max }) {
   return (

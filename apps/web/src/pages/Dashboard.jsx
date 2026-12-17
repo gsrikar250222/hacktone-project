@@ -1,11 +1,12 @@
 import { motion, AnimatePresence } from 'framer-motion'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { IndianRupee, Package, Activity, Store, Bell, AlertTriangle, CheckCircle2, PlusCircle, LogIn, LogOut, Download, RefreshCw, WifiOff } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { IndianRupee, Package, Activity, Store, Bell, AlertTriangle, CheckCircle2, PlusCircle, LogOut, Download, RefreshCw, WifiOff } from 'lucide-react'
+import { Link, Navigate } from 'react-router-dom'
 import { useCallback, useEffect, useState } from 'react'
 import { CountUp, Reveal } from '../components/ui'
-import { useStore } from '../lib/store'
-import { BUYER_TYPES, PLACES, WEEKLY_RECOVERY, fmt } from '../lib/data'
+import { Loading, NotConnected } from '../components/states'
+import { BUYER_TYPES, fmt } from '../lib/labels'
+import { homeFor } from '../lib/roles'
 import { API_URL, api, apiEnabled, auth } from '../lib/api'
 import { isFpoRole, useAuth } from '../lib/auth'
 import { connectRealtime } from '../lib/realtime'
@@ -21,33 +22,14 @@ const REASON_LABEL = {
 
 export default function Dashboard() {
   const { user, ready } = useAuth()
-  if (apiEnabled && ready && isFpoRole(user)) return <LiveDashboard user={user} />
-  return <DemoDashboard />
+  if (!apiEnabled) return <section className="mx-auto max-w-3xl px-6 pb-24 pt-28"><h1 className="mb-6 text-3xl font-extrabold">FPO dashboard</h1><NotConnected /></section>
+  if (!ready) return <LoadState />
+  if (!user) return <Navigate to="/login" replace />
+  if (!isFpoRole(user)) return <Navigate to={homeFor(user)} replace />
+  return <LiveDashboard user={user} />
 }
 
-/* Demo mode: in-memory demo data shared with /demo, /farmer and /buyer (unchanged behaviour). */
-function DemoDashboard() {
-  const { cases, buyers, plan, events } = useStore()
-  const rescued = cases.filter((c) => c.recovered > 0)
-  const recovered = rescued.reduce((s, c) => s + c.recovered, 0)
-  const extra = rescued.reduce((s, c) => s + (c.recovered - c.baseline), 0)
-  const kg = rescued.reduce((s, c) => s + c.kg, 0)
-  return (
-    <DashboardView
-      title="Madanapalle Tomato Growers FPO" badge="Live · demo data" demo
-      kpis={{ net: recovered, extra, kg, buyers: buyers.filter((b) => b.status !== 'cancelled' && b.type !== 'mandi').length }}
-      weekly={WEEKLY_RECOVERY}
-      rows={cases.map((c) => ({ id: c.id, farmer: c.farmer, village: c.village, crop: c.crop, kg: c.kg, reason: c.reason, status: c.status, net: c.recovered, extra: c.recovered - c.baseline }))}
-      events={events}
-      network={buyers.filter((b) => b.type !== 'mandi').map((b) => ({ id: b.id, name: b.name, type: b.type, capacityKg: b.capacityKg, cancelled: b.status === 'cancelled' }))}
-      map={{ caseNo: 'HR-1041', farm: PLACES.Madanapalle, farmLabel: 'Madanapalle (farm)',
-        routes: plan.lines.map((l) => ({ id: l.buyer.id, location: l.buyer.location })),
-        points: buyers.filter((b) => b.type !== 'mandi').map((b) => ({ id: b.id, location: b.location, label: b.city, cancelled: b.status === 'cancelled' })) }}
-    />
-  )
-}
-
-/* Live mode: FPO staff signed in → real data from the API, refreshed on realtime events. */
+/* FPO staff signed in → real data from the API, refreshed on realtime events. */
 function LiveDashboard({ user }) {
   const [data, setData] = useState(null)
   const [cases, setCases] = useState(null)
@@ -127,13 +109,13 @@ function LoadState({ error, retry }) {
           <button onClick={retry} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-soil-900 px-4 py-2 text-sm font-semibold text-white"><RefreshCw size={14} /> Try again</button>
         </div>
       ) : (
-        <div className="grid w-full gap-4 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 4 }).map((_, i) => <div key={i} className="card h-32 animate-pulse bg-stone-100" />)}</div>
+        <div className="w-full"><Loading rows={4} /></div>
       )}
     </section>
   )
 }
 
-function DashboardView({ title, badge, demo, offline, actions, kpis: k, weekly, rows, total, events, emptyEvents, network, map }) {
+function DashboardView({ title, badge, offline, actions, kpis: k, weekly, rows, total, events, emptyEvents, network, map }) {
   const kpis = [
     { icon: IndianRupee, label: 'Paid to farmers (net)', value: k.net, prefix: '₹', tone: 'bg-leaf-600' },
     { icon: Activity, label: 'Extra vs mandi dumping', value: k.extra, prefix: '₹', tone: 'bg-tomato-500' },
@@ -153,7 +135,6 @@ function DashboardView({ title, badge, demo, offline, actions, kpis: k, weekly, 
             <span className="relative flex h-2 w-2"><span className={`absolute h-full w-full animate-ping rounded-full opacity-70 ${offline ? 'bg-sun-500' : 'bg-leaf-500'}`} /><span className={`relative h-2 w-2 rounded-full ${offline ? 'bg-sun-500' : 'bg-leaf-500'}`} /></span> {badge}
           </div>
           {actions}
-          {demo && apiEnabled && <Link to="/login" className="flex items-center gap-1.5 rounded-full bg-soil-900 px-3 py-1.5 text-xs font-semibold text-white shadow-sm"><LogIn size={14} /> FPO sign in</Link>}
         </div>
       </Reveal>
 
@@ -172,7 +153,7 @@ function DashboardView({ title, badge, demo, offline, actions, kpis: k, weekly, 
       <div className="mt-5 grid gap-5 lg:grid-cols-[1.6fr_1fr]">
         <Reveal>
           <div className="card h-full p-6">
-            <div className="flex items-baseline justify-between"><h3 className="font-bold">Farmer income this week (₹ thousand)</h3>{demo && <span className="text-xs text-stone-400">demo</span>}</div>
+            <div className="flex items-baseline justify-between"><h3 className="font-bold">Farmer income this week (₹ thousand)</h3></div>
             <div className="mt-2 flex gap-4 text-xs"><span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-leaf-500" /> With rescue</span><span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-stone-400" /> Mandi dumping</span></div>
             <div className="mt-4 h-64">
               <ResponsiveContainer width="100%" height="100%">
@@ -207,7 +188,7 @@ function DashboardView({ title, badge, demo, offline, actions, kpis: k, weekly, 
                   {rows.length === 0 && <tr><td colSpan={7} className="px-5 py-10 text-center text-stone-400">No rescue cases yet.</td></tr>}
                   {rows.map((c, i) => (
                     <motion.tr key={c.id} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.04 }} className="border-t border-stone-100">
-                      <td className="px-5 py-3 font-mono text-xs">{c.href ? <Link to={c.href} className="text-leaf-700 underline">{c.id}</Link> : c.id}{c.demo && <span className="ml-1 rounded bg-stone-100 px-1 text-[10px] text-stone-500">demo</span>}</td>
+                      <td className="px-5 py-3 font-mono text-xs">{c.href ? <Link to={c.href} className="text-leaf-700 underline">{c.id}</Link> : c.id}{c.demo && <span className="ml-1 rounded bg-stone-100 px-1 text-[10px] text-stone-500">sample</span>}</td>
                       <td className="px-5 py-3"><div className="font-semibold">{c.farmer}</div><div className="text-xs text-stone-500">{c.village}</div></td>
                       <td className="px-5 py-3">{c.crop}</td>
                       <td className="px-5 py-3">{c.kg.toLocaleString('en-IN')} kg</td>
@@ -228,7 +209,7 @@ function DashboardView({ title, badge, demo, offline, actions, kpis: k, weekly, 
             <h3 className="flex items-center gap-2 font-bold"><Bell size={16} /> Live activity</h3>
             <div className="mt-4 space-y-2.5">
               <AnimatePresence initial={false}>
-                {events.length === 0 && <p className="text-sm text-stone-400">{emptyEvents || 'No events yet. Accept a plan, cancel a load or post capacity from the apps — events appear here live.'}</p>}
+                {events.length === 0 && <p className="text-sm text-stone-400">{emptyEvents}</p>}
                 {events.map((e) => (
                   <motion.div key={e.id} layout initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} className="flex gap-3 rounded-2xl bg-stone-50 p-3">
                     <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg text-white ${e.kind === 'cancel' ? 'bg-tomato-500' : e.kind === 'offer' ? 'bg-violet-600' : 'bg-leaf-600'}`}>
@@ -241,6 +222,7 @@ function DashboardView({ title, badge, demo, offline, actions, kpis: k, weekly, 
             </div>
             <h3 className="mt-6 font-bold">Buyer network</h3>
             <div className="mt-3 space-y-2">
+              {network.length === 0 && <p className="text-sm text-stone-400">No buyers linked to your FPO yet. Verify buyers under Buyers.</p>}
               {network.map((b) => (
                 <div key={b.id} className={`flex items-center justify-between text-sm ${b.cancelled ? 'opacity-40 line-through' : ''}`}>
                   <span>{BUYER_TYPES[b.type]?.emoji ?? '🏢'} {b.name}</span>{b.capacityKg != null && <span className="text-xs text-stone-500">{b.capacityKg.toLocaleString('en-IN')} kg</span>}

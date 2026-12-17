@@ -14,7 +14,7 @@ describe('content pages', () => {
 
   it('Impact shows no numbers when the API is not connected', () => {
     at(<ImpactPage />)
-    expect(screen.getByText(/not connected to the live platform/i)).toBeInTheDocument()
+    expect(screen.getByText(/not connected to the Panta Mitra server/i)).toBeInTheDocument()
     expect(screen.queryByText(/Lots rescued/)).not.toBeInTheDocument()
   })
 

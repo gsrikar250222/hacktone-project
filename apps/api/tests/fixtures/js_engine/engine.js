@@ -1,3 +1,4 @@
+// Reference copy of the browser DARE engine (removed from the web app). Used only to check the Python port; not shipped.
 // ─────────────────────────────────────────────────────────────
 //  DARE — Dynamic Agricultural Recovery Engine (frontend version)
 //
