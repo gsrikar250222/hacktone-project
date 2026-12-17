@@ -1,4 +1,4 @@
-"""DARE — Dynamic Agricultural Recovery Engine (Python port of apps/web/src/lib/engine.js).
+"""DARE — Dynamic Agricultural Recovery Engine (Python port of apps/api/tests/fixtures/js_engine/engine.js).
 
 Inputs and outputs are identical to the JS engine (same keys, same rounding), so the
 web demo, the API and the tests all agree on every rupee.

@@ -24,7 +24,7 @@ function dot(color, size = 14, label = '') {
 
 export default function MapExplorer() {
   const { user, ready } = useAuth()
-  if (!apiEnabled) return <Page><p className="text-stone-600">The map needs the live platform. This public demo is not connected to it.</p></Page>
+  if (!apiEnabled) return <Page><p className="text-stone-600">The map needs the Panta Mitra server, and this website is not connected to it.</p></Page>
   if (!ready) return <Page><div className="h-96 animate-pulse rounded-2xl bg-stone-200" /></Page>
   if (!user) return <Navigate to="/login" replace />
   return <Explorer role={user.role} />

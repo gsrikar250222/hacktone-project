@@ -11,7 +11,7 @@ DARE engine (Dynamic Agricultural Recovery Engine) then splits the lot across ve
 farmer the most **net** income after transport and handling. It compares that against dumping at the
 local mandi, and re-plans within seconds when a buyer cancels.
 
-Live site: https://harvest-rescue-ai.onrender.com
+Live site: https://capable-darkturquoise-otter-17.hostingersite.com (Hostinger, built from GitHub; see docs/deploy-hostinger.md)
 
 **Ground rule:** the app never invents buyers, prices, capacity or availability. Every plan stores a snapshot of
 the offers, mandi price, distances and cost settings it used. When nothing beats the mandi, it says
@@ -31,7 +31,7 @@ All deterministic and local, with no external APIs or AI providers. See [docs/fe
 
 ## Monorepo layout
 ```
-apps/web         React 19 + Vite: website, live demo, FPO dashboard and FPO tools (Render static site)
+apps/web         React 19 + Vite: website and the farmer, buyer, FPO, transporter and admin dashboards (Hostinger)
 apps/api         Python FastAPI + Beanie (MongoDB): REST + WebSocket API, DARE engine, worker
 apps/mobile      Expo (React Native + TypeScript): farmer and buyer app, English + Telugu, offline-first
 packages/shared  TypeScript types generated from the API's OpenAPI schema
@@ -50,7 +50,7 @@ docker exec mongo mongosh --quiet --eval 'rs.initiate()'
 cd apps/api && cp .env.example .env      # dev defaults work with no keys
 uv sync
 uv run python -m scripts.setup_db         # collections, validators, indexes
-uv run python -m scripts.seed             # demo FPO, buyers, mandi prices, cases (all isDemo)
+uv run python -m scripts.seed             # local/test only: sample FPO, buyers, prices, cases (all isDemo); never on production
 uv run uvicorn app.main:app --reload
 
 # 3. Web on :5173 (talks to the API when VITE_API_URL is set)
@@ -65,7 +65,7 @@ Set `SEED_FPO_ADMIN_PHONE` before seeding to make your own number the demo FPO's
 ## Environment
 - API: `apps/api/.env.example` lists every variable: MongoDB, auth secrets, SMS/WhatsApp, data.gov.in,
   S3 storage, speech-to-text, photo grading, routing, Sentry. Every provider is off by default and has a mock.
-- Web: `VITE_API_URL`. Without it the site runs the self-contained demo.
+- Web: `VITE_API_URL` (build time; `apps/web/.env.production` holds the live API). Without it the dashboards say the site is not connected.
 - Mobile: `EXPO_PUBLIC_API_URL`. EAS build profiles are in `apps/mobile/eas.json`.
 
 Secrets live only in a local `.env` or in Render env vars, never in git.

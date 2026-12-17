@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { animate, motion, useInView } from 'framer-motion'
 import { Link, NavLink } from 'react-router-dom'
-import { Menu, X, Sparkles } from 'lucide-react'
-import { useStore } from '../lib/store'
+import { Menu, X, LogIn, LayoutDashboard } from 'lucide-react'
+import { useLang } from '../lib/lang'
+import { useAuth } from '../lib/auth'
+import { homeFor } from '../lib/roles'
 
 /** Fade + rise when scrolled into view */
 export function Reveal({ children, delay = 0, y = 24, className = '' }) {
@@ -109,15 +111,18 @@ export function Logo({ dark = false }) {
 
 const NAV = [
   { to: '/', label: 'Home', end: true },
-  { to: '/demo', label: 'Live demo' },
-  { to: '/farmer', label: 'Farmer app' },
-  { to: '/buyer', label: 'Buyer app' },
-  { to: '/dashboard', label: 'FPO dashboard' },
+  { to: '/how-it-works', label: 'How it works' },
+  { to: '/fpos', label: 'For FPOs' },
+  { to: '/impact', label: 'Impact' },
 ]
 
 export function Navbar() {
   const [open, setOpen] = useState(false)
-  const { lang, setLang } = useStore()
+  const { lang, setLang } = useLang()
+  const { user } = useAuth()
+  const home = user ? homeFor(user) : '/login'
+  const cta = user ? 'My dashboard' : 'Sign in'
+  const CtaIcon = user ? LayoutDashboard : LogIn
   return (
     <header className="fixed inset-x-0 top-0 z-50">
       <div className="mx-auto mt-3 flex max-w-7xl items-center justify-between rounded-2xl border border-white/60 bg-white/70 px-4 py-2.5 shadow-sm backdrop-blur-xl sm:px-5">
@@ -138,8 +143,8 @@ export function Navbar() {
             className="rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-700 hover:border-leaf-400">
             {lang === 'en' ? 'తెలుగు' : 'English'}
           </button>
-          <Link to="/demo" className="hidden items-center gap-1.5 rounded-xl bg-soil-900 px-3.5 py-2 text-sm font-semibold text-white shadow hover:bg-soil-700 sm:flex">
-            <Sparkles size={15} /> Try it
+          <Link to={home} className="hidden items-center gap-1.5 rounded-xl bg-soil-900 px-3.5 py-2 text-sm font-semibold text-white shadow hover:bg-soil-700 sm:flex">
+            <CtaIcon size={15} /> {cta}
           </Link>
           <button className="md:hidden" onClick={() => setOpen(!open)} aria-label="Menu">{open ? <X /> : <Menu />}</button>
         </div>
@@ -151,33 +156,10 @@ export function Navbar() {
             <NavLink key={n.to} to={n.to} end={n.end} onClick={() => setOpen(false)}
               className={({ isActive }) => `rounded-lg px-3 py-2 text-sm font-medium ${isActive ? 'bg-leaf-100' : ''}`}>{n.label}</NavLink>
           ))}
+          <Link to={home} onClick={() => setOpen(false)} className="rounded-lg bg-soil-900 px-3 py-2 text-sm font-semibold text-white">{cta}</Link>
         </motion.nav>
       )}
     </header>
-  )
-}
-
-/** Realistic phone shell for the mobile app screens */
-export function PhoneFrame({ children, className = '', label }) {
-  return (
-    <div className={`relative ${className}`}>
-      {label && <div className="mb-3 text-center text-xs font-semibold uppercase tracking-widest text-stone-500">{label}</div>}
-      <div className="relative mx-auto h-[720px] w-[360px] rounded-[3rem] bg-soil-900 p-3 shadow-2xl shadow-soil-900/40 ring-1 ring-black/10">
-        <div className="absolute left-1/2 top-5 z-30 h-6 w-28 -translate-x-1/2 rounded-full bg-black" />
-        <div className="relative h-full w-full overflow-hidden rounded-[2.4rem] bg-[#f6f8f4]">
-          {children}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-export function StatusBar({ dark = false }) {
-  return (
-    <div className={`flex items-center justify-between px-7 pb-1 pt-3.5 text-[11px] font-semibold ${dark ? 'text-white' : 'text-soil-900'}`}>
-      <span>9:41</span>
-      <span className="flex items-center gap-1">4G <span className="inline-block h-2.5 w-5 rounded-sm border border-current p-[1px]"><span className="block h-full w-3/4 rounded-[1px] bg-current" /></span></span>
-    </div>
   )
 }
 
@@ -190,14 +172,14 @@ export function Footer() {
           <p className="mt-4 max-w-sm text-sm text-stone-400">
             An SOS app that connects farmers whose sale has failed with buyers who need produce — in minutes, with the money math done for them.
           </p>
-          <p className="mt-6 text-xs text-stone-500">Hackathon prototype. Buyer names, prices and case numbers in the app are demo data.</p>
         </div>
         <div>
           <div className="mb-3 text-sm font-semibold text-white">Product</div>
           <ul className="space-y-2 text-sm">
-            <li><Link to="/farmer" className="hover:text-white">Farmer app</Link></li>
-            <li><Link to="/buyer" className="hover:text-white">Buyer app</Link></li>
+            <li><Link to="/farmer" className="hover:text-white">Farmer dashboard</Link></li>
+            <li><Link to="/buyer" className="hover:text-white">Buyer dashboard</Link></li>
             <li><Link to="/dashboard" className="hover:text-white">FPO dashboard</Link></li>
+            <li><Link to="/login" className="hover:text-white">Sign in</Link></li>
             <li><Link to="/how-it-works" className="hover:text-white">How it works</Link></li>
             <li><Link to="/fpos" className="hover:text-white">For FPOs</Link></li>
             <li><Link to="/impact" className="hover:text-white">Impact</Link></li>

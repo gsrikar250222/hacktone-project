@@ -32,5 +32,6 @@ node rescue-flow.mjs
 node fpo-web.mjs
 node transporter-web.mjs
 node admin-web.mjs
+node role-dashboards-web.mjs
 node fpo-insights-web.mjs
 node farm-cart-app.mjs

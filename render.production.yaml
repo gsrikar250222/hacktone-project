@@ -1,7 +1,8 @@
 # Render Blueprint for the back end on Render's FREE plan: one API service that also runs the lifecycle jobs.
 # Free services sleep after ~15 idle minutes; .github/workflows/keep-awake.yml pings /healthz to keep jobs running.
 # To move to paid hosting later: plan starter, RUN_JOBS_IN_API false, and add a worker running `python -m app.worker run`.
-# The web app is deployed on Vercel (vercel.json); set VITE_API_URL there to this API's URL.
+# The web app is deployed on Hostinger from GitHub (docs/deploy-hostinger.md); VITE_API_URL is in apps/web/.env.production.
+# When the site moves to its own domain, add that origin to CORS_ORIGINS and set PUBLIC_WEB_URL to it.
 #
 # This file is NOT the live site's render.yaml (that one stays a static site so merging never creates or
 # bills new services). To deploy the full stack: Render Dashboard → New → Blueprint → this repo →
@@ -45,11 +46,11 @@ services:
     envVars:
       - fromGroup: harvest-api
       - key: CORS_ORIGINS
-        value: '["https://dare-harvest-rescue.vercel.app", "https://harvest-rescue-ai.onrender.com"]'
+        value: '["https://capable-darkturquoise-otter-17.hostingersite.com", "https://dare-harvest-rescue.vercel.app", "https://harvest-rescue-ai.onrender.com"]'
       - key: PUBLIC_API_URL       # this API's own URL, e.g. https://harvest-rescue-api.onrender.com
         sync: false
       - key: PUBLIC_WEB_URL       # printed in lot QR codes
-        value: https://dare-harvest-rescue.vercel.app
+        value: https://capable-darkturquoise-otter-17.hostingersite.com
       - key: SMS_PROVIDER         # msg91 | twilio
         sync: false
       - key: MSG91_AUTH_KEY

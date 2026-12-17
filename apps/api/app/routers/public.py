@@ -30,7 +30,7 @@ async def readyz():
     return {"status": "ready"}
 
 
-# ── Engine preview: same inputs/outputs as apps/web/src/lib/engine.js ──────
+# ── Engine preview: same inputs/outputs as apps/api/tests/fixtures/js_engine/engine.js ──────
 class LatLng(BaseModel):
     lat: float = Field(ge=-90, le=90)
     lng: float = Field(ge=-180, le=180)

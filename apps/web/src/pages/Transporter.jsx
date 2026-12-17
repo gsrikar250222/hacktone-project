@@ -30,7 +30,7 @@ function Layout({ title, children }) {
 
 export default function TransporterPage() {
   const { user, ready } = useAuth()
-  if (!apiEnabled) return <Layout title="Transporter portal"><p className="text-stone-600">The transporter portal needs the live platform. This site is the public demo.</p></Layout>
+  if (!apiEnabled) return <Layout title="Transporter portal"><p className="text-stone-600">The transporter portal needs the Panta Mitra server, and this website is not connected to it.</p></Layout>
   if (!ready) return <Layout title=""><Skeleton /></Layout>
   if (!user) return <Navigate to="/login" replace />
   if (!user.role) return <Register />

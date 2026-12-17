@@ -1,15 +1,16 @@
 import { Suspense, lazy, useEffect } from 'react'
-import { Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Footer, Navbar } from './components/ui'
 import { Splash, ScrollVine } from './components/farm'
 import Landing from './pages/Landing'
+import { useAuth } from './lib/auth'
+import { homeFor } from './lib/roles'
 
 // Landing ships in the main bundle; every other page loads on demand.
-const FarmerPage = lazy(() => import('./pages/FarmerApp'))
-const BuyerPage = lazy(() => import('./pages/BuyerApp'))
+const FarmerPage = lazy(() => import('./pages/FarmerHome'))
+const BuyerPage = lazy(() => import('./pages/BuyerHome'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
-const Demo = lazy(() => import('./pages/Demo'))
 const Login = lazy(() => import('./pages/Login'))
 const info = (name) => lazy(() => import('./pages/Info').then((m) => ({ default: m[name] })))
 const HowItWorksPage = info('HowItWorksPage')
@@ -50,6 +51,13 @@ function PageLoading() {
   </div>
 }
 
+/** /app sends a signed-in person to their own dashboard (and everyone else to sign in). */
+function MyDashboard() {
+  const { user, ready } = useAuth()
+  if (!ready) return <PageLoading />
+  return <Navigate to={homeFor(user)} replace />
+}
+
 function ScrollTop() {
   const { pathname } = useLocation()
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
@@ -79,7 +87,8 @@ function AnimatedRoutes() {
         <Suspense fallback={<PageLoading />}>
         <Routes location={location}>
           <Route path="/" element={<Landing />} />
-          <Route path="/demo" element={<Demo />} />
+          <Route path="/app" element={<MyDashboard />} />
+          <Route path="/demo" element={<Navigate to="/" replace />} />
           <Route path="/farmer" element={<FarmerPage />} />
           <Route path="/buyer" element={<BuyerPage />} />
           <Route path="/dashboard" element={<Dashboard />} />

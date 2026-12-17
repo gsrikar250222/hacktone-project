@@ -1,8 +1,9 @@
 // Thin client for the Panta Mitra API (apps/api).
 // The access token lives only in memory; the refresh token is an httpOnly cookie set by the API.
-// When VITE_API_URL is not set (e.g. the static demo site), apiEnabled is false and pages use demo data.
+// The API base URL is set at build time with VITE_API_URL (apps/web/.env.production holds the live default).
+// Without it, apiEnabled is false and every signed-in page says the site is not connected; no sample data is shown.
 
-export const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
+export const API_URL = (import.meta.env.VITE_API_URL || '').trim().replace(/\/$/, '')
 export const apiEnabled = Boolean(API_URL)
 
 let accessToken = null
@@ -75,6 +76,12 @@ export const auth = {
     try { await api('/api/v1/auth/logout', { method: 'POST' }) } finally { accessToken = null; emit(null) }
   },
   token: () => accessToken,
+  /** The API answered with a fresh user (e.g. after onboarding set a role): update everyone listening. */
+  setUser: (user) => emit(user),
 }
+
+/** Idempotent POST/PUT/PATCH: the API dedupes retries that carry the same key. */
+export const newKey = () => (globalThis.crypto?.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`)
+export const send = (path, method, body) => api(path, { method, body, headers: { 'Idempotency-Key': newKey() } })
 
 export const fmtINR = (n) => '₹' + Math.round(n ?? 0).toLocaleString('en-IN')
